@@ -1,9 +1,9 @@
-﻿from PySide6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QFormLayout, QComboBox, QDoubleSpinBox, QPushButton,
     QDialogButtonBox, QLabel, QListWidget, QHBoxLayout
 )
 from core.units import LengthUnit, to_mm, from_mm
-from core.modaris_drafting import add_parallel_internal_line, add_connecting_internal_line
+from core.modaris_drafting import add_parallel_internal_line
 
 class ModarisParallelDialog(QDialog):
     def __init__(self, parent, piece, unit: LengthUnit, on_update_cb):

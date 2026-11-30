@@ -15,7 +15,7 @@ from core.units import LengthUnit, to_mm, from_mm, parse_unit
 from core.undo_stack import UndoStack
 from core.shape_ops import (
     distance_mm, angle_three_points_deg, project_point_on_segment,
-    insert_point_on_nearest_edge, round_all_corners, round_single_corner,
+    round_single_corner,
     create_circle_points, create_arc_sector_points, smooth_bezier_points,
     trace_intersection_contour, divide_segment_equal, set_segment_length,
     find_nearest_edge_info, insert_point_at_edge_distance,

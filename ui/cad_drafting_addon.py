@@ -1,4 +1,4 @@
-﻿import math
+import math
 from PySide6.QtCore import Qt, QPointF
 from PySide6.QtGui import QPen, QBrush, QColor
 from PySide6.QtWidgets import QInputDialog, QGraphicsEllipseItem, QToolBar, QToolBar
@@ -126,8 +126,6 @@ def install_drafting_addon(main_win):
             main_win.statusBar().showMessage("Draw Line: Left-Click points (snaps to green cross points), Right-Click to save line.", 6000)
 
     for tb in main_win.findChildren(QToolBar): tb.actionTriggered.connect(on_tb_action)
-    if False:
-        main_win.sub_tb2.actionTriggered.connect(on_tb_action)
     draw_cross_points_overlay(main_win.canvas)
 
 

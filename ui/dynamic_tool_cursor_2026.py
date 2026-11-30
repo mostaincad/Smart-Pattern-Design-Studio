@@ -1,4 +1,4 @@
-﻿from PySide6.QtCore import QObject, QEvent, Qt, QPoint
+from PySide6.QtCore import QObject, QEvent, Qt
 from PySide6.QtGui import QPixmap, QPainter, QPen, QColor, QFont, QCursor
 from PySide6.QtWidgets import QApplication, QLabel, QToolBar
 

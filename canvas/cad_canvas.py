@@ -636,7 +636,6 @@ class CADCanvas(QGraphicsView):
                         self.selected_piece_id = it.piece.id
                         self.selected_il_idx = hi
                         self.internal_line_selected.emit(hi)
-                        self.render_project(self.scene.views()[0].window().project) if False else None
                         break
         return super().mousePressEvent(event)
 
