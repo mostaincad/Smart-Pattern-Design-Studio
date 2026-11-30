@@ -1,11 +1,20 @@
 ﻿import math
+
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QFormLayout, QComboBox, QDialogButtonBox,
-    QLabel, QInputDialog, QMessageBox
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QVBoxLayout,
 )
-from models.project import PatternPiece, PatternPoint
+
 from core.shape_ops import distance_mm
-from core.units import LengthUnit, to_mm, from_mm
+from core.units import LengthUnit, from_mm, to_mm
+from models.project import PatternPiece, PatternPoint
+
 
 def create_dart_on_edge(piece: PatternPiece, edge_idx: int, width_mm: float, depth_mm: float) -> bool:
     pts = list(piece.points)
@@ -164,7 +173,9 @@ def attach_gemini_batch2(main_win):
             return
         if name == "Unfold Symmetric Piece":
             if not _ensure_selected_piece(main_win): return
-            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import fold_or_unfold_symmetry
+            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                fold_or_unfold_symmetry,
+            )
             main_win.undo_stack.push_state("Fold / Unfold Symmetry", main_win.project)
             if fold_or_unfold_symmetry(main_win.selected_piece):
                 main_win.canvas.render_project(main_win.project)
@@ -173,13 +184,17 @@ def attach_gemini_batch2(main_win):
             return
         if name == "Align Grain H":
             if not _ensure_selected_piece(main_win): return
-            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import rotate_piece_so_grain_aligns
+            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                rotate_piece_so_grain_aligns,
+            )
             main_win.undo_stack.push_state("Align Piece & Grain H", main_win.project)
             rotate_piece_so_grain_aligns(main_win.selected_piece, "H")
             main_win.canvas.render_project(main_win.project); return
         if name == "Align Grain V":
             if not _ensure_selected_piece(main_win): return
-            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import rotate_piece_so_grain_aligns
+            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                rotate_piece_so_grain_aligns,
+            )
             main_win.undo_stack.push_state("Align Piece & Grain V", main_win.project)
             rotate_piece_so_grain_aligns(main_win.selected_piece, "V")
             main_win.canvas.render_project(main_win.project); return

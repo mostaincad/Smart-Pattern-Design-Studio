@@ -1,7 +1,8 @@
 ﻿from __future__ import annotations
-from dataclasses import dataclass
-from typing import Iterable, Optional, Tuple
+
 import math
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -10,7 +11,7 @@ class SnapResult:
     x: float
     y: float
     snap_type: str  # "point" | "midpoint" | "center" | "grid" | "none"
-    source_id: Optional[str] = None
+    source_id: str | None = None
 
 
 class SnapEngine:
@@ -30,14 +31,14 @@ class SnapEngine:
         self,
         cursor_x: float,
         cursor_y: float,
-        points: Iterable[Tuple[float, float, Optional[str]]] = (),
-        segments: Iterable[Tuple[Tuple[float, float], Tuple[float, float], Optional[str]]] = (),
-        centers: Iterable[Tuple[float, float, Optional[str]]] = (),
+        points: Iterable[tuple[float, float, str | None]] = (),
+        segments: Iterable[tuple[tuple[float, float], tuple[float, float], str | None]] = (),
+        centers: Iterable[tuple[float, float, str | None]] = (),
     ) -> SnapResult:
         tol = self.tolerance_scene
 
         # 1. Exact vertex / grade point snap (highest priority)
-        best_pt: Optional[SnapResult] = None
+        best_pt: SnapResult | None = None
         best_pt_dist = tol
         for px, py, pid in points:
             d = math.hypot(cursor_x - px, cursor_y - py)
@@ -48,7 +49,7 @@ class SnapEngine:
             return best_pt
 
         # 2. Exact segment midpoint snap (center-snap on lines/edges)
-        best_mid: Optional[SnapResult] = None
+        best_mid: SnapResult | None = None
         best_mid_dist = tol
         for (x1, y1), (x2, y2), sid in segments:
             mx = (x1 + x2) * 0.5
@@ -61,7 +62,7 @@ class SnapEngine:
             return best_mid
 
         # 3. Piece / closed-shape center snap
-        best_ctr: Optional[SnapResult] = None
+        best_ctr: SnapResult | None = None
         best_ctr_dist = tol
         for cx, cy, cid in centers:
             d = math.hypot(cursor_x - cx, cursor_y - cy)
@@ -81,7 +82,7 @@ def build_rectangle_vertices(
     x2: float,
     y2: float,
     min_size: float = 0.5,
-) -> Optional[list[Tuple[float, float]]]:
+) -> list[tuple[float, float]] | None:
     """
     Returns 4 clockwise corner vertices (top-left -> top-right -> bottom-right -> bottom-left)
     in consistent winding order, or None if the drag box is below min_size (prevents zero-area clicks).

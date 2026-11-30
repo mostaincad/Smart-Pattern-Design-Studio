@@ -4,9 +4,11 @@ Developer: Md. Mostain Billah | Apparels Village Limited
 Directly invokes native core.grading_engine and self.canvas.render_project
 """
 import os
-from PySide6.QtWidgets import QPushButton, QToolButton, QMenu
+
+from PySide6.QtCore import QSize, QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtCore import QTimer, QSize
+from PySide6.QtWidgets import QMenu, QPushButton, QToolButton
+
 
 def setup_grain_axis_dropdown(w):
     try:
@@ -60,7 +62,9 @@ def setup_grain_axis_dropdown(w):
                         print("[Align_Grain_Axis] Please select a pattern piece first.")
                         return
 
-                    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import rotate_piece_to_target_grain_angle
+                    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+                        rotate_piece_to_target_grain_angle,
+                    )
                     angle_map = {"H": 0.0, "H_INV": 180.0, "V": 90.0, "V_INV": -90.0}
                     w.undo_stack.push_state(f"Align Grain {mode}", w.project)
                     rotate_piece_to_target_grain_angle(w.selected_piece, angle_map.get(mode, 0.0))
@@ -90,7 +94,6 @@ def setup_grain_axis_dropdown(w):
 
                 btn.setText("Align to Grain Axis")
                 btn.setToolTip("Align selected pattern piece to grain axis (Native Engine)")
-                pass
                 return
 
     except Exception as e:

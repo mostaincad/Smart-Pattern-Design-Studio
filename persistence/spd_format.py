@@ -1,9 +1,9 @@
-from typing import Tuple, Dict, Any
 import json
 import os
 import struct
 import zlib
 from datetime import datetime
+
 from models.project import SPDProject
 
 SPDBIN_MAGIC = b"SPDBIN\r\n"
@@ -122,7 +122,7 @@ def _pack_spdbin(project: SPDProject) -> bytes:
     )
     return bytes(header + body + dir_entries)
 
-def _unpack_spdbin(raw_file: bytes) -> Tuple[SPDProject, bool, str]:
+def _unpack_spdbin(raw_file: bytes) -> tuple[SPDProject, bool, str]:
     """Validate and deserialize SPDBIN v2.0 container."""
     if len(raw_file) < HEADER_SIZE:
         return SPDProject(), False, "Corrupt .SPD file: header truncated."
@@ -142,7 +142,7 @@ def _unpack_spdbin(raw_file: bytes) -> Tuple[SPDProject, bool, str]:
     if dir_offset + (sec_count * DIR_ENTRY_SIZE) > len(raw_file):
         return SPDProject(), False, "Invalid section directory bounds."
 
-    sections: Dict[bytes, bytes] = {}
+    sections: dict[bytes, bytes] = {}
     for i in range(sec_count):
         pos = dir_offset + i * DIR_ENTRY_SIZE
         tag, ver, comp_type, off, c_size, u_size, crc = struct.unpack(
@@ -171,7 +171,7 @@ def _unpack_spdbin(raw_file: bytes) -> Tuple[SPDProject, bool, str]:
 
     return proj, True, "Loaded SPDBIN v2.0 successfully."
 
-def save_spd_project(project: SPDProject, file_path: str, as_json: bool = False) -> Tuple[bool, str]:
+def save_spd_project(project: SPDProject, file_path: str, as_json: bool = False) -> tuple[bool, str]:
     """Save project as SPDBIN v2.0 binary (default) or legacy JSON if requested."""
     try:
         if not file_path.lower().endswith(".spd"):
@@ -200,7 +200,7 @@ def save_spd_project(project: SPDProject, file_path: str, as_json: bool = False)
     except Exception as exc:
         return False, f"Failed to save SPD file: {exc}"
 
-def load_spd_project(file_path: str) -> Tuple[SPDProject, bool, str]:
+def load_spd_project(file_path: str) -> tuple[SPDProject, bool, str]:
     """Universal loader for SPDBIN v2.0, ZIP .SPD, Raw Zlib .SPD, Custom Header .SPD, and JSON .SPD."""
     try:
         if not os.path.exists(file_path):
@@ -214,7 +214,8 @@ def load_spd_project(file_path: str) -> Tuple[SPDProject, bool, str]:
 
         # 2. ZIP-based .SPD Container (PK header)
         if raw_data.startswith(b"PK\x03\x04"):
-            import zipfile, io
+            import io
+            import zipfile
             with zipfile.ZipFile(io.BytesIO(raw_data), "r") as zf:
                 json_names = [n for n in zf.namelist() if n.lower().endswith(".json")]
                 if not json_names:

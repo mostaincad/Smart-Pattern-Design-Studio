@@ -3,11 +3,15 @@ Smart Pattern Design Studio - Central Command Dispatcher Addon
 Developer: Md. Mostain Billah | Apparels Village Limited
 Hooks directly into w._run_cmd to guarantee execution across ALL modes.
 """
-from Tools.Measurement_Verification.sub_tools.Seam_Walk import module as walk_tool
-from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite import module as sym_suite
 from Tools.Pattern_Management.sub_tools.Piece_Shrinkage import module as shrink_tool
-from Tools.Garment_Construction.sub_tools.Create_Dart import module as dart_tool
 from Tools.Shape_Generator.sub_tools.Slash_Spread import module as slash_tool
+
+from Tools.Garment_Construction.sub_tools.Create_Dart import module as dart_tool
+from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite import (
+    module as sym_suite,
+)
+from Tools.Measurement_Verification.sub_tools.Seam_Walk import module as walk_tool
+
 
 def install_central_dispatcher(w):
     try:

@@ -1,6 +1,8 @@
 ﻿import json
 from pathlib import Path
+
 from core.backup_manager import BackupManager
+
 
 def create_new_isolated_tool(main_tool_folder: str, sub_tool_folder: str = "", root_str: str = r"C:\Users\Mostain\SmartPatternDesignStudio") -> Path:
     """Automatically scaffolds full isolated directory structure whenever a new tool or sub-tool is created."""

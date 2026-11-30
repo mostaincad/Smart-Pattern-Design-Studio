@@ -1,11 +1,14 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt, QRectF, QTimer
-from PySide6.QtGui import QPen, QColor, QBrush
+
+from PySide6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
+from PySide6.QtGui import QBrush, QColor, QPen
 from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox
+
 from Gemini_Audit_Implementation.engines.piece_transform_engine import (
-    find_magnet_snap_target,
     duplicate_piece_exact,
+    find_magnet_snap_target,
 )
+
 
 class PieceToolGuiController(QObject):
     """

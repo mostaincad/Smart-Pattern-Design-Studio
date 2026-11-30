@@ -1,11 +1,17 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt, QPointF
-from PySide6.QtGui import QPen, QBrush, QColor, QFont
-from PySide6.QtWidgets import QInputDialog, QGraphicsEllipseItem
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.units import to_mm, from_mm
+
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QPen
+from PySide6.QtWidgets import QGraphicsEllipseItem, QInputDialog
+
+from core.modaris_drafting import (
+    create_modaris_parallel_with_edge_points,
+    find_nearest_internal_line,
+)
 from core.shape_ops import project_point_on_segment
-from core.modaris_drafting import create_modaris_parallel_with_edge_points, find_nearest_internal_line
+from core.units import from_mm, to_mm
+from models.project import InternalLine, PatternPiece, PatternPoint
+
 
 class SingleCurveApexHandle(QGraphicsEllipseItem):
     """Draggable 'X' Tangent Control Handle with dashed tangent arm."""

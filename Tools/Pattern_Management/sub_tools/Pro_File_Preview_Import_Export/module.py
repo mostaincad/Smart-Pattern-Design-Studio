@@ -1,11 +1,34 @@
-import os, json, uuid
-from PySide6.QtCore import Qt, QRectF, QStandardPaths
-from PySide6.QtGui import QAction, QPainter, QPen, QColor, QBrush, QPainterPath, QPixmap, QFont
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFileSystemModel,
-    QTreeView, QFileDialog, QMessageBox, QSplitter, QLineEdit, QWidget
+import os
+import uuid
+
+from PySide6.QtCore import QRectF, QStandardPaths, Qt
+from PySide6.QtGui import (
+    QAction,
+    QBrush,
+    QColor,
+    QFont,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
 )
-from models.project import PatternPiece, PatternPoint, InternalLine, Notch, DrillHole
+from PySide6.QtWidgets import (
+    QDialog,
+    QFileDialog,
+    QFileSystemModel,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QTreeView,
+    QVBoxLayout,
+    QWidget,
+)
+
+from models.project import DrillHole, InternalLine, Notch, PatternPiece, PatternPoint
+
 
 def _safe_load_spd_dict(data: dict, project_cls):
     proj_data = data.get("project", data) if isinstance(data, dict) else dict()
@@ -438,12 +461,16 @@ def attach_pro_file_preview_and_menus(main_win):
 
     exp_menu = file_menu.addMenu("Export")
     a_exp_dxf = QAction("Export DXF / AAMA Files (*.dxf)...", main_win)
-    from Tools.Pattern_Management.sub_tools.Export_AAMA_DXF.module import run_export_aama_dxf
+    from Tools.Pattern_Management.sub_tools.Export_AAMA_DXF.module import (
+        run_export_aama_dxf,
+    )
     a_exp_dxf.triggered.connect(lambda: run_export_aama_dxf(main_win))
     exp_menu.addAction(a_exp_dxf)
 
     a_exp_pdf = QAction("Export 1:1 Print PDF (*.pdf)...", main_win)
-    from Tools.Pattern_Management.sub_tools.Export_1to1_PDF.module import run_export_1to1_pdf
+    from Tools.Pattern_Management.sub_tools.Export_1to1_PDF.module import (
+        run_export_1to1_pdf,
+    )
     a_exp_pdf.triggered.connect(lambda: run_export_1to1_pdf(main_win))
     exp_menu.addAction(a_exp_pdf)
 

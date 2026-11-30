@@ -1,7 +1,6 @@
-from PySide6.QtCore import Qt, QObject
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QGroupBox, QLabel, QPushButton, QFormLayout
-)
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import QGroupBox, QLabel, QVBoxLayout
+
 
 class ToolModeController(QObject):
     """
@@ -186,6 +185,6 @@ def attach_tool_mode_controller(main_win):
             ctrl._lbl_ctx_title.setText(f"{title} [{name}]")
             ctrl._lbl_ctx_hint.setText(hint)
         return res
-    pass  # Native subtools execute untouched
+    # Native subtools execute untouched
 
     return ctrl

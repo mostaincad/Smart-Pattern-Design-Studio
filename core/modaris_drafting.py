@@ -1,6 +1,12 @@
 ﻿import math
-from models.project import PatternPiece, InternalLine, DrillHole
-from core.shape_ops import distance_mm, project_point_on_segment, insert_point_at_edge_distance
+
+from core.shape_ops import (
+    distance_mm,
+    insert_point_at_edge_distance,
+    project_point_on_segment,
+)
+from models.project import DrillHole, InternalLine, PatternPiece
+
 
 def create_modaris_parallel_with_edge_points(piece: PatternPiece, ref_p1: tuple, ref_p2: tuple, signed_dist_mm: float, create_end_points: bool = True) -> InternalLine | None:
     x1r, y1r = float(ref_p1[0]), float(ref_p1[1])

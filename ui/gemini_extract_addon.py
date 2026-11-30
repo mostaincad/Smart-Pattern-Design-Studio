@@ -1,12 +1,15 @@
 ﻿import math
-from shapely.geometry import Polygon, LineString, Point
-from shapely.ops import polygonize, unary_union
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPen, QBrush, QColor, QPolygonF
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PySide6.QtWidgets import QInputDialog, QMessageBox, QToolBar
-from models.project import PatternPiece, PatternPoint, DrillHole
-from core.units import to_mm, from_mm
+from shapely.geometry import LineString, Point
+from shapely.ops import polygonize, unary_union
+
 from core.shape_ops import distance_mm
+from core.units import from_mm, to_mm
+from models.project import DrillHole, PatternPiece, PatternPoint
+
 
 def _extract_sub_polygons(piece: PatternPiece) -> list:
     lines = list()

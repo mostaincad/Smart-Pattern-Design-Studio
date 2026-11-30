@@ -6,7 +6,7 @@ Gemini CAD X9 Industrial Standard: Chapter 1.5.24 / DFM-MAIN-089
 """
 
 import math
-import copy
+
 
 class AlignGrainAxisSubTool:
     def __init__(self):

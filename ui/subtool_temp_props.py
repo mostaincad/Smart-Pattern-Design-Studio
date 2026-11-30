@@ -1,9 +1,18 @@
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel,
-    QDoubleSpinBox, QSpinBox, QComboBox, QPushButton, QScrollArea
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QVBoxLayout,
 )
+
 from core.units import from_mm, to_mm
+
 
 def reset_all_active_subtools(mw, keep_group: str = None):
     """Cleanly disable and reset ALL active sub-tool modes, previews, and temporary panels."""
@@ -298,6 +307,7 @@ class SubToolTemporaryPropertiesBox(QGroupBox):
             self.mw.canvas.render_project(self.mw.project)
         elif t == "Parallel" and p:
             import math
+
             from models.project import InternalLine
             pts = getattr(p, "points", list())
             if len(pts) >= 2:

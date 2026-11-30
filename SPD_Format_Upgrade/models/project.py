@@ -1,9 +1,10 @@
 import uuid
-from dataclasses import dataclass, field, asdict
-from typing import List, Tuple, Dict, Any
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
 from core.seam_engine import generate_cut_contour
 
-Point2D = Tuple[float, float]
+Point2D = tuple[float, float]
 
 @dataclass
 class PatternPoint:
@@ -62,13 +63,13 @@ class PatternPiece:
     seam_allowance_mm: float = 10.0
     join_style: str = "mitre"
     mitre_limit: float = 2.5
-    points: List[PatternPoint] = field(default_factory=list)
-    notches: List[Notch] = field(default_factory=list)
-    drill_holes: List[DrillHole] = field(default_factory=list)
-    internal_lines: List[InternalLine] = field(default_factory=list)
-    edge_sa_overrides: Dict[str, float] = field(default_factory=dict)
+    points: list[PatternPoint] = field(default_factory=list)
+    notches: list[Notch] = field(default_factory=list)
+    drill_holes: list[DrillHole] = field(default_factory=list)
+    internal_lines: list[InternalLine] = field(default_factory=list)
+    edge_sa_overrides: dict[str, float] = field(default_factory=dict)
     fold_edge_idx: int = -1
-    grainline: Tuple[Point2D, Point2D] = ((50.0, 125.0), (700.0, 125.0))
+    grainline: tuple[Point2D, Point2D] = ((50.0, 125.0), (700.0, 125.0))
     position: Point2D = (0.0, 0.0)
     rotation_deg: float = 0.0
     grading_table: str = "Common grad"
@@ -98,11 +99,11 @@ class PatternPiece:
     v_align_group: str = "Independent"
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
 
-    def get_seam_coords(self) -> List[Point2D]:
+    def get_seam_coords(self) -> list[Point2D]:
         n = len(self.points)
         if n < 3:
             return [(p.x, p.y) for p in self.points]
-        out: List[Point2D] = list()
+        out: list[Point2D] = list()
         for i in range(n):
             a, b = self.points[i], self.points[(i + 1) % n]
             if a.ctrl_x is not None and a.ctrl_y is not None:
@@ -118,7 +119,7 @@ class PatternPiece:
                 out.append((a.x, a.y))
         return out
 
-    def get_cut_coords(self) -> Tuple[List[Point2D], bool, str]:
+    def get_cut_coords(self) -> tuple[list[Point2D], bool, str]:
         return generate_cut_contour(self.get_seam_coords(), self.seam_allowance_mm, self.join_style, self.mitre_limit)
 
 @dataclass
@@ -127,13 +128,13 @@ class SPDProject:
     style_code: str = "AVL-2026-001"
     buyer: str = "Apparels Village Ltd"
     base_size: str = "M"
-    size_set: List[str] = field(default_factory=lambda: ["XS", "S", "M", "L", "XL", "XXL"])
+    size_set: list[str] = field(default_factory=lambda: ["XS", "S", "M", "L", "XL", "XXL"])
     unit: str = "cm"
-    pieces: List[PatternPiece] = field(default_factory=list)
+    pieces: list[PatternPiece] = field(default_factory=list)
     schema_version: str = "1.0.0"
-    x9_size_set: Dict[str, Any] = field(default_factory=dict)
+    x9_size_set: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["x9_size_set"] = getattr(self, "x9_size_set", {}) or {}
         for piece_obj, piece_data in zip(self.pieces, data.get("pieces", [])):
@@ -144,7 +145,7 @@ class SPDProject:
         return data
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "SPDProject":
+    def from_dict(cls, data: dict[str, Any]) -> "SPDProject":
         pieces = list()
         for p in data.get("pieces", list()):
             pts = []

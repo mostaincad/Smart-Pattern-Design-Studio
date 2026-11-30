@@ -1,9 +1,14 @@
 import sys
+
 from PySide6.QtWidgets import QApplication
-from ui.main_window import MainWindow
+
 from core.tool_mode_controller import attach_tool_mode_controller
-from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import attach_geom_segment_suite
+from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import (
+    attach_geom_segment_suite,
+)
 from ui.cad_event_fix import apply_clean_cad_fixes
+from ui.main_window import MainWindow
+
 
 def run_full_audit():
     app = QApplication.instance() or QApplication(sys.argv)

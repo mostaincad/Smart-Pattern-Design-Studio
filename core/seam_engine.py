@@ -1,9 +1,9 @@
 ﻿import math
-from typing import List, Tuple
+
 from shapely.geometry import Polygon
 from shapely.validation import explain_validity
 
-Point2D = Tuple[float, float]
+Point2D = tuple[float, float]
 
 def calculate_mitre_ratio(poly: Polygon, vertex_idx: int) -> float:
     coords = list(poly.exterior.coords)[:-1]
@@ -35,12 +35,12 @@ def will_be_bevelled(angle_deg: float, mitre_limit: float = 2.5) -> bool:
     return (1.0 / math.sin(theta / 2.0)) > mitre_limit
 
 def generate_cut_contour(
-    seam_points: List[Point2D],
+    seam_points: list[Point2D],
     allowance_mm: float = 10.0,
     join_style: str = "mitre",
     mitre_limit: float = 2.5,
     quad_segs: int = 12
-) -> Tuple[List[Point2D], bool, str]:
+) -> tuple[list[Point2D], bool, str]:
     if len(seam_points) < 3:
         return seam_points, False, "Contour requires at least 3 points."
 

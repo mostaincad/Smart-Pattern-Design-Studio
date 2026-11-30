@@ -1,9 +1,10 @@
 ﻿import math
-from typing import List, Tuple
+
 from shapely.geometry import Polygon
+
 from models.project import PatternPoint
 
-Point2D = Tuple[float, float]
+Point2D = tuple[float, float]
 
 def distance_mm(p1: Point2D, p2: Point2D) -> float:
     x1, y1 = p1; x2, y2 = p2
@@ -18,7 +19,7 @@ def angle_three_points_deg(p1: Point2D, vertex: Point2D, p2: Point2D) -> float:
     dot = max(-1.0, min(1.0, (v1x * v2x + v1y * v2y) / (l1 * l2)))
     return math.degrees(math.acos(dot))
 
-def project_point_on_segment(pt: Point2D, a: Point2D, b: Point2D) -> Tuple[Point2D, float]:
+def project_point_on_segment(pt: Point2D, a: Point2D, b: Point2D) -> tuple[Point2D, float]:
     px, py = pt; ax, ay = a; bx, by = b
     abx, aby = bx - ax, by - ay
     ab2 = abx * abx + aby * aby
@@ -27,7 +28,7 @@ def project_point_on_segment(pt: Point2D, a: Point2D, b: Point2D) -> Tuple[Point
     proj = (ax + t * abx, ay + t * aby)
     return proj, distance_mm(pt, proj)
 
-def find_nearest_edge_info(points: List[PatternPoint], local_pt: Point2D) -> Tuple[int, float, float, float]:
+def find_nearest_edge_info(points: list[PatternPoint], local_pt: Point2D) -> tuple[int, float, float, float]:
     n = len(points)
     if n < 2: return -1, float("inf"), 0.0, 0.0
     best_edge, best_dist, dist_from_start, seg_len = -1, float("inf"), 0.0, 0.0
@@ -38,7 +39,7 @@ def find_nearest_edge_info(points: List[PatternPoint], local_pt: Point2D) -> Tup
             best_dist, best_edge, dist_from_start, seg_len = dist, i, distance_mm(a, proj), distance_mm(a, b)
     return best_edge, best_dist, dist_from_start, seg_len
 
-def insert_point_at_edge_distance(points: List[PatternPoint], edge_idx: int, dist_mm: float, derived_grading: bool = True) -> bool:
+def insert_point_at_edge_distance(points: list[PatternPoint], edge_idx: int, dist_mm: float, derived_grading: bool = True) -> bool:
     n = len(points)
     if edge_idx < 0 or edge_idx >= n: return False
     a, b = points[edge_idx], points[(edge_idx + 1) % n]
@@ -92,14 +93,14 @@ def insert_signed_points_from_vertex(points: list, start_idx: int, distances_mm:
             rem -= seg_len; consumed += seg_len; curr = nxt_i
     return True
 
-def divide_segment_equal(points: List[PatternPoint], edge_idx: int, parts: int = 2) -> List[PatternPoint]:
+def divide_segment_equal(points: list[PatternPoint], edge_idx: int, parts: int = 2) -> list[PatternPoint]:
     n = len(points)
     if n < 2 or parts < 2 or edge_idx < 0 or edge_idx >= n: return points
     a, b = points[edge_idx], points[(edge_idx + 1) % n]
     new_pts = [PatternPoint(round(a.x + (k/parts)*(b.x-a.x), 2), round(a.y + (k/parts)*(b.y-a.y), 2), "corner", False) for k in range(1, parts)]
     return points[:edge_idx + 1] + new_pts + points[edge_idx + 1:]
 
-def set_segment_length(points: List[PatternPoint], edge_idx: int, target_len_mm: float) -> bool:
+def set_segment_length(points: list[PatternPoint], edge_idx: int, target_len_mm: float) -> bool:
     n = len(points)
     if n < 2 or edge_idx < 0 or edge_idx >= n or target_len_mm <= 0: return False
     a, b = points[edge_idx], points[(edge_idx + 1) % n]
@@ -109,7 +110,7 @@ def set_segment_length(points: List[PatternPoint], edge_idx: int, target_len_mm:
     b.x, b.y = round(a.x + dx * (target_len_mm / cur_len), 2), round(a.y + dy * (target_len_mm / cur_len), 2)
     return True
 
-def round_single_corner(points: List[PatternPoint], corner_idx: int, radius_mm: float = 8.0, arc_steps: int = 5) -> List[PatternPoint]:
+def round_single_corner(points: list[PatternPoint], corner_idx: int, radius_mm: float = 8.0, arc_steps: int = 5) -> list[PatternPoint]:
     n = len(points)
     if n < 3 or corner_idx < 0 or corner_idx >= n or radius_mm <= 0: return points
     p_prev, p_curr, p_next = points[(corner_idx - 1) % n], points[corner_idx], points[(corner_idx + 1) % n]
@@ -123,10 +124,10 @@ def round_single_corner(points: List[PatternPoint], corner_idx: int, radius_mm: 
     arc_pts = [PatternPoint(round((1-s/arc_steps)**2*sx + 2*(1-s/arc_steps)*(s/arc_steps)*p_curr.x + (s/arc_steps)**2*ex, 2), round((1-s/arc_steps)**2*sy + 2*(1-s/arc_steps)*(s/arc_steps)*p_curr.y + (s/arc_steps)**2*ey, 2), "curve", s == arc_steps // 2) for s in range(arc_steps + 1)]
     return points[:corner_idx] + arc_pts + points[corner_idx + 1:]
 
-def round_all_corners(points: List[PatternPoint], radius_mm: float = 8.0, arc_steps: int = 5) -> List[PatternPoint]:
+def round_all_corners(points: list[PatternPoint], radius_mm: float = 8.0, arc_steps: int = 5) -> list[PatternPoint]:
     n = len(points)
     if n < 3 or radius_mm <= 0: return points
-    new_pts: List[PatternPoint] = list()
+    new_pts: list[PatternPoint] = list()
     for i in range(n):
         p_prev, p_curr, p_next = points[(i - 1) % n], points[i], points[(i + 1) % n]
         v1x, v1y = p_prev.x - p_curr.x, p_prev.y - p_curr.y
@@ -141,7 +142,7 @@ def round_all_corners(points: List[PatternPoint], radius_mm: float = 8.0, arc_st
             new_pts.append(PatternPoint(round((1-t)**2*sx + 2*(1-t)*t*p_curr.x + t**2*ex, 2), round((1-t)**2*sy + 2*(1-t)*t*p_curr.y + t**2*ey, 2), "curve", s == arc_steps // 2))
     return new_pts
 
-def set_piece_origin_to_point(points: List[PatternPoint], origin_idx: int) -> Tuple[float, float]:
+def set_piece_origin_to_point(points: list[PatternPoint], origin_idx: int) -> tuple[float, float]:
     if origin_idx < 0 or origin_idx >= len(points): return 0.0, 0.0
     ox, oy = points[origin_idx].x, points[origin_idx].y
     for pt in points:
@@ -152,16 +153,16 @@ def set_piece_origin_to_point(points: List[PatternPoint], origin_idx: int) -> Tu
         if pt.ctrl2_y is not None: pt.ctrl2_y = round(pt.ctrl2_y - oy, 2)
     return ox, oy
 
-def create_circle_points(radius_mm: float, segments: int = 36) -> List[PatternPoint]:
+def create_circle_points(radius_mm: float, segments: int = 36) -> list[PatternPoint]:
     return [PatternPoint(round(radius_mm + radius_mm * math.cos(2.0 * math.pi * i / segments), 2), round(radius_mm + radius_mm * math.sin(2.0 * math.pi * i / segments), 2), "curve", i % 9 == 0) for i in range(segments)]
 
-def create_arc_sector_points(radius_mm: float, angle_deg: float = 90.0, steps: int = 16) -> List[PatternPoint]:
+def create_arc_sector_points(radius_mm: float, angle_deg: float = 90.0, steps: int = 16) -> list[PatternPoint]:
     return [PatternPoint(0.0, 0.0, "corner", True)] + [PatternPoint(round(radius_mm * math.cos(math.radians(angle_deg * i / steps)), 2), round(radius_mm * math.sin(math.radians(angle_deg * i / steps)), 2), "curve", i in (0, steps)) for i in range(steps + 1)]
 
-def smooth_bezier_points(control_pts: List[Point2D], samples: int = 24) -> List[PatternPoint]:
+def smooth_bezier_points(control_pts: list[Point2D], samples: int = 24) -> list[PatternPoint]:
     n = len(control_pts) - 1
     if n < 2: return [PatternPoint(x, y, "corner", True) for x, y in control_pts]
-    result: List[PatternPoint] = list()
+    result: list[PatternPoint] = list()
     for s in range(samples + 1):
         t = s / samples; bx, by = 0.0, 0.0
         for i, (px, py) in enumerate(control_pts):
@@ -169,7 +170,7 @@ def smooth_bezier_points(control_pts: List[Point2D], samples: int = 24) -> List[
         result.append(PatternPoint(round(bx, 2), round(by, 2), "curve", s in (0, samples)))
     return result
 
-def trace_intersection_contour(coords_a: List[Point2D], coords_b: List[Point2D]) -> List[Point2D]:
+def trace_intersection_contour(coords_a: list[Point2D], coords_b: list[Point2D]) -> list[Point2D]:
     pa, pb = Polygon(coords_a), Polygon(coords_b)
     if not pa.is_valid: pa = pa.buffer(0)
     if not pb.is_valid: pb = pb.buffer(0)
@@ -200,7 +201,7 @@ def compute_segment_arc_length_mm(a: PatternPoint, b: PatternPoint, steps: int =
         px, py = qx, qy
     return total
 
-def mirror_piece_across_segment(points: List[PatternPoint], seg_idx: int) -> List[PatternPoint]:
+def mirror_piece_across_segment(points: list[PatternPoint], seg_idx: int) -> list[PatternPoint]:
     n = len(points)
     if n < 3 or seg_idx < 0 or seg_idx >= n:
         return points
@@ -209,18 +210,18 @@ def mirror_piece_across_segment(points: List[PatternPoint], seg_idx: int) -> Lis
     l2 = dx * dx + dy * dy
     if l2 < 1e-8:
         return points
-    def refl(px: float, py: float) -> Tuple[float, float]:
+    def refl(px: float, py: float) -> tuple[float, float]:
         t = ((px - a.x) * dx + (py - a.y) * dy) / l2
         projx, projy = a.x + t * dx, a.y + t * dy
         return round(2 * projx - px, 2), round(2 * projy - py, 2)
     ordered = [points[(seg_idx + 1 + k) % n] for k in range(n)]
-    mirrored: List[PatternPoint] = list()
+    mirrored: list[PatternPoint] = list()
     for orig in reversed(ordered[1:-1]):
         rx, ry = refl(orig.x, orig.y)
         mirrored.append(PatternPoint(rx, ry, orig.point_type, orig.is_grade_point))
     return ordered + mirrored
 
-def apply_shrinkage_to_points(points: List[PatternPoint], shrink_x_pct: float, shrink_y_pct: float) -> None:
+def apply_shrinkage_to_points(points: list[PatternPoint], shrink_x_pct: float, shrink_y_pct: float) -> None:
     sx = 1.0 + (shrink_x_pct / 100.0)
     sy = 1.0 + (shrink_y_pct / 100.0)
     for pt in points:

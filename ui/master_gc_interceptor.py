@@ -1,12 +1,19 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt, QTimer, QPointF
-from PySide6.QtGui import QPixmap, QPainter, QPen, QColor, QFont, QCursor
+
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
+from PySide6.QtGui import QColor, QCursor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QToolButton, QPushButton, QLabel, QInputDialog, QMessageBox
+    QApplication,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QToolButton,
 )
-from models.project import PatternPiece, PatternPoint, Notch, DrillHole, InternalLine
-from core.shape_ops import find_nearest_edge_info, distance_mm
-from core.units import to_mm, from_mm
+
+from core.shape_ops import distance_mm, find_nearest_edge_info
+from core.units import from_mm, to_mm
+from models.project import DrillHole, InternalLine, Notch, PatternPiece, PatternPoint
 
 BADGE_STYLES = {
     # "Parallel" handled natively by cad_event_fix PARALLEL_DRAG
@@ -209,7 +216,9 @@ class SelfContainedGCAndCursorEngine(QObject):
             if not p: return
             su, ok = QInputDialog.getDouble(self.mw, "Slash & Spread", f"Hem Spread Width ({u}):", round(from_mm(40.0, self.mw.current_unit), 2), -500.0, 1000.0, 2)
             if ok:
-                from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import apply_slash_and_spread
+                from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import (
+                    apply_slash_and_spread,
+                )
                 self.mw.undo_stack.push_state("Slash & Spread", self.mw.project)
                 apply_slash_and_spread(p, to_mm(su, self.mw.current_unit))
                 self.canvas.render_project(self.mw.project)
@@ -218,7 +227,9 @@ class SelfContainedGCAndCursorEngine(QObject):
         if name in ("Unfold Symmetric Piece", "Symmetric Piece (Fold)"):
             p = self._ensure_piece()
             if not p: return
-            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import fold_or_unfold_symmetry
+            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                fold_or_unfold_symmetry,
+            )
             self.mw.undo_stack.push_state("Unfold Symmetric Piece", self.mw.project)
             if fold_or_unfold_symmetry(p):
                 self.canvas.render_project(self.mw.project)
@@ -434,7 +445,9 @@ class SelfContainedGCAndCursorEngine(QObject):
                                 p2x, p2y = round(snap_pt.x() - px, 2), round(snap_pt.y() - py, 2)
                                 v1 = getattr(self, "_sym_v1", -1)
                                 if v1 >= 0 and snap_vi >= 0 and v1 != snap_vi:
-                                    from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import symmetrize_piece_by_two_points
+                                    from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import (
+                                        symmetrize_piece_by_two_points,
+                                    )
                                     symmetrize_piece_by_two_points(it.piece, v1, snap_vi)
                                 else:
                                     it.piece.internal_lines = [il for il in getattr(it.piece, "internal_lines", list()) if getattr(il, "line_type", "") != "symmetry_fold"]

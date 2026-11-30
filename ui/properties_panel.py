@@ -1,12 +1,28 @@
 ﻿import math
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QFormLayout, QLineEdit, QSpinBox, QDoubleSpinBox,
-    QCheckBox, QComboBox, QGroupBox, QPushButton, QRadioButton, QHBoxLayout,
-    QStackedWidget, QLabel, QGridLayout, QScrollArea
-)
+
 from PySide6.QtCore import Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QSpinBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.units import LengthUnit, from_mm, to_mm
 from models.project import PatternPiece
-from core.units import LengthUnit, to_mm, from_mm
+
 
 class RightPropertiesPanel(QWidget):
     piece_updated = Signal(object)

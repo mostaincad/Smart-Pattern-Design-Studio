@@ -1,4 +1,7 @@
-﻿import os, json, shutil, hashlib
+﻿import hashlib
+import json
+import os
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -50,7 +53,7 @@ class BackupManager:
                 rel_key = str(rel_root / fn).replace("\\", "/")
                 shutil_hash = self._sha256_file(s_file)
                 if shutil_hash != self._sha256_file(d_file):
-                    raise IOError(f"SHA-256 verification failed for {rel_key}")
+                    raise OSError(f"SHA-256 verification failed for {rel_key}")
                 hashes[rel_key] = shutil_hash
                 copied_count += 1
         manifest = {"timestamp": ts, "category": category, "note": note, "file_count": copied_count, "verified_sha256": True, "files": hashes}

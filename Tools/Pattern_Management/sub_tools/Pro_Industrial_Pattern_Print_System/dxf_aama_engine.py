@@ -1,5 +1,10 @@
-import os, re, math, uuid
-from models.project import PatternPiece, PatternPoint, InternalLine
+import math
+import os
+import re
+import uuid
+
+from models.project import InternalLine, PatternPiece, PatternPoint
+
 
 def _stitch_dxf_boundary_loops(raw_polylines: list, tol_mm: float = 0.8) -> list:
     """Stitch multi-segment open/closed DXF polylines into clean, continuous closed contours."""
@@ -38,7 +43,9 @@ def _stitch_dxf_boundary_loops(raw_polylines: list, tol_mm: float = 0.8) -> list
 def _extract_dxf_and_rul_grading(file_path: str, msp, pieces: list, total_scale: float, opts: dict = None) -> dict:
     """Exact ANSI/AAMA 1.0.0 .RUL parser with TEXT:2 -> POINT:2 -> Exact Contour Vertex mapping & smooth Curve Point interpolation."""
     opts = opts or dict()
-    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import get_unique_default_size_colors
+    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import (
+        get_unique_default_size_colors,
+    )
 
     sizes_found = list()
     base_size = ""
@@ -55,7 +62,7 @@ def _extract_dxf_and_rul_grading(file_path: str, msp, pieces: list, total_scale:
 
     if rul_path and os.path.isfile(rul_path):
         try:
-            raw_lines = [ln.strip() for ln in open(rul_path, "r", encoding="utf-8", errors="ignore").readlines() if ln.strip()]
+            raw_lines = [ln.strip() for ln in open(rul_path, "r", encoding="utf-8", errors="ignore") if ln.strip()]
             cur_rule = None
             cur_deltas = list()
             for ln in raw_lines:
@@ -237,7 +244,11 @@ def _extract_dxf_and_rul_grading(file_path: str, msp, pieces: list, total_scale:
 def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
     """Zero-distortion AAMA/ASTM DXF importer with exact POINT:2/3 classification, clean Curve Points & .RUL grading."""
     import ezdxf
-    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_size_set, ensure_point_grading
+
+    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import (
+        ensure_point_grading,
+        ensure_size_set,
+    )
 
     doc = ezdxf.readfile(file_path)
     msp = doc.modelspace()

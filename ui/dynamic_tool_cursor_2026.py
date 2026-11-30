@@ -1,5 +1,5 @@
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPixmap, QPainter, QPen, QColor, QFont, QCursor
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QCursor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QLabel, QToolBar
 
 TOOL_UNIFORMS = {
@@ -160,7 +160,9 @@ def attach_dynamic_cursor_2026(main_win):
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
-                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import rotate_piece_so_grain_aligns
+                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                    rotate_piece_so_grain_aligns,
+                )
                 main_win.undo_stack.push_state("Align Grain H", main_win.project)
                 rotate_piece_so_grain_aligns(main_win.selected_piece, "H")
                 main_win.canvas.render_project(main_win.project)
@@ -169,7 +171,9 @@ def attach_dynamic_cursor_2026(main_win):
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
-                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import rotate_piece_so_grain_aligns
+                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                    rotate_piece_so_grain_aligns,
+                )
                 main_win.undo_stack.push_state("Align Grain V", main_win.project)
                 rotate_piece_so_grain_aligns(main_win.selected_piece, "V")
                 main_win.canvas.render_project(main_win.project)
@@ -183,17 +187,24 @@ def attach_dynamic_cursor_2026(main_win):
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
-                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import fold_or_unfold_symmetry
+                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                    fold_or_unfold_symmetry,
+                )
                 main_win.undo_stack.push_state("Unfold Symmetric Piece", main_win.project)
                 if fold_or_unfold_symmetry(main_win.selected_piece):
                     main_win.canvas.render_project(main_win.project)
             return True
         if name in ("Create Dart", "Add Dart", "Slash & Spread", "Fabric Shrinkage", "Seam Walk"):
-            from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import (
-                create_dart_on_edge, apply_slash_and_spread, apply_fabric_shrinkage, SeamWalkDialog, edge_lengths_list
-            )
             from PySide6.QtWidgets import QInputDialog
-            from core.units import to_mm, from_mm
+
+            from core.units import from_mm, to_mm
+            from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import (
+                SeamWalkDialog,
+                apply_fabric_shrinkage,
+                apply_slash_and_spread,
+                create_dart_on_edge,
+                edge_lengths_list,
+            )
             u = main_win.current_unit.value
             if name == "Seam Walk":
                 if main_win.project.pieces:

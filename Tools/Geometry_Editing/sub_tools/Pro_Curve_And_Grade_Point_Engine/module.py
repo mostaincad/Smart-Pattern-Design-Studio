@@ -1,7 +1,9 @@
 import math
-from PySide6.QtCore import Qt, QObject, QEvent, QTimer, QRectF, QPointF
-from PySide6.QtGui import QAction, QPen, QColor, QBrush
-from PySide6.QtWidgets import QToolBar, QMessageBox
+
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QAction, QBrush, QColor, QPen
+from PySide6.QtWidgets import QMessageBox, QToolBar
+
 
 def classify_star_and_dot_without_deleting(piece, corner_deg: float = 28.0):
     """Classify sharp corners & manual graded anchors as '*' (is_grade_point=True) and smooth curve vertices as '.' (is_grade_point=False) WITHOUT deleting any vertex."""
@@ -101,7 +103,11 @@ class _PriorityPointBoxSelectFilter(QObject):
         if getattr(self.cv, "interaction_mode", "") != "POINT_EDIT":
             return False
 
-        from canvas.cad_canvas import PieceGraphicsItem, DraggablePointHandle, CurveControlHandle
+        from canvas.cad_canvas import (
+            CurveControlHandle,
+            DraggablePointHandle,
+            PieceGraphicsItem,
+        )
         et = event.type()
 
         if et == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:

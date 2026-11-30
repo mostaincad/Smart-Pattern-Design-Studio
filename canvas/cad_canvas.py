@@ -1,15 +1,23 @@
-from PySide6.QtWidgets import QGraphicsPathItem, QApplication
-from PySide6.QtGui import QPainterPath
 import math
+
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (
-    QGraphicsView, QGraphicsScene, QGraphicsPolygonItem, QGraphicsEllipseItem,
-    QGraphicsRectItem, QGraphicsLineItem, QGraphicsSimpleTextItem
+    QApplication,
+    QGraphicsEllipseItem,
+    QGraphicsLineItem,
+    QGraphicsPathItem,
+    QGraphicsPolygonItem,
+    QGraphicsRectItem,
+    QGraphicsScene,
+    QGraphicsSimpleTextItem,
+    QGraphicsView,
 )
-from PySide6.QtGui import QPainter, QPen, QBrush, QColor, QPolygonF, QFont
-from PySide6.QtCore import Qt, QPointF, Signal, QRectF
-from models.project import SPDProject, PatternPiece
+
+from core.shape_ops import compute_segment_arc_length_mm, find_nearest_edge_info
 from core.units import LengthUnit, from_mm
-from core.shape_ops import find_nearest_edge_info, compute_segment_arc_length_mm
+from models.project import PatternPiece, SPDProject
+
 
 class CurveControlHandle(QGraphicsEllipseItem):
     def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved):
@@ -151,8 +159,8 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             else:
                 QGraphicsLineItem(sa.x, sa.y, sb.x, sb.y, self).setPen(h_pen)
         if self.layer_vis.get("points", True):
-            from PySide6.QtWidgets import QGraphicsPathItem as _QGPI
             from PySide6.QtGui import QPainterPath as _QPP
+            from PySide6.QtWidgets import QGraphicsPathItem as _QGPI
             show_curve_dots = bool(self.point_edit_mode) or bool(getattr(self, "_show_curve_points_mode", False))
             for idx, pt in enumerate(self.piece.points):
                 if not pt.is_grade_point:
@@ -204,7 +212,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                 else:
                     QGraphicsLineItem(nt.x, nt.y - d, nt.x, nt.y + d, self).setPen(np_)
         if getattr(self.piece, "show_nested", False) and len(self.piece.points) >= 3:
-            from core.grading_engine import compute_graded_polygons, SIZE_COLORS
+            from core.grading_engine import SIZE_COLORS, compute_graded_polygons
             nested = compute_graded_polygons(self.piece)
             for sz, pts_xy in nested.items():
                 if sz == getattr(self.piece, "base_size", "M"): continue
@@ -475,7 +483,7 @@ class CADCanvas(QGraphicsView):
                             a, b = p_obj.points[i], p_obj.points[(i + 1) % n]
                             _, d = project_point_on_segment((lx, ly), (a.x, a.y), (b.x, b.y))
                             if d < best_d: best_d, best_seg = d, ((a.x + px, a.y + py), (b.x + px, b.y + py))
-                        for il in getattr(p_obj, "internal_lines",):
+                        for il in p_obj.internal_lines:
                             _, d = project_point_on_segment((lx, ly), (il.x1, il.y1), (il.x2, il.y2))
                             if d < best_d: best_d, best_seg = d, ((il.x1 + px, il.y1 + py), (il.x2 + px, il.y2 + py))
                         if best_seg is not None:

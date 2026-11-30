@@ -1,5 +1,6 @@
-﻿from PySide6.QtWidgets import QToolBar, QToolButton, QButtonGroup
-from PySide6.QtCore import Signal, Qt, QSize
+﻿from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtWidgets import QButtonGroup, QToolBar, QToolButton
+
 from core.cad_icons import make_cad_icon
 
 MAIN_TOOLS = [

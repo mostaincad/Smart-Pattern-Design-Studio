@@ -1,18 +1,50 @@
-from Tools.Pattern_Management.sub_tools.Pro_Industrial_Pattern_Print_System.dxf_aama_engine import import_dxf_with_settings as _engine_import_dxf_with_settings
-import os, sys, math, json, subprocess
+import json
+import math
+import os
+import subprocess
 from datetime import datetime
-from PySide6.QtCore import Qt, QRectF, QPointF, QMarginsF, QSizeF, QTimer
+
+from PySide6.QtCore import QRectF, QSizeF, Qt, QTimer
 from PySide6.QtGui import (
-    QAction, QPainter, QPen, QColor, QFont, QPainterPath, QPageLayout, QPageSize, QPdfWriter
+    QAction,
+    QColor,
+    QFont,
+    QPageSize,
+    QPainter,
+    QPainterPath,
+    QPdfWriter,
+    QPen,
 )
-from PySide6.QtPrintSupport import QPrinter, QPrintDialog
+from PySide6.QtPrintSupport import QPrintDialog, QPrinter
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit, QPushButton,
-    QComboBox, QDoubleSpinBox, QCheckBox, QGroupBox, QListWidget, QListWidgetItem,
-    QFileDialog, QMessageBox, QToolBar, QGraphicsView, QGraphicsScene, QTableWidget,
-    QTableWidgetItem, QHeaderView, QSplitter, QWidget
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFileDialog,
+    QGraphicsScene,
+    QGraphicsView,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
 )
-from core.units import to_mm, from_mm
+
+from Tools.Pattern_Management.sub_tools.Pro_Industrial_Pattern_Print_System.dxf_aama_engine import (
+    import_dxf_with_settings as _engine_import_dxf_with_settings,
+)
 
 PAPER_SIZES_MM = {
     "A4 (210 x 297 mm)": (210.0, 297.0),
@@ -63,7 +95,7 @@ def parse_dxf_file_metadata(dxf_path: str) -> dict:
     }
     try:
         with open(dxf_path, "r", encoding="utf-8", errors="ignore") as f:
-            raw_lines = [ln.strip() for ln in f.readlines()]
+            raw_lines = [ln.strip() for ln in f]
         full_upper = "\n".join(raw_lines[:4000]).upper()
 
         if "GEMINI" in full_upper:
@@ -115,7 +147,6 @@ def parse_dxf_file_metadata(dxf_path: str) -> dict:
                 except Exception:
                     pass
     except Exception:
-        pass
         # Also inspect AAMA TEXT entities for Author / Creation Date
         for i in range(len(raw_lines) - 1):
             if raw_lines[i] == "1":
@@ -264,8 +295,8 @@ class SPDImportDXFDialog(QDialog):
         top_split = QSplitter(Qt.Orientation.Horizontal)
 
         # Left: Directory Browser Tree
-        from PySide6.QtWidgets import QFileSystemModel, QTreeView
         from PySide6.QtCore import QDir
+        from PySide6.QtWidgets import QFileSystemModel, QTreeView
         self.dir_model = QFileSystemModel()
         self.dir_model.setFilter(QDir.Filter.AllDirs | QDir.Filter.NoDotAndDotDot | QDir.Filter.Drives)
         self.dir_model.setRootPath("")
@@ -273,7 +304,7 @@ class SPDImportDXFDialog(QDialog):
         self.dir_tree.setModel(self.dir_model)
         for col_i in range(1, 4):
             self.dir_tree.hideColumn(col_i)
-        start_dir = os.path.expanduser("~\Desktop")
+        start_dir = os.path.expanduser(r"~\Desktop")
         if os.path.exists(start_dir):
             self.dir_tree.setCurrentIndex(self.dir_model.index(start_dir))
         self.dir_tree.clicked.connect(self._on_folder_clicked)
@@ -543,7 +574,9 @@ class SPDImportDXFDialog(QDialog):
         try:
             pcs = _engine_import_dxf_with_settings(self.mw, self.selected_dxf, opts)
             if not pcs:
-                from Tools.Pattern_Management.sub_tools.Pro_File_Preview_Import_Export.module import load_spd_or_dxf_safely
+                from Tools.Pattern_Management.sub_tools.Pro_File_Preview_Import_Export.module import (
+                    load_spd_or_dxf_safely,
+                )
                 load_spd_or_dxf_safely(self.mw, self.selected_dxf)
             else:
                 self.mw.statusBar().showMessage(f"Imported {len(pcs)} pattern piece(s) using {opts['units']} ({opts['scaling']}).", 5000)
@@ -553,8 +586,9 @@ class SPDImportDXFDialog(QDialog):
 
 def _extract_dxf_and_rul_grading(file_path: str, msp, pieces: list, total_scale: float) -> dict:
     """Extract multi-size grading rules from companion .RUL file or embedded DXF graded nest contours."""
-    import ezdxf
-    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import get_unique_default_size_colors
+    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import (
+        get_unique_default_size_colors,
+    )
 
     sizes_found = list()
     base_size = ""
@@ -737,8 +771,11 @@ def _extract_dxf_and_rul_grading(file_path: str, msp, pieces: list, total_scale:
 
 def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
     """Zero-distortion DXF importer preserving exact straight edges, smooth arcs, and true piece names."""
-    import uuid, ezdxf
-    from models.project import PatternPiece, PatternPoint, InternalLine
+    import uuid
+
+    import ezdxf
+
+    from models.project import InternalLine, PatternPiece, PatternPoint
 
     doc = ezdxf.readfile(file_path)
     msp = doc.modelspace()

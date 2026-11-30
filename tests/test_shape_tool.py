@@ -1,6 +1,14 @@
 ﻿import unittest
+
+from core.shape_ops import (
+    divide_segment_equal,
+    insert_signed_points_from_vertex,
+    round_single_corner,
+    set_piece_origin_to_point,
+    set_segment_length,
+)
 from models.project import PatternPiece, PatternPoint
-from core.shape_ops import insert_signed_points_from_vertex, divide_segment_equal, set_segment_length, round_single_corner, set_piece_origin_to_point
+
 
 class TestShapeToolComplete(unittest.TestCase):
     def test_signed_point_insertion(self):

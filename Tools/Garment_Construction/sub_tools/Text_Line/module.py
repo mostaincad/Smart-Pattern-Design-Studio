@@ -1,6 +1,8 @@
-﻿from PySide6.QtCore import QObject, QEvent, Qt
+﻿from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QInputDialog
+
 from models.project import InternalLine
+
 
 class InteractiveTextLineTool(QObject):
     def __init__(self, main_win):

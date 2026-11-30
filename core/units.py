@@ -1,5 +1,6 @@
 ﻿from enum import Enum
 
+
 class LengthUnit(Enum):
     MM = "mm"
     CM = "cm"

@@ -1,7 +1,8 @@
 ﻿import json
-from dataclasses import dataclass, field, asdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Optional
+
 
 @dataclass
 class SubToolSpec:
@@ -9,7 +10,7 @@ class SubToolSpec:
     name: str
     version: str
     folder: str
-    entry_fn: Optional[Callable] = field(default=None, repr=False)
+    entry_fn: Callable | None = field(default=None, repr=False)
     dependencies: list[str] = field(default_factory=list)
     test_status: str = "VERIFIED"
 

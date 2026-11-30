@@ -1,10 +1,12 @@
-﻿import unittest
-import os
+﻿import os
 import tempfile
-from ui.left_toolbar import MAIN_TOOLS
+import unittest
+
 from core.shape_generator import generate_shape_piece
 from models.project import SPDProject
-from persistence.spd_format import save_spd_project, load_spd_project
+from persistence.spd_format import load_spd_project, save_spd_project
+from ui.left_toolbar import MAIN_TOOLS
+
 
 class TestNavigationAndShapeGenerator(unittest.TestCase):
     def test_seven_main_tools_order(self):

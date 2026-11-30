@@ -1,12 +1,24 @@
-﻿import os, json, copy, math
+﻿import copy
+import math
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QListWidget, QListWidgetItem, QComboBox, QDoubleSpinBox, QGroupBox,
-    QMessageBox, QFileDialog, QToolBar, QRadioButton, QTableWidget, QTableWidgetItem, QHeaderView
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolBar,
+    QVBoxLayout,
 )
-from core.units import to_mm, from_mm
 
 LIB_FOLDER = r"C:\Users\Mostain\SmartPatternDesignStudio\grading_rules_library"
 
@@ -15,7 +27,9 @@ def _get_size_set(project) -> dict:
     return ensure_size_set(project)
 
 def _get_point_grade(pt, ss: dict) -> dict:
-    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_point_grading
+    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import (
+        ensure_point_grading,
+    )
     return ensure_point_grading(pt, ss)
 
 def _get_selected_piece_and_points(mw):

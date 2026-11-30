@@ -1,6 +1,9 @@
-import copy, math, uuid
-from typing import List, Tuple, Optional
+import copy
+import math
+import uuid
+
 from models.project import PatternPiece
+
 
 def snap_rotation_angle_deg(raw_deg: float, ctrl_held: bool) -> float:
     """Manual Sec 1.5.4: Hold CTRL while rotating to snap to exact 15 deg increments (45, 90, 180)."""
@@ -8,7 +11,7 @@ def snap_rotation_angle_deg(raw_deg: float, ctrl_held: bool) -> float:
         return float(raw_deg)
     return round(float(raw_deg) / 15.0) * 15.0
 
-def restrict_move_delta(dx: float, dy: float, ctrl_held: bool) -> Tuple[float, float]:
+def restrict_move_delta(dx: float, dy: float, ctrl_held: bool) -> tuple[float, float]:
     """Manual Sec 1.5.2: Hold CTRL to restrict piece movement strictly horizontally or vertically."""
     if not ctrl_held:
         return float(dx), float(dy)
@@ -17,12 +20,12 @@ def restrict_move_delta(dx: float, dy: float, ctrl_held: bool) -> Tuple[float, f
     return 0.0, float(dy)
 
 def find_magnet_snap_target(
-    source_scene_pt: Tuple[float, float],
-    pieces: List[PatternPiece],
+    source_scene_pt: tuple[float, float],
+    pieces: list[PatternPiece],
     exclude_piece_id: str,
     threshold_mm: float = 12.0,
     snap_grid_100mm: bool = False,
-) -> Optional[Tuple[float, float]]:
+) -> tuple[float, float] | None:
     """
     Manual Sec 1.5.2 & 1.5.3:
     - Hold ALT while dragging point/rotation center -> magnetizes onto graded points of other pieces.

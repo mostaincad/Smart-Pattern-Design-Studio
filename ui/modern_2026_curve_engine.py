@@ -1,8 +1,11 @@
 ﻿import math
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtWidgets import QApplication, QToolButton, QPushButton, QMessageBox
-from core.shape_ops import find_nearest_edge_info
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QToolButton
+
 from core.modaris_drafting import find_nearest_internal_line
+from core.shape_ops import find_nearest_edge_info
+
 
 class Modern2026CurveAndEdgeEngine(QObject):
     def __init__(self, main_win):

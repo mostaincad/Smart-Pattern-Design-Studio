@@ -1,5 +1,6 @@
 ﻿import math
-from models.project import PatternPiece, PatternPoint
+
+from models.project import PatternPiece
 
 DEFAULT_SIZE_SET = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 SIZE_COLORS = {

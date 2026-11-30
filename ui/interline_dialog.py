@@ -1,9 +1,19 @@
 ﻿from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QFormLayout, QComboBox, QDoubleSpinBox, QLineEdit,
-    QPushButton, QDialogButtonBox, QHBoxLayout, QMessageBox
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from core.units import LengthUnit, to_mm, from_mm
+
 from core.interline_split_ops import split_piece_by_internal_line
+from core.units import LengthUnit, from_mm, to_mm
+
 
 class InterlineModifyDialog(QDialog):
     def __init__(self, parent, project, piece, unit: LengthUnit, on_refresh_cb):

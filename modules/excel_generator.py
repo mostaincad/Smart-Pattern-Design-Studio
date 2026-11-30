@@ -1,6 +1,9 @@
 ﻿import re
+
 import openpyxl
-from core.spd_model import PatternPiece, PatternNode
+
+from core.spd_model import PatternNode, PatternPiece
+
 
 def parse_measurement(val, unit="CM") -> float:
     if val is None:

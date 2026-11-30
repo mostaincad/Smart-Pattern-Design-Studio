@@ -1,7 +1,15 @@
-﻿import os, zipfile, re, struct, math, uuid
-from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QPainter, QPen, QColor, QBrush, QPainterPath, QPixmap, QFont
+﻿import math
+import os
+import re
+import struct
+import uuid
+import zipfile
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
+
 from models.project import PatternPiece, PatternPoint
+
 
 def parse_gem_archive(gem_path: str):
     piece_names = list()

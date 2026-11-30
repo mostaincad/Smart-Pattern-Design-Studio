@@ -1,8 +1,10 @@
 ﻿import re
 from datetime import datetime
+
 import ezdxf
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMessageBox
+
 
 def _tessellate_piece_outline_mm(piece, steps_per_curve: int = 16) -> list:
     pts = list(piece.points)

@@ -1,8 +1,9 @@
-from typing import Tuple
 import json
 import os
 from datetime import datetime
+
 from models.project import SPDProject
+
 
 def _collect_grading_and_point_state(project: SPDProject) -> dict:
     state = {
@@ -50,7 +51,7 @@ def _restore_grading_and_point_state(project: SPDProject, state: dict):
             point.x9_grade = qstate.get("x9_grade", dict()) or dict()
             point._x9_assigned_sizes = set(qstate.get("assigned_sizes", list()) or list())
 
-def save_spd_project(project: SPDProject, file_path: str) -> Tuple[bool, str]:
+def save_spd_project(project: SPDProject, file_path: str) -> tuple[bool, str]:
     try:
         if not file_path.lower().endswith(".spd"):
             file_path = file_path + ".spd"
@@ -71,7 +72,7 @@ def save_spd_project(project: SPDProject, file_path: str) -> Tuple[bool, str]:
     except Exception as exc:
         return False, f"Failed to save SPD file: {exc}"
 
-def load_spd_project(file_path: str) -> Tuple[SPDProject, bool, str]:
+def load_spd_project(file_path: str) -> tuple[SPDProject, bool, str]:
     try:
         if not os.path.exists(file_path):
             return SPDProject(), False, "File does not exist."

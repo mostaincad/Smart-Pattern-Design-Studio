@@ -1,6 +1,17 @@
 ﻿from pathlib import Path
-from PySide6.QtCore import Qt, QPointF
-from PySide6.QtGui import QGuiApplication, QPixmap, QPainter, QColor, QPen, QBrush, QPolygonF, QFont
+
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QGuiApplication,
+    QPainter,
+    QPen,
+    QPixmap,
+    QPolygonF,
+)
+
 
 def generate_spd_ico(out_ico_path: str):
     app = QGuiApplication.instance() or QGuiApplication()

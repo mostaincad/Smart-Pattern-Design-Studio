@@ -1,37 +1,87 @@
 import copy
-from PySide6.QtWidgets import QApplication
-from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QHBoxLayout, QToolBar, QLabel, QFileDialog, QMessageBox,
-    QInputDialog, QComboBox, QDialog, QVBoxLayout, QFormLayout, QCheckBox,
-    QDialogButtonBox, QLineEdit, QTableWidget, QTableWidgetItem, QPushButton,
-    QRadioButton, QButtonGroup, QGridLayout, QGroupBox
-)
-from PySide6.QtGui import QAction
-from PySide6.QtGui import QShortcut, QKeySequence, QShortcut, QKeySequence
+
 from PySide6.QtCore import Qt
-from shapely.geometry import Polygon
-from models.project import PatternPiece, PatternPoint, Notch, DrillHole, InternalLine, create_default_sample_project
-from core.units import LengthUnit, to_mm, from_mm, parse_unit
-from core.undo_stack import UndoStack
-from core.shape_ops import (
-    distance_mm, angle_three_points_deg, project_point_on_segment,
-    round_single_corner,
-    create_circle_points, create_arc_sector_points, smooth_bezier_points,
-    trace_intersection_contour, divide_segment_equal, set_segment_length,
-    find_nearest_edge_info, insert_point_at_edge_distance,
-    insert_signed_points_from_vertex, set_piece_origin_to_point,
-    compute_segment_arc_length_mm, mirror_piece_across_segment, apply_shrinkage_to_points,
-    modify_bezier_curve_length, offset_curve_segment, set_curve_inward_with_tangent_angle, align_selected_points
+from PySide6.QtGui import QAction, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QApplication,
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
 )
-from core.garment_ops import add_typed_notch_on_edge, add_dart_on_edge, add_pleat_on_edge, add_hem_turnup_on_edge, create_distance_or_percent_notch, reposition_notch_from_props, create_intersection_notches, create_corner_notch_at_point
-from core.garment_ops import add_typed_notch_on_edge, add_dart_on_edge, add_pleat_on_edge, add_hem_turnup_on_edge, create_distance_or_percent_notch, reposition_notch_from_props, create_intersection_notches, create_corner_notch_at_point
-from persistence.spd_format import save_spd_project, load_spd_project
+from shapely.geometry import Polygon
+
 from canvas.cad_canvas import CADCanvas
-from ui.left_toolbar import LeftToolPanel
 from core.cad_icons import make_cad_icon
+from core.garment_ops import (
+    add_dart_on_edge,
+    add_hem_turnup_on_edge,
+    add_pleat_on_edge,
+    add_typed_notch_on_edge,
+    create_corner_notch_at_point,
+    create_distance_or_percent_notch,
+    create_intersection_notches,
+    reposition_notch_from_props,
+)
+from core.modaris_drafting import (
+    add_point_along_internal_line,
+    create_modaris_parallel_with_edge_points,
+)
+from core.shape_ops import (
+    align_selected_points,
+    angle_three_points_deg,
+    apply_shrinkage_to_points,
+    compute_segment_arc_length_mm,
+    create_arc_sector_points,
+    create_circle_points,
+    distance_mm,
+    divide_segment_equal,
+    find_nearest_edge_info,
+    insert_point_at_edge_distance,
+    insert_signed_points_from_vertex,
+    mirror_piece_across_segment,
+    modify_bezier_curve_length,
+    offset_curve_segment,
+    project_point_on_segment,
+    round_single_corner,
+    set_curve_inward_with_tangent_angle,
+    set_piece_origin_to_point,
+    set_segment_length,
+    smooth_bezier_points,
+    trace_intersection_contour,
+)
+from core.undo_stack import UndoStack
+from core.units import LengthUnit, from_mm, parse_unit, to_mm
+from models.project import (
+    DrillHole,
+    InternalLine,
+    Notch,
+    PatternPiece,
+    PatternPoint,
+    create_default_sample_project,
+)
+from persistence.spd_format import load_spd_project, save_spd_project
+from ui.dialogs import EditorSettingsDialog, PiecePropertiesTableDialog
+from ui.left_toolbar import LeftToolPanel
 from ui.properties_panel import RightPropertiesPanel
-from core.modaris_drafting import create_modaris_parallel_with_edge_points, add_point_along_internal_line
-from ui.dialogs import PiecePropertiesTableDialog, EditorSettingsDialog, ShapeGeneratorDialog
 
 SUBTOOLS = {
     "Pattern Management": ["Select Pattern", "Duplicate Piece", "Rotate Piece (deg)", "Flip Horizontal", "Flip Vertical", "Symmetric Piece (Fold)", "Piece Shrinkage (%)", "Extract Seam Line", "Uniform Seam Allowance", "Align Pieces (Top)", "Arrange Patterns", "Piece Properties Table", "Delete Piece"],
@@ -39,7 +89,7 @@ SUBTOOLS = {
     "Drafting Tools": ["Parallel", "Edit Parallel", "Text Line", "Delete Parallel Line", "Draw Rectangle", "Draw Circle", "Draw Arc", "Draw Line / Polygon", "Draw Smooth Curve", "Trace Intersection Contour", "Finish Drawing"],
     "Garment Construction": ["Create Grain Axis", "Align Grain H", "Align Grain V", "Define Symmetry Axis", "Unfold Symmetric Piece", "Create Dart", "Slash & Spread", "Text Line", "Create Distance Notch", "Create Percent Notch", "Intersection Notch", "Corner Notch", "Add Multiple Notches", "Delete Notch", "Add Internal Line", "Add Drill Hole", "Add Dart", "Add Pleat (Knife/Box)", "Set Fold Line", "Add Hem Allowance", "Edge Seam Allowance", "Uniform Seam Allowance"],
     "Pattern Grading": ["Edit Grade Table", "Show/Hide Graded Sizes", "Copy Grading"],
-    "Measurement & Verification": ["Seam Walk", "Measurement Table", "Measure Distance (2-Pt)", "Measure Angle (3-Pt)", "Piece Perimeter & Area", "Validate Geometry"],
+    "Measurement & Verification": ["Assembly Pieces", "Marry Pieces", "Walking Pieces", "Seam Walk", "Measurement Table", "Measure Distance (2-Pt)", "Measure Angle (3-Pt)", "Piece Perimeter & Area", "Validate Geometry"],
     "Shape Generator": ["Basic Shape Generator", "Geometric Shape Generator", "Garment Shape Generator", "Measurement-Based Shape Generator", "Curve & Contour Generator", "Custom Shape Generator", "Shape Library", "Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"],
 }
 class AddNewPointDialog(QDialog):
@@ -135,10 +185,14 @@ class MainWindow(QMainWindow):
         self._spd_f5_shortcut.activated.connect(lambda: self.canvas.zoom_to_piece(None))
 
         # Install the isolated Piece Tool controller once; its attach function is idempotent.
-        from Gemini_Audit_Implementation.engines.piece_gui_integration import attach_piece_gui_integration
+        from Gemini_Audit_Implementation.engines.piece_gui_integration import (
+            attach_piece_gui_integration,
+        )
         attach_piece_gui_integration(self)
         from ui.interline_sidebar_addon import InterlineRightBox; self.il_box = InterlineRightBox(self); self.right_panel.findChild(QGroupBox).parentWidget().layout().insertWidget(0, self.il_box); self.canvas.internal_line_selected.connect(self.il_box.show_line)
-        from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import GeminiGrainSymController
+        from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+            GeminiGrainSymController,
+        )
         self._grain_sym_ctrl = GeminiGrainSymController(self)
         from ui.subtool_temp_props import SubToolTemporaryPropertiesBox
         self.subtool_temp_box = SubToolTemporaryPropertiesBox(self)
@@ -411,7 +465,7 @@ class MainWindow(QMainWindow):
             ang, ok = QInputDialog.getDouble(self, "Rotate Piece", "Rotation Angle (degrees):", self.selected_piece.rotation_deg, -360.0, 360.0, 1)
             if ok: self.undo_stack.push_state("Rotate Piece", self.project); self.selected_piece.rotation_deg = ang; self.right_panel.set_piece(self.selected_piece); self.canvas.render_project(self.project)
         elif name == "Symmetric Piece (Fold)" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0; self.undo_stack.push_state("Symmetric Piece", self.project); self.selected_piece.points = mirror_piece_across_segment(self.selected_piece.points, idx); self.canvas.render_project(self.project)
+            idx = max(self.canvas.selected_seg_idx, 0); self.undo_stack.push_state("Symmetric Piece", self.project); self.selected_piece.points = mirror_piece_across_segment(self.selected_piece.points, idx); self.canvas.render_project(self.project)
         elif name == "Piece Shrinkage (%)" and self._require_piece():
             sx, ok1 = QInputDialog.getDouble(self, "Edit piece shrinkage", "Shrinkage X (%):", 0.0, -50.0, 50.0, 2)
             if not ok1: return
@@ -491,7 +545,7 @@ class MainWindow(QMainWindow):
             else:
                 QMessageBox.information(self, "Intersection Notch", "Draw an Internal Line crossing a contour edge first.")
         elif name == "Add Multiple Notches" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             txt, ok = QInputDialog.getText(self, "Add Multiple Notches", f"Distances from start ({u}) [space-separated]:", text="1")
             if ok and txt.strip():
                 self.undo_stack.push_state("Multiple Notches", self.project)
@@ -509,7 +563,7 @@ class MainWindow(QMainWindow):
             self.canvas.set_mode("CLICK_ACTION")
             self.statusBar().showMessage(f"Click inside {self.selected_piece.name} to place {name}.", 5000)
         elif name == "Add Dart" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             dw, ok1 = QInputDialog.getDouble(self, "Add Dart", f"Dart Intake Width ({u}):", round(from_mm(25.0, self.current_unit), 2), 0.2, 200.0, 2)
             if not ok1: return
             dl, ok2 = QInputDialog.getDouble(self, "Add Dart", f"Dart Length / Depth ({u}):", round(from_mm(90.0, self.current_unit), 2), 0.5, 500.0, 2)
@@ -518,7 +572,7 @@ class MainWindow(QMainWindow):
                 add_dart_on_edge(self.selected_piece, idx, to_mm(dw, self.current_unit), to_mm(dl, self.current_unit))
                 self.canvas.render_project(self.project)
         elif name == "Add Pleat (Knife/Box)" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             ptype, ok1 = QInputDialog.getItem(self, "Add Pleat", "Pleat Style:", ["Knife", "Box"], 0, False)
             if not ok1: return
             pd, ok2 = QInputDialog.getDouble(self, "Add Pleat", f"Pleat Fold Depth ({u}):", round(from_mm(30.0, self.current_unit), 2), 0.2, 300.0, 2)
@@ -527,21 +581,21 @@ class MainWindow(QMainWindow):
                 add_pleat_on_edge(self.selected_piece, idx, to_mm(pd, self.current_unit), ptype)
                 self.canvas.render_project(self.project)
         elif name == "Set Fold Line" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             self.undo_stack.push_state("Set Fold Line", self.project)
             self.selected_piece.fold_edge_idx = idx
             self.selected_piece.is_symmetrical_fold = True
             self.right_panel.set_piece(self.selected_piece)
             self.canvas.render_project(self.project)
         elif name == "Add Hem Allowance" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             hd, ok = QInputDialog.getDouble(self, "Add Hem Allowance", f"Hem Turn-up Depth ({u}):", round(from_mm(25.0, self.current_unit), 2), 0.2, 200.0, 2)
             if ok:
                 self.undo_stack.push_state("Add Hem", self.project)
                 add_hem_turnup_on_edge, create_distance_or_percent_notch, reposition_notch_from_props, create_intersection_notches, create_corner_notch_at_point(self.selected_piece, idx, to_mm(hd, self.current_unit))
                 self.canvas.render_project(self.project)
         elif name == "Edge Seam Allowance" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else 0
+            idx = max(self.canvas.selected_seg_idx, 0)
             sa_in, ok = QInputDialog.getDouble(self, "Edge Seam Allowance", f"Edge {idx+1} Allowance ({u}):", round(from_mm(self.selected_piece.seam_allowance_mm, self.current_unit), 2), 0.0, 200.0, 2)
             if ok:
                 self.undo_stack.push_state("Edge SA", self.project)
@@ -555,6 +609,8 @@ class MainWindow(QMainWindow):
                 self.right_panel.set_piece(self.selected_piece)
                 self.canvas.render_project(self.project)
         elif name in ("Add Point on Edge", "Line to Curve", "Curve to Line", "Add V-Notch") and self._require_piece(): self.canvas.set_mode("CLICK_ACTION")
+        elif name in ("Assembly Pieces", "Marry Pieces", "Walking Pieces", "Seam Walk") and hasattr(self, "_measure_check_ctrl"):
+            self._measure_check_ctrl.start_tool(name); return
         elif name in ("Measure Distance (2-Pt)", "Measure Angle (3-Pt)"): self.canvas.set_mode("CLICK_ACTION")
         elif name in ("Draw Line / Polygon", "Draw Smooth Curve"): self.canvas.set_mode("DRAW_POLY"); self.canvas.render_project(self.project)
         elif name == "Finish Drawing" and len(self.canvas.temp_points) >= 3: pts = list(self.canvas.temp_points); self.canvas.temp_points.clear(); self._on_polygon_finished(pts)
@@ -867,7 +923,9 @@ class MainWindow(QMainWindow):
             if hasattr(self, "_grain_sym_ctrl"):
                 self._grain_sym_ctrl.right_box.align_piece_by_grain("H")
             else:
-                from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import rotate_piece_to_target_grain_angle
+                from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+                    rotate_piece_to_target_grain_angle,
+                )
                 self.undo_stack.push_state("Align Grain H", self.project)
                 rotate_piece_to_target_grain_angle(self.selected_piece, 0.0)
                 self.canvas.render_project(self.project)
@@ -876,7 +934,9 @@ class MainWindow(QMainWindow):
             if hasattr(self, "_grain_sym_ctrl"):
                 self._grain_sym_ctrl.right_box.align_piece_by_grain("V")
             else:
-                from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import rotate_piece_to_target_grain_angle
+                from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+                    rotate_piece_to_target_grain_angle,
+                )
                 self.undo_stack.push_state("Align Grain V", self.project)
                 rotate_piece_to_target_grain_angle(self.selected_piece, 90.0)
                 self.canvas.render_project(self.project)

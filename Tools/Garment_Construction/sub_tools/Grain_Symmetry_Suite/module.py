@@ -1,13 +1,24 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt, QPointF
-from PySide6.QtGui import QPen, QColor, QBrush, QPolygonF
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QPen
 from PySide6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QDoubleSpinBox,
-    QSpinBox, QPushButton, QMessageBox, QScrollArea
+    QDoubleSpinBox,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QVBoxLayout,
 )
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.shape_ops import project_point_on_segment, find_nearest_edge_info, distance_mm
+
+from core.shape_ops import distance_mm, find_nearest_edge_info, project_point_on_segment
 from core.units import from_mm, to_mm
+from models.project import InternalLine, PatternPiece, PatternPoint
+
 
 def rotate_vector_exact(dx: float, dy: float, cos_a: float, sin_a: float) -> tuple:
     return (dx * cos_a - dy * sin_a, dx * sin_a + dy * cos_a)

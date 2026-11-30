@@ -16,8 +16,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 
 class PrecisionViolation(ValueError):
@@ -78,7 +79,7 @@ class GeometrySnapshot:
     sha256: str
 
     @classmethod
-    def capture(cls, geometry_data: Any) -> "GeometrySnapshot":
+    def capture(cls, geometry_data: Any) -> GeometrySnapshot:
         canonical = _canonical(geometry_data)
         payload = json.dumps(canonical, ensure_ascii=False, sort_keys=True,
                              separators=(",", ":"))

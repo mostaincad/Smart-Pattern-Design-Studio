@@ -1,10 +1,13 @@
 import math
-from PySide6.QtCore import Qt, QPointF
-from PySide6.QtGui import QPen, QBrush, QColor
-from PySide6.QtWidgets import QInputDialog, QGraphicsEllipseItem, QToolBar, QToolBar
-from models.project import PatternPiece, PatternPoint, InternalLine, DrillHole
-from core.units import to_mm, from_mm
+
+from PySide6.QtCore import QPointF
+from PySide6.QtGui import QBrush, QColor, QPen
+from PySide6.QtWidgets import QGraphicsEllipseItem, QInputDialog, QToolBar
+
 from core.shape_ops import distance_mm
+from core.units import from_mm, to_mm
+from models.project import DrillHole, PatternPiece, PatternPoint
+
 
 def compute_all_cross_points(piece: PatternPiece) -> list:
     ils = list(getattr(piece, "internal_lines", list()))

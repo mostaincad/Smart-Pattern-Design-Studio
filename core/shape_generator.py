@@ -1,13 +1,14 @@
 ﻿import math
-from typing import List, Tuple
-from models.project import PatternPiece, PatternPoint, Notch
-from core.shape_ops import create_circle_points, create_arc_sector_points
 
-def generate_shape_piece(category: str, shape_type: str, w_mm: float, h_mm: float, param_mm: float, count: int = 6, piece_name: str = "") -> Tuple[PatternPiece | None, str]:
+from core.shape_ops import create_arc_sector_points, create_circle_points
+from models.project import Notch, PatternPiece, PatternPoint
+
+
+def generate_shape_piece(category: str, shape_type: str, w_mm: float, h_mm: float, param_mm: float, count: int = 6, piece_name: str = "") -> tuple[PatternPiece | None, str]:
     if w_mm <= 1.0 or h_mm <= 1.0:
         return None, "Width and Height must be greater than 0."
-    pts: List[PatternPoint] = list()
-    notches: List[Notch] = list()
+    pts: list[PatternPoint] = list()
+    notches: list[Notch] = list()
     sa = 10.0
 
     if category == "Basic Shape Generator":

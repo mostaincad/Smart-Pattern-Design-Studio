@@ -1,6 +1,7 @@
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtWidgets import QMenu, QApplication
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QApplication, QMenu
+
 from core.cad_icons import make_cad_icon
 
 NEUTRAL_TOOLS = {"", "Select Pattern", "Select & Drag Point"}

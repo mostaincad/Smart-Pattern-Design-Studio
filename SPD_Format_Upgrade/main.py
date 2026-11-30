@@ -1,15 +1,23 @@
-import os as _spd_boot_os, sys as _spd_boot_sys
+import os as _spd_boot_os
+import sys as _spd_boot_sys
+
 _SPD_ROOT = _spd_boot_os.path.dirname(_spd_boot_os.path.abspath(__file__))
 if _SPD_ROOT not in _spd_boot_sys.path:
     _spd_boot_sys.path.insert(0, _SPD_ROOT)
 _spd_boot_os.chdir(_SPD_ROOT)
-import sys, os, traceback, faulthandler
+import faulthandler
+import os
+import sys
+import traceback
+
 faulthandler.enable()
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication
+
 from ui.main_window import MainWindow
+
 
 def _global_excepthook(exc_type, exc_val, exc_tb):
     with open(r"C:\Users\Mostain\SmartPatternDesignStudio\crash_log.txt", "a", encoding="utf-8") as f:
@@ -44,17 +52,23 @@ def main():
             traceback.print_exc()
 
     try:
-        from Tools.Pattern_Management.sub_tools.Pro_File_Preview_Import_Export.gem_support import attach_gem_support
+        from Tools.Pattern_Management.sub_tools.Pro_File_Preview_Import_Export.gem_support import (
+            attach_gem_support,
+        )
         attach_gem_support(w)
     except Exception:
         pass
     try:
-        from Tools.Pattern_Management.sub_tools.Pro_SPD_Container_And_Technical_Suite.module import attach_spd_tech_container_suite
+        from Tools.Pattern_Management.sub_tools.Pro_SPD_Container_And_Technical_Suite.module import (
+            attach_spd_tech_container_suite,
+        )
         attach_spd_tech_container_suite(w)
     except Exception:
         pass
     try:
-        from Tools.Grading.sub_tools.Pro_Grading_Rules_And_Alignment.module import attach_grading_rules_and_alignment
+        from Tools.Grading.sub_tools.Pro_Grading_Rules_And_Alignment.module import (
+            attach_grading_rules_and_alignment,
+        )
         attach_grading_rules_and_alignment(w)
     except Exception:
         pass
@@ -64,23 +78,29 @@ def main():
     except Exception:
         traceback.print_exc()
     try:
-        from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import attach_geom_segment_suite
+        from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import (
+            attach_geom_segment_suite,
+        )
         attach_geom_segment_suite(w)
     except Exception:
         traceback.print_exc()
     try:
-        from Tools.Geometry_Editing.sub_tools.Pro_Bezier_Smooth_90Deg_Suite.module import attach_pro_bezier_smooth_90deg_suite
+        from Tools.Geometry_Editing.sub_tools.Pro_Bezier_Smooth_90Deg_Suite.module import (
+            attach_pro_bezier_smooth_90deg_suite,
+        )
         attach_pro_bezier_smooth_90deg_suite(w)
     except Exception:
         traceback.print_exc()
     try:
-        from Tools.Shape_Generator.sub_tools.Pro_Block_Drafting_And_Build_Suite.module import attach_pro_block_drafting_and_build_suite
+        from Tools.Shape_Generator.sub_tools.Pro_Block_Drafting_And_Build_Suite.module import (
+            attach_pro_block_drafting_and_build_suite,
+        )
         attach_pro_block_drafting_and_build_suite(w)
     except Exception:
         traceback.print_exc()
     w.show()
     def _open_cli_spd_or_dxf():
-        import sys, os
+        import sys
         target_path = ""
         for raw_arg in sys.argv[1:]:
             cand = str(raw_arg).strip().strip('"').strip("'")
@@ -108,7 +128,9 @@ def main():
                 w.canvas.zoom_to_piece(None)
                 w.setWindowTitle(f"Smart Pattern Design Studio ? {os.path.basename(target_path)}")
         elif target_path.lower().endswith(".dxf"):
-            from Tools.Pattern_Management.sub_tools.Pro_Industrial_Pattern_Print_System.dxf_aama_engine import import_dxf_with_settings
+            from Tools.Pattern_Management.sub_tools.Pro_Industrial_Pattern_Print_System.dxf_aama_engine import (
+                import_dxf_with_settings,
+            )
             import_dxf_with_settings(w, target_path, {"units": "MM", "import_grading": True})
             w.canvas.zoom_to_piece(None)
 

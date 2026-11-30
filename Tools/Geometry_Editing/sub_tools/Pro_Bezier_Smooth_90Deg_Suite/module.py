@@ -1,7 +1,9 @@
 import math
+
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QToolBar, QMessageBox
+from PySide6.QtWidgets import QMessageBox
+
 
 def apply_set_points_smooth(piece, point_indices: list) -> int:
     pts = list(getattr(piece, "points", list()))

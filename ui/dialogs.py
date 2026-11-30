@@ -1,10 +1,26 @@
-﻿from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem, QPushButton,
-    QLineEdit, QLabel, QTabWidget, QWidget, QFormLayout, QCheckBox, QSpinBox,
-    QDoubleSpinBox, QComboBox, QDialogButtonBox, QColorDialog, QGroupBox
+﻿from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QColorDialog,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from PySide6.QtGui import QColor
-from core.units import from_mm, to_mm, LengthUnit
+
+from core.units import LengthUnit, from_mm, to_mm
+
 
 class PiecePropertiesTableDialog(QDialog):
     def __init__(self, parent, project, unit: LengthUnit, on_apply_cb):
@@ -249,9 +265,10 @@ class EditorSettingsDialog(QDialog):
         self.mw.canvas.viewport().update()
         self.accept()
 
-from PySide6.QtWidgets import QGraphicsView, QGraphicsScene
-from PySide6.QtGui import QPainter, QPen, QBrush, QPolygonF
-from PySide6.QtCore import Qt, QPointF
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QBrush, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import QGraphicsScene, QGraphicsView
+
 from core.shape_generator import generate_shape_piece
 
 SHAPE_GEN_PRESETS = {

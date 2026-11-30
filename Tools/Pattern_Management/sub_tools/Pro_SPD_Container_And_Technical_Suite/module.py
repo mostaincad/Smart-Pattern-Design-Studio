@@ -1,12 +1,29 @@
-﻿import os, json, zipfile, uuid, copy
+﻿import json
+import os
+import zipfile
 from datetime import datetime
-from PySide6.QtCore import Qt, QTimer
+
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QLineEdit,
-    QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QComboBox,
-    QDoubleSpinBox, QSpinBox, QGroupBox, QMessageBox, QFileDialog, QToolBar
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
 )
+
 
 def ensure_project_tech_meta(project) -> dict:
     meta = getattr(project, "spd_tech_header", None)

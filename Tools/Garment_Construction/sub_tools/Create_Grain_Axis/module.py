@@ -1,7 +1,8 @@
 ﻿import math
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPen, QColor, QBrush, QPolygonF
-from PySide6.QtCore import QPointF
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QPen
+
 
 class InteractiveGrainAxisTool(QObject):
     def __init__(self, main_win):

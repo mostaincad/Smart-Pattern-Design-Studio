@@ -1,10 +1,19 @@
-﻿import os, tempfile, unittest
+﻿import os
+import tempfile
+import unittest
+
 from shapely.geometry import Polygon
-from core.units import to_mm, from_mm, LengthUnit
-from core.seam_engine import calculate_mitre_ratio, will_be_bevelled, generate_cut_contour
+
+from core.seam_engine import (
+    calculate_mitre_ratio,
+    generate_cut_contour,
+    will_be_bevelled,
+)
 from core.undo_stack import UndoStack
+from core.units import LengthUnit, from_mm, to_mm
 from models.project import create_default_sample_project
-from persistence.spd_format import save_spd_project, load_spd_project
+from persistence.spd_format import load_spd_project, save_spd_project
+
 
 class TestPhase1Foundation(unittest.TestCase):
     def test_unit_conversion(self):

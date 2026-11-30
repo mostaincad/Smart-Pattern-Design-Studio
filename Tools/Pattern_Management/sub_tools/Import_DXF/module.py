@@ -1,14 +1,31 @@
 ﻿import os
 from datetime import datetime
 from pathlib import Path
-from PySide6.QtCore import Qt, QPointF
-from PySide6.QtGui import QPen, QBrush, QColor, QPolygonF, QFont
+
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QPen, QPolygonF
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QListWidget,
-    QListWidgetItem, QLabel, QComboBox, QCheckBox, QPushButton, QGraphicsView,
-    QGraphicsScene, QFileDialog, QMessageBox, QLineEdit
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QGraphicsScene,
+    QGraphicsView,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from Tools.Pattern_Management.sub_tools.Save_Project.module import load_gemini_or_spd_file
+
+from Tools.Pattern_Management.sub_tools.Save_Project.module import (
+    load_gemini_or_spd_file,
+)
 
 MODULE_ID = "pattern_management.import_preview_dialog"
 MODULE_NAME = "Gemini-Style Import Preview Dialog"

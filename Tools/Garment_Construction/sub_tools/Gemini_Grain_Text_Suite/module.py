@@ -1,16 +1,19 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPen, QColor
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QPen
 from PySide6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QLabel, QDoubleSpinBox,
-    QLineEdit, QComboBox, QPushButton, QMessageBox
+    QMessageBox,
 )
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.shape_ops import project_point_on_segment, find_nearest_edge_info, distance_mm
-from core.units import to_mm, from_mm
+
+from core.shape_ops import find_nearest_edge_info
+from models.project import InternalLine, PatternPiece
+
 
 def rotate_piece_so_grain_aligns(piece: PatternPiece, target_mode: str = "H") -> None:
-    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import rotate_piece_to_target_grain_angle
+    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+        rotate_piece_to_target_grain_angle,
+    )
     angle_map = {"H": 0.0, "H_INV": 180.0, "V": 90.0, "V_INV": -90.0}
     rotate_piece_to_target_grain_angle(piece, angle_map.get(target_mode, 0.0))
 

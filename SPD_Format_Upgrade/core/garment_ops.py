@@ -1,7 +1,8 @@
 ﻿import math
-from typing import List, Tuple
-from models.project import PatternPiece, PatternPoint, Notch, DrillHole, InternalLine
+
 from core.shape_ops import distance_mm
+from models.project import DrillHole, InternalLine, Notch, PatternPiece, PatternPoint
+
 
 def add_typed_notch_on_edge(piece: PatternPiece, seg_idx: int, dist_from_start_mm: float, notch_type: str = "V", depth_mm: float = 5.0) -> bool:
     n = len(piece.points)
@@ -80,7 +81,7 @@ def add_hem_turnup_on_edge(piece: PatternPiece, seg_idx: int, hem_depth_mm: floa
     a.x, a.y = round(a.x + out_nx * hem_depth_mm, 2), round(a.y + out_ny * hem_depth_mm, 2)
     b.x, b.y = round(b.x + out_nx * hem_depth_mm, 2), round(b.y + out_ny * hem_depth_mm, 2)
     return True
-def create_distance_or_percent_notch(piece: PatternPiece, local_pt: Tuple[float, float], mode: str = "distance", notch_type: str = "I Notch") -> Notch | None:
+def create_distance_or_percent_notch(piece: PatternPiece, local_pt: tuple[float, float], mode: str = "distance", notch_type: str = "I Notch") -> Notch | None:
     from core.shape_ops import find_nearest_edge_info
     e_idx, dist, d_start, seg_len = find_nearest_edge_info(piece.points, local_pt)
     if e_idx < 0 or dist > 35.0 or seg_len < 1e-6:

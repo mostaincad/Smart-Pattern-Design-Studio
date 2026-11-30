@@ -2,9 +2,11 @@
 Zero-Regression Hook for Flip Horizontal SubTool
 Developer: Md. Mostain Billah | Apparels Village Limited
 """
-from PySide6.QtWidgets import QPushButton, QToolButton
 from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QPushButton, QToolButton
+
 from Tools.Pattern_Management.sub_tools.Flip_Horizontal import module as flip_module
+
 
 def attach_flip_horizontal_hook(w):
     try:
@@ -20,7 +22,6 @@ def attach_flip_horizontal_hook(w):
                 try: btn.clicked.disconnect(None)
                 except: pass
                 btn.clicked.connect(lambda checked=False, c=canvas: flip_module.execute(c))
-                pass
                 return
 
         for act in w.findChildren(QAction):

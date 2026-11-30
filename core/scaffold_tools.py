@@ -1,6 +1,6 @@
-﻿import json
-from pathlib import Path
-from core.tool_registry import ToolRegistry, MainToolSpec, SubToolSpec
+﻿from pathlib import Path
+
+from core.tool_registry import MainToolSpec, SubToolSpec, ToolRegistry
 
 FULL_90_PLUS_TOOLS = {
     "Pattern_Management": ("Pattern Management", [

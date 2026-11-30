@@ -1,13 +1,22 @@
 import math
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPen, QColor, QAction
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QPen
 from PySide6.QtWidgets import (
-    QGroupBox, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QDoubleSpinBox, QInputDialog, QMessageBox
+    QDoubleSpinBox,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.shape_ops import find_nearest_edge_info, distance_mm
-from core.units import to_mm, from_mm
+
+from core.shape_ops import distance_mm, find_nearest_edge_info
+from core.units import from_mm, to_mm
+from models.project import InternalLine, PatternPiece, PatternPoint
+
 
 def insert_point_on_piece_edge(piece: PatternPiece, local_xy: tuple) -> int:
     e_idx, dist, proj_pt, _ = find_nearest_edge_info(piece.points, local_xy)
@@ -408,8 +417,8 @@ class GeometrySegmentController(QObject):
         return best
 
     def _draw_red_target(self, kind: str, piece, idx: int, is_hover: bool = False):
-        from PySide6.QtGui import QPainterPath, QPen, QColor
         from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QColor, QPainterPath, QPen
         if is_hover:
             self._clear_hover_red()
         else:
@@ -476,8 +485,8 @@ class GeometrySegmentController(QObject):
             return
         px, py = piece.position
         a, b = pts[edge_idx], pts[(edge_idx + 1) % n]
-        from PySide6.QtGui import QPainterPath, QPen, QColor
         from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QColor, QPainterPath, QPen
         path = QPainterPath(QPointF(a.x + px, a.y + py))
         if a.ctrl_x is not None and a.ctrl_y is not None:
             c1x, c1y = a.ctrl_x + px, a.ctrl_y + py

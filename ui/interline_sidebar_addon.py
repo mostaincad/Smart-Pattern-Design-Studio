@@ -1,10 +1,25 @@
 ﻿import math
-from shapely.geometry import Polygon, LineString
+
+from PySide6.QtWidgets import (
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+)
+from shapely.geometry import LineString, Polygon
 from shapely.ops import split
-from PySide6.QtWidgets import QGroupBox, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QMessageBox
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.units import to_mm, from_mm
-from core.shape_ops import distance_mm, find_nearest_edge_info, insert_point_at_edge_distance
+
+from core.shape_ops import (
+    distance_mm,
+    find_nearest_edge_info,
+    insert_point_at_edge_distance,
+)
+from core.units import to_mm
+from models.project import InternalLine, PatternPiece, PatternPoint
+
 
 def split_piece_clean(piece: PatternPiece, il_idx: int) -> list:
     ils = list(getattr(piece, "internal_lines", list()))

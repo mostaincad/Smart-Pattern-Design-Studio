@@ -1,6 +1,13 @@
 ﻿import unittest
+
+from core.garment_ops import (
+    add_dart_on_edge,
+    add_hem_turnup_on_edge,
+    add_pleat_on_edge,
+    add_typed_notch_on_edge,
+)
 from models.project import PatternPiece, PatternPoint
-from core.garment_ops import add_typed_notch_on_edge, add_dart_on_edge, add_pleat_on_edge, add_hem_turnup_on_edge
+
 
 class TestGarmentConstruction(unittest.TestCase):
     def test_notch_dart_pleat_hem(self):

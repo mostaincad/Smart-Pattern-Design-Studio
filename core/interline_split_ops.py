@@ -1,7 +1,10 @@
 ﻿import math
-from shapely.geometry import Polygon, LineString
+
+from shapely.geometry import LineString, Polygon
 from shapely.ops import split
+
 from models.project import PatternPiece, PatternPoint
+
 
 def split_piece_by_internal_line(piece: PatternPiece, il_idx: int) -> list:
     ils = list(getattr(piece, "internal_lines", list()))

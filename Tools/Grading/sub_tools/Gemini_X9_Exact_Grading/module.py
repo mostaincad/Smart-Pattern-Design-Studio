@@ -1,14 +1,37 @@
-import copy, math, re
-from PySide6.QtCore import Qt, QPointF, QRectF, QTimer, QObject, QEvent
-from PySide6.QtGui import QAction, QPen, QColor, QPainterPath, QBrush
+import copy
+import math
+import re
+
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QAction, QBrush, QColor, QPainterPath, QPen
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QTableWidget, QTableWidgetItem, QHeaderView, QColorDialog, QMessageBox,
-    QAbstractItemView, QDoubleSpinBox, QToolBar, QRadioButton, QGroupBox,
-    QListWidget, QListWidgetItem, QDockWidget, QWidget, QInputDialog,
-    QGraphicsPathItem, QGraphicsRectItem, QMenu
+    QAbstractItemView,
+    QApplication,
+    QColorDialog,
+    QDialog,
+    QDockWidget,
+    QDoubleSpinBox,
+    QGraphicsPathItem,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
 )
-from core.units import to_mm, from_mm
+
+from core.units import from_mm, to_mm
 
 GEMINI_X9_COLORS = {
     "68": "#808000", "74": "#1D4ED8", "80": "#7C3AED", "80X": "#7C3AED",
@@ -302,10 +325,10 @@ def render_nested_graded_outlines(canvas, project):
         for vi_m, pt_m in enumerate(piece.points):
             m_path = QPainterPath()
             if is_valid_grading_point(pt_m):
-                pass  # Removed unselected green square box: '*' star alone represents Grade Point
+                # Removed unselected green square box: '*' star alone represents Grade Point
                 m_pen = QPen(QColor("#0F766E"), 1.3)
             else:
-                pass  # Outer ring removed: inner '.' Curve Point dot & '*' Grade Point star handle rendering
+                # Outer ring removed: inner '.' Curve Point dot & '*' Grade Point star handle rendering
                 m_pen = QPen(QColor("#2563EB"), 1.3)
             m_pen.setCosmetic(True)
             m_it = QGraphicsPathItem(m_path, parent_it)
@@ -668,6 +691,7 @@ class GeminiX9GradingPropertiesDock(QDockWidget):
 
     def _extract_sz_pc(self):
         import uuid
+
         from models.project import PatternPiece, PatternPoint
         it = self.size_list.currentItem()
         ss = ensure_size_set(self.mw.project)
@@ -1616,8 +1640,9 @@ def attach_gemini_x9_exact_grading(main_win):
     QTimer.singleShot(300, _ensure_global_grading_toggle)
 
     def _toggle_right_panels(is_grading: bool):
-        from canvas.cad_canvas import PieceGraphicsItem
         from PySide6.QtWidgets import QGraphicsItem
+
+        from canvas.cad_canvas import PieceGraphicsItem
         for it in main_win.canvas.scene.items():
             if isinstance(it, PieceGraphicsItem): it.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not is_grading)
         cw = main_win.centralWidget()

@@ -1,7 +1,7 @@
-﻿import math
-from PySide6.QtCore import Qt, QPointF, QTimer
-from PySide6.QtGui import QAction, QPen, QColor, QPainterPath
-from PySide6.QtWidgets import QMessageBox, QToolBar, QGraphicsPathItem
+﻿from PySide6.QtCore import QPointF, QTimer
+from PySide6.QtGui import QAction, QColor, QPainterPath, QPen
+from PySide6.QtWidgets import QGraphicsPathItem, QMessageBox, QToolBar
+
 
 def _seg_intersect(ax, ay, bx, by, cx, cy, dx, dy):
     def _ccw(p1x, p1y, p2x, p2y, p3x, p3y):

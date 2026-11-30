@@ -1,5 +1,6 @@
-﻿from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QPolygonF
-from PySide6.QtCore import Qt, QPointF, QRectF
+﻿from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
+
 
 def make_cad_icon(tool_name: str, active: bool = False, size: int = 20) -> QIcon:
     pix = QPixmap(size, size)

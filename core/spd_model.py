@@ -1,8 +1,9 @@
 ﻿import json
-from dataclasses import dataclass, field, asdict
-from typing import List, Tuple
-from shapely.geometry import Polygon, Point, LineString
+from dataclasses import asdict, dataclass, field
+
 import numpy as np
+from shapely.geometry import LineString, Point, Polygon
+
 
 @dataclass
 class PatternNode:
@@ -22,11 +23,11 @@ class PatternPiece:
     is_mirrored: bool = False
     seam_allowance: float = 10.0
     show_seam: bool = True
-    nodes: List[PatternNode] = field(default_factory=list)
-    notches: List[Tuple[float, float, str]] = field(default_factory=list)
-    grainline: Tuple[Tuple[float, float], Tuple[float, float]] = ((60.0, 100.0), (60.0, 420.0))
+    nodes: list[PatternNode] = field(default_factory=list)
+    notches: list[tuple[float, float, str]] = field(default_factory=list)
+    grainline: tuple[tuple[float, float], tuple[float, float]] = ((60.0, 100.0), (60.0, 420.0))
 
-    def evaluate_contour(self, size_offset: int = 0) -> List[Tuple[float, float]]:
+    def evaluate_contour(self, size_offset: int = 0) -> list[tuple[float, float]]:
         if len(self.nodes) < 3:
             return [(n.x + n.dx_step * size_offset, n.y + n.dy_step * size_offset) for n in self.nodes]
         pts = [(n.x + (n.dx_step * size_offset if n.is_grade_point else 0.0),
@@ -49,7 +50,7 @@ class PatternPiece:
                 out.append((float(p1[0]), float(p1[1])))
         return out
 
-    def get_seam_contour(self) -> List[Tuple[float, float]]:
+    def get_seam_contour(self) -> list[tuple[float, float]]:
         pts = self.evaluate_contour(0)
         if len(pts) < 3 or not self.show_seam or self.seam_allowance <= 0:
             return list()
@@ -99,8 +100,8 @@ class SPDProject:
     style_name: str = "STYLE-AVL-2026"
     developer: str = "Md. Mostain Billah - Apparels Village Limited, Dhaka"
     base_size: str = "M"
-    sizes: List[str] = field(default_factory=lambda: ["XS", "S", "M", "L", "XL", "XXL", "3XL"])
-    pieces: List[PatternPiece] = field(default_factory=list)
+    sizes: list[str] = field(default_factory=lambda: ["XS", "S", "M", "L", "XL", "XXL", "3XL"])
+    pieces: list[PatternPiece] = field(default_factory=list)
 
     def save_spd(self, filepath: str):
         payload = {

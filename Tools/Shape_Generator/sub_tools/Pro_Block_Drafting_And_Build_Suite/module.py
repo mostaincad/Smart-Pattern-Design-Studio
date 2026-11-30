@@ -1,12 +1,19 @@
-import math, uuid
-from PySide6.QtCore import Qt, QObject, QEvent, QPointF
-from PySide6.QtGui import QPen, QColor, QBrush, QPolygonF, QPainterPath
+import math
+import uuid
+
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (
-    QDialog, QFormLayout, QDoubleSpinBox, QDialogButtonBox, QMessageBox,
-    QInputDialog, QGraphicsPolygonItem, QGraphicsLineItem, QGraphicsPathItem
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QInputDialog,
+    QMessageBox,
 )
-from models.project import PatternPiece, PatternPoint, InternalLine
-from core.units import to_mm, from_mm
+
+from core.units import from_mm, to_mm
+from models.project import InternalLine, PatternPiece, PatternPoint
 
 # ==============================================================================
 # 1. REAL PLANAR CLOSED-REGION DETECTION ENGINE (FOR BUILD PIECE: BACK / FRONT)
@@ -302,7 +309,13 @@ class ShapeGenBlockBuildController(QObject):
         rp = getattr(self.mw, "right_panel", None)
         if rp is None or rp.layout() is None:
             return
-        from PySide6.QtWidgets import QGroupBox, QVBoxLayout, QHBoxLayout, QLabel, QPushButton
+        from PySide6.QtWidgets import (
+            QGroupBox,
+            QHBoxLayout,
+            QLabel,
+            QPushButton,
+            QVBoxLayout,
+        )
         box = QGroupBox("Build Piece ? Multi-Region Extractor")
         box.setStyleSheet("QGroupBox { font-weight: bold; color: #065F46; border: 1.5px solid #10B981; border-radius: 5px; margin-top: 6px; padding-top: 10px; background: #ECFDF5; }")
         lay = QVBoxLayout(box)
@@ -410,7 +423,7 @@ class ShapeGenBlockBuildController(QObject):
                     else:
                         directed[(u, v)] = True
             nxt_map = dict()
-            for (u, v) in directed.keys():
+            for (u, v) in directed:
                 nxt_map.setdefault(u, list()).append(v)
             if nxt_map:
                 start_v = min(nxt_map.keys())

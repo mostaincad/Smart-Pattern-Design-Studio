@@ -1,8 +1,11 @@
 ﻿import math
-from PySide6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsEllipseItem
-from PySide6.QtGui import QPolygonF, QBrush, QPen, QColor, QPainter
+
 from PySide6.QtCore import QPointF, Qt, Signal
-from core.spd_model import SPDProject, PatternPiece, PatternNode
+from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import QGraphicsEllipseItem, QGraphicsScene, QGraphicsView
+
+from core.spd_model import PatternNode, PatternPiece, SPDProject
+
 
 class CADNodeItem(QGraphicsEllipseItem):
     def __init__(self, idx: int, node: PatternNode, move_cb, click_cb):

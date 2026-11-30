@@ -1,11 +1,25 @@
-﻿import copy, math
-from PySide6.QtCore import Qt, QPointF, QTimer
-from PySide6.QtGui import QAction, QPen, QColor, QPainterPath
+﻿import copy
+import math
+
+from PySide6.QtCore import QPointF, QTimer
+from PySide6.QtGui import QAction, QColor, QPainterPath, QPen
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
-    QDoubleSpinBox, QCheckBox, QGroupBox, QMessageBox, QToolBar, QGraphicsPathItem
+    QCheckBox,
+    QDialog,
+    QDoubleSpinBox,
+    QGraphicsPathItem,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QToolBar,
+    QVBoxLayout,
 )
+
 from models.project import PatternPoint
+
 
 def _point_to_seg_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
     dx, dy = x2 - x1, y2 - y1
@@ -94,7 +108,7 @@ def analyze_and_optimize_contour(piece, tol_mm: float = 0.35, fit_bezier: bool =
         if b_idx > a_idx:
             run = list(range(a_idx, b_idx + 1))
         else:
-            run = list(range(a_idx, n)) + list(range(0, b_idx + 1))
+            run = list(range(a_idx, n)) + list(range(b_idx + 1))
         kept_run = _rdp_indices(run, tol_mm)
         for ki in kept_run:
             retained_set.add(ki)
@@ -106,8 +120,7 @@ def analyze_and_optimize_contour(piece, tol_mm: float = 0.35, fit_bezier: bool =
             cur_i = (u_idx + 1) % n
             while cur_i != v_idx:
                 d_err = _point_to_seg_dist(pts[cur_i].x, pts[cur_i].y, pts[u_idx].x, pts[u_idx].y, pts[v_idx].x, pts[v_idx].y)
-                if d_err > max_dev:
-                    max_dev = d_err
+                max_dev = max(max_dev, d_err)
                 cur_i = (cur_i + 1) % n
 
     retained_sorted = sorted(retained_set)

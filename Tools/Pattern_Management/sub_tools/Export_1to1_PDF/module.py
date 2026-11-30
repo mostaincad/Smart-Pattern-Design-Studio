@@ -1,13 +1,29 @@
 ﻿import math
 from datetime import datetime
-from PySide6.QtCore import Qt, QPointF, QRectF, QMarginsF
+
+from PySide6.QtCore import QMarginsF, QPointF, QRectF, Qt
 from PySide6.QtGui import (
-    QPdfWriter, QPainter, QPen, QColor, QFont, QPainterPath, QPageSize, QPageLayout, QAction
+    QAction,
+    QColor,
+    QFont,
+    QPageLayout,
+    QPageSize,
+    QPainter,
+    QPainterPath,
+    QPdfWriter,
+    QPen,
 )
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QFormLayout, QComboBox, QCheckBox, QDialogButtonBox,
-    QFileDialog, QMessageBox, QToolBar
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QMessageBox,
+    QVBoxLayout,
 )
+
 from core.units import from_mm
 
 MM_TO_PT = 72.0 / 25.4  # Exact PostScript/PDF 1:1 point scale (1 inch = 25.4 mm = 72 pt)
@@ -118,7 +134,7 @@ def _draw_all_pieces_1to1(painter: QPainter, project, shift_x_mm: float, shift_y
 def export_project_to_1to1_pdf(project, pdf_path: str, paper_mode: str, include_summary: bool, unit):
     writer = QPdfWriter(pdf_path)
     writer.setResolution(72)  # Exact 72 DPI = 1:1 PostScript points!
-    writer.setTitle(f"Smart Pattern Design Studio - 1:1 Pattern Export")
+    writer.setTitle("Smart Pattern Design Studio - 1:1 Pattern Export")
 
     min_x, min_y, max_x, max_y = _project_bounds_mm(project)
     total_w_mm = max(50.0, max_x - min_x)

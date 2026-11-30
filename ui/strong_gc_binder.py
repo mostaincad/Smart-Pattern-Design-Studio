@@ -1,9 +1,12 @@
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QToolBar, QPushButton, QToolButton
+from PySide6.QtWidgets import QPushButton, QToolBar
+
 
 def install_strong_gc_and_cursor_hooks(main_win):
+    from Tools.Garment_Construction.sub_tools.All_22_GC_Tools_Suite.module import (
+        All22GarmentConstructionController,
+    )
     from ui.dynamic_tool_cursor_2026 import GlobalCursorKeeper
-    from Tools.Garment_Construction.sub_tools.All_22_GC_Tools_Suite.module import All22GarmentConstructionController
 
     keeper = getattr(main_win, "_cursor_uniform_mgr", None) or GlobalCursorKeeper(main_win)
     main_win._cursor_uniform_mgr = keeper
@@ -42,7 +45,9 @@ def install_strong_gc_and_cursor_hooks(main_win):
                 if gs_ctrl:
                     gs_ctrl.right_box.align_piece_by_grain(mode)
                 else:
-                    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import rotate_piece_to_target_grain_angle
+                    from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
+                        rotate_piece_to_target_grain_angle,
+                    )
                     main_win.undo_stack.push_state(name, main_win.project)
                     rotate_piece_to_target_grain_angle(main_win.selected_piece, 0.0 if mode == "H" else 90.0)
                     main_win.canvas.render_project(main_win.project)
@@ -56,7 +61,9 @@ def install_strong_gc_and_cursor_hooks(main_win):
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
-                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import fold_or_unfold_symmetry
+                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+                    fold_or_unfold_symmetry,
+                )
                 main_win.undo_stack.push_state(name, main_win.project)
                 if fold_or_unfold_symmetry(main_win.selected_piece):
                     main_win.canvas.render_project(main_win.project)
@@ -66,8 +73,11 @@ def install_strong_gc_and_cursor_hooks(main_win):
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
                 from PySide6.QtWidgets import QInputDialog
-                from core.units import to_mm, from_mm
-                from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import apply_slash_and_spread
+
+                from core.units import from_mm, to_mm
+                from Tools.Garment_Construction.sub_tools.Gemini_Batch2_Suite.module import (
+                    apply_slash_and_spread,
+                )
                 u = main_win.current_unit.value
                 su, ok = QInputDialog.getDouble(main_win, "Slash & Spread", f"Spread Width ({u}):", round(from_mm(40.0, main_win.current_unit), 2), -500.0, 1000.0, 2)
                 if ok:

@@ -1,12 +1,12 @@
 import math
-import pytest
 
+import pytest
 from spd_quality.zero_regression_guard import (
     GeometrySnapshot,
     PrecisionViolation,
     RegressionDetected,
-    assert_no_regression,
     assert_expected_change,
+    assert_no_regression,
     assert_round_trip_exact,
     validate_coordinate_pairs,
 )

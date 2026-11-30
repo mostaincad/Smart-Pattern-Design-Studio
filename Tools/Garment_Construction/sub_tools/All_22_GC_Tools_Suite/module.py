@@ -1,10 +1,13 @@
 ﻿import math
-from PySide6.QtCore import QObject, QEvent, Qt
-from PySide6.QtGui import QPen, QColor
-from PySide6.QtWidgets import QInputDialog, QMessageBox, QToolBar
-from models.project import PatternPiece, PatternPoint, Notch, DrillHole, InternalLine
-from core.shape_ops import find_nearest_edge_info, distance_mm
-from core.units import to_mm, from_mm
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QPen
+from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+from core.shape_ops import distance_mm, find_nearest_edge_info
+from core.units import from_mm, to_mm
+from models.project import DrillHole, InternalLine, Notch, PatternPiece, PatternPoint
+
 
 def _add_notch_at_t(piece: PatternPiece, edge_idx: int, t: float, notch_type: str = "slit", depth_mm: float = 6.0, width_mm: float = 3.0):
     pts = list(piece.points)
