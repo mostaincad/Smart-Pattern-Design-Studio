@@ -1,0 +1,55 @@
+﻿SMART PATTERN DESIGN STUDIO
+ZERO-PRECISION PRE-UPDATE AUDIT
+Timestamp: 20261126_112640
+Project Root: C:\Users\Mostain\SmartPatternDesignStudio
+
+LOCAL BACKUP: C:\Users\Mostain\SmartPatternDesignStudio\backups\SPD_ZeroRegression_Audit_20261126_112640
+EXTERNAL BACKUP: D:\SPD_Backups\SPD_ZeroRegression_Audit_20261126_112640
+
+SOURCE BACKUP HASH VERIFICATION
+
+File                                                                        OriginalSHA256                                                   LocalBackupSHA256                                                ExternalBackupSHA256        
+----                                                                        --------------                                                   -----------------                                                --------------------        
+main.py                                                                     828736EDBE6C0476C916209DAEDFCAFEB24C2BE7EAD3C273DC734CAE70A7DC42 828736EDBE6C0476C916209DAEDFCAFEB24C2BE7EAD3C273DC734CAE70A7DC42 828736EDBE6C0476C916209DA...
+ui\main_window.py                                                           9ADAF03C87342403269F795E0703118DCF43396A841A907B255F584505B3043B 9ADAF03C87342403269F795E0703118DCF43396A841A907B255F584505B3043B 9ADAF03C87342403269F795E0...
+Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py 1065D98DCF49D2839464AAC9F80C27A6759EACD0B8364A607C67F7893B6E8187 1065D98DCF49D2839464AAC9F80C27A6759EACD0B8364A607C67F7893B6E8187 1065D98DCF49D2839464AAC9F...
+Open_SPD_File.vbs                                                           EA18834004769D3952A878BDA6CAAF7217676DC0BFFA0E005FA087D347547504 EA18834004769D3952A878BDA6CAAF7217676DC0BFFA0E005FA087D347547504 EA18834004769D3952A878BDA...
+Open_SPD_DoubleClick.bat                                                    18B9D1B53CFC7A97AC5971AB3093DDD1442791BBD31BA1DAE54BCD3784C3354A 18B9D1B53CFC7A97AC5971AB3093DDD1442791BBD31BA1DAE54BCD3784C3354A 18B9D1B53CFC7A97AC5971AB3...
+
+
+
+
+MISSING TARGET FILES
+
+
+REGISTRY INSPECTION
+
+REGISTRY: HKCU\Software\Classes\.spd
+KEY EXISTS
+VALUE [] = SPD_Project_File
+REGISTRY EXPORT: PASS
+
+REGISTRY: HKCU\Software\Classes\SPD_Project_File
+KEY EXISTS
+REGISTRY EXPORT: PASS
+
+REGISTRY: HKCU\Software\Classes\SPD_Project_File\shell\open\command
+KEY EXISTS
+VALUE [] = wscript.exe "C:\Users\Mostain\SmartPatternDesignStudio\Open_SPD_File.vbs" "%1"
+REGISTRY EXPORT: PASS
+
+REGISTRY: HKCU\Software\Classes\.dxf
+KEY DOES NOT EXIST
+
+AST SOURCE REPORT: C:\Users\Mostain\SmartPatternDesignStudio\reports\SPD_AST_Source_20261126_112640.txt
+LAUNCHER REPORT: C:\Users\Mostain\SmartPatternDesignStudio\reports\SPD_Launcher_Source_20261126_112640.txt
+
+SAFETY STATUS:
+Source files modified: NO
+Registry values modified: NO
+Local backup verified: YES
+External backup verified: YES
+
+NEXT STEP:
+Review the AST source report and create exact structural patches.
+Do not apply blind replacements.

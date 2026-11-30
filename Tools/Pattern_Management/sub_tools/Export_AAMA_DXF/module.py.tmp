@@ -1,0 +1,255 @@
+import os
+import re
+from datetime import datetime
+import ezdxf
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar
+
+def _tessellate_piece_outline_mm(piece, steps_per_curve: int = 16) -> list:
+    pts = list(getattr(piece, "points", list()))
+    n = len(pts)
+    if n < 3:
+        return list()
+    out = list()
+    for i in range(n):
+        a = pts[i]
+        b = pts[(i + 1) % n]
+        c1x = getattr(a, "ctrl_x", None)
+        c1y = getattr(a, "ctrl_y", None)
+        if c1x is not None and c1y is not None:
+            c2x = getattr(a, "ctrl2_x", None) if getattr(a, "ctrl2_x", None) is not None else c1x
+            c2y = getattr(a, "ctrl2_y", None) if getattr(a, "ctrl2_y", None) is not None else c1y
+            for s in range(steps_per_curve):
+                t = s / float(steps_per_curve)
+                mt = 1.0 - t
+                qx = (mt**3)*a.x + 3*(mt**2)*t*c1x + 3*mt*(t**2)*c2x + (t**3)*b.x
+                qy = (mt**3)*a.y + 3*(mt**2)*t*c1y + 3*mt*(t**2)*c2y + (t**3)*b.y
+                out.append((round(qx, 3), round(-qy, 3)))
+        else:
+            out.append((round(a.x, 3), round(-a.y, 3)))
+    return out
+
+def _offset_polygon_mm(pts_xy: list, offset_mm: float) -> list:
+    if abs(offset_mm) <= 1e-4 or len(pts_xy) < 3:
+        return pts_xy
+    try:
+        from shapely.geometry import Polygon
+        poly = Polygon(pts_xy)
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        off = poly.buffer(offset_mm, join_style=2, mitre_limit=3.0)
+        if off.is_empty:
+            return pts_xy
+        if off.geom_type == "MultiPolygon":
+            off = max(off.geoms, key=lambda g: g.area)
+        coords = list(off.exterior.coords)[:-1]
+        return [(round(x, 3), round(y, 3)) for x, y in coords] if len(coords) >= 3 else pts_xy
+    except Exception:
+        return pts_xy
+
+def _sanitize_block_name(raw: str, idx: int) -> str:
+    clean = re.sub(r"[^A-Za-z0-9_-]", "_", (raw or f"PIECE_{idx}").strip()).upper()
+    return (clean or f"PIECE_{idx}")[:28]
+
+def _get_graded_piece_copy(project, piece, size_name: str):
+    """Apply X9 grading deltas if available to produce an exact graded piece copy."""
+    import copy
+    pc = copy.deepcopy(piece)
+    x9 = getattr(project, "x9_size_set", None) or dict()
+    base_sz = getattr(project, "base_size", "M")
+    if size_name == base_sz:
+        return pc
+    deltas_all = x9.get("deltas", dict()) if isinstance(x9, dict) else dict()
+    p_deltas = deltas_all.get(getattr(piece, "id", ""), dict()) or deltas_all.get(getattr(piece, "name", ""), dict())
+    sz_deltas = p_deltas.get(size_name, dict()) if isinstance(p_deltas, dict) else dict()
+    for idx_str, dxy in sz_deltas.items():
+        try:
+            qi = int(idx_str)
+            if 0 <= qi < len(pc.points) and isinstance(dxy, (list, tuple)) and len(dxy) >= 2:
+                pc.points[qi].x = round(pc.points[qi].x + float(dxy.__getitem__(0)), 3)
+                pc.points[qi].y = round(pc.points[qi].y + float(dxy.__getitem__(1)), 3)
+        except Exception:
+            pass
+    return pc
+
+def export_project_to_aama_dxf(project, dxf_path: str, export_all_sizes: bool = False) -> int:
+    """Export SPDProject to standard AAMA/ASTM DXF (R2010 LWPOLYLINE + LINE + POINT + TEXT)."""
+    doc = ezdxf.new("R2010")
+    doc.header["$INSUNITS"] = 4  # Millimeters
+    for lname, col in [
+        ("1", 7),   # Cut Boundary (AAMA Layer 1)
+        ("2", 3),   # Sew / Seam Line (AAMA Layer 2)
+        ("4", 1),   # Notches (AAMA Layer 4)
+        ("6", 6),   # Mirror / Fold Line (AAMA Layer 6)
+        ("7", 3),   # Grainline (AAMA Layer 7)
+        ("8", 5),   # Internal Lines & Text Labels (AAMA Layer 8)
+        ("11", 1),  # Intcut / Slit
+        ("13", 6),  # Drill Holes (AAMA Layer 13)
+        ("14", 2),  # Grading Reference
+    ]:
+        if lname not in doc.layers:
+            doc.layers.add(lname, color=col)
+
+    msp = doc.modelspace()
+    msp.add_text("Author: Smart Pattern Design Studio", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 55.0)})
+    msp.add_text(f"Creation Date: {datetime.now().strftime('%Y-%m-%d')}", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 42.0)})
+    msp.add_text("Units: METRIC", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 29.0)})
+
+    base_sz = str(getattr(project, "base_size", "M") or "M")
+    x9 = getattr(project, "x9_size_set", None) or dict()
+    sizes = list(x9.get("sizes", list())) if isinstance(x9, dict) else list()
+    if not sizes:
+        sizes = list(getattr(project, "size_set", list()) or list((base_sz,)))
+    if not export_all_sizes or len(sizes) <= 1:
+        sizes_to_export = list((base_sz,))
+    else:
+        sizes_to_export = sizes
+
+    pieces = list(getattr(project, "pieces", list()))
+    exported_count = 0
+    row_offset_y = 0.0
+
+    for s_idx, sz_name in enumerate(sizes_to_export):
+        max_row_h = 0.0
+        for idx, orig_p in enumerate(pieces, 1):
+            p = _get_graded_piece_copy(project, orig_p, sz_name)
+            px, py = getattr(p, "position", (0.0, 0.0))
+            off_x = round(px, 3)
+            off_y = round(-(py + row_offset_y), 3)
+
+            sew_pts = _tessellate_piece_outline_mm(p, 16)
+            if len(sew_pts) < 3:
+                continue
+
+            sa_mm = float(getattr(p, "seam_allowance", 0.0) or 0.0)
+            cut_pts = _offset_polygon_mm(sew_pts, sa_mm) if sa_mm > 1e-4 else sew_pts
+
+            # Translate into modelspace coordinates so both MarkerNest & AutoCAD read directly
+            cut_ms = [(round(x + off_x, 3), round(y + off_y, 3)) for x, y in cut_pts]
+            sew_ms = [(round(x + off_x, 3), round(y + off_y, 3)) for x, y in sew_pts]
+
+            # Layer 1: Cut boundary
+            msp.add_lwpolyline(cut_ms, close=True, dxfattribs={"layer": "1"})
+            # Layer 2: Sew/Seam line (when seam allowance > 0)
+            if sa_mm > 1e-4:
+                msp.add_lwpolyline(sew_ms, close=True, dxfattribs={"layer": "2"})
+
+            # Layer 7: Grainline
+            g1, g2 = getattr(p, "grainline", ((10.0, 10.0), (10.0, 80.0)))
+            gx1, gy1 = g1; gx2, gy2 = g2
+            msp.add_line(
+                (round(gx1 + off_x, 3), round(-gy1 + off_y, 3)),
+                (round(gx2 + off_x, 3), round(-gy2 + off_y, 3)),
+                dxfattribs={"layer": "7"},
+            )
+
+            # Layer 4: Notches
+            for nt in getattr(p, "notches", list()):
+                d = float(getattr(nt, "depth_mm", 5.0) or 5.0)
+                nx, ny = float(getattr(nt, "x", 0.0)), float(getattr(nt, "y", 0.0))
+                msp.add_line(
+                    (round(nx + off_x, 3), round(-ny + off_y, 3)),
+                    (round(nx + off_x, 3), round(-(ny + d) + off_y, 3)),
+                    dxfattribs={"layer": "4"},
+                )
+
+            # Layer 13: Drill Holes
+            for dh in getattr(p, "drill_holes", list()):
+                dx, dy = float(getattr(dh, "x", 0.0)), float(getattr(dh, "y", 0.0))
+                msp.add_point((round(dx + off_x, 3), round(-dy + off_y, 3)), dxfattribs={"layer": "13"})
+
+            # Layer 8 / Layer 6: Internal Lines & Fold Lines
+            for il in getattr(p, "internal_lines", list()):
+                l_num = "6" if getattr(il, "line_type", "") == "symmetry_fold" else "8"
+                msp.add_line(
+                    (round(il.x1 + off_x, 3), round(-il.y1 + off_y, 3)),
+                    (round(il.x2 + off_x, 3), round(-il.y2 + off_y, 3)),
+                    dxfattribs={"layer": l_num},
+                )
+
+            # Layer 8: Piece & Size Metadata Text
+            cx = round((gx1 + gx2) * 0.5 + off_x, 3)
+            cy = round(-(gy1 + gy2) * 0.5 + off_y, 3)
+            label_txt = f"Piece Name: {p.name} | Size: {sz_name}"
+            msp.add_text(label_txt, dxfattribs={"layer": "8", "height": 7.5, "insert": (cx, cy)})
+
+            ys_local = [pt.y for pt in p.points]
+            if ys_local:
+                max_row_h = max(max_row_h, (max(ys_local) - min(ys_local)) + 80.0)
+            exported_count += 1
+
+        row_offset_y += max(max_row_h, 350.0)
+
+    os.makedirs(os.path.dirname(os.path.abspath(dxf_path)), exist_ok=True)
+    doc.saveas(dxf_path)
+    return exported_count
+
+def run_export_aama_dxf(main_win):
+    pieces = getattr(main_win.project, "pieces", None)
+    if not pieces:
+        QMessageBox.information(main_win, "Export AAMA DXF", "No pattern pieces in project to export.")
+        return
+
+    base_name = os.path.splitext(os.path.basename(str(getattr(main_win, "current_file_path", "") or "Pattern_AAMA"))) + "_AAMA.dxf"
+    path, _ = QFileDialog.getSaveFileName(main_win, "Save / Export AAMA DXF File", base_name, "AAMA DXF Files (*.dxf)")
+    if not path:
+        return
+    if not path.lower().endswith(".dxf"):
+        path += ".dxf"
+
+    x9 = getattr(main_win.project, "x9_size_set", None) or dict()
+    sizes = list(x9.get("sizes", list())) if isinstance(x9, dict) else list()
+    export_all = False
+    if len(sizes) > 1:
+        ans = QMessageBox.question(
+            main_win,
+            "Graded Sizes DXF Export",
+            f"This project has {len(sizes)} graded sizes ({', '.join(str(s) for s in sizes)}).
+
+Export ALL graded sizes into the DXF file?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        export_all = (ans == QMessageBox.StandardButton.Yes)
+
+    try:
+        cnt = export_project_to_aama_dxf(main_win.project, path, export_all_sizes=export_all)
+        main_win.statusBar().showMessage(f"AAMA DXF Saved ({cnt} pieces): {path}", 6000)
+        QMessageBox.information(main_win, "Export DXF / AAMA", f"Saved {cnt} piece(s) successfully to:
+{path}")
+    except Exception as exc:
+        QMessageBox.critical(main_win, "Export DXF Error", f"Failed to export DXF:
+{exc}")
+
+def attach_export_aama_dxf(main_win):
+    def _inject():
+        # 1. Add to Pattern Management context toolbar (`ctx_tb` / `ctx_tb2`)
+        for tb_name in ("ctx_tb", "ctx_tb2"):
+            tb = getattr(main_win, tb_name, None)
+            if isinstance(tb, QToolBar):
+                acts = [a.text() for a in tb.actions()]
+                if any("Save Project" in t or "Import DXF" in t or "Export PDF" in t for t in acts):
+                    if "Export AAMA DXF" not in acts:
+                        a_tb = QAction("Export AAMA DXF", main_win)
+                        a_tb.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                        tb.addAction(a_tb)
+        # 2. Also add to top File menu (`Save / Export AAMA DXF...`) so it is always reachable
+        mb = main_win.menuBar() if hasattr(main_win, "menuBar") else None
+        if mb is not None:
+            for act in mb.actions():
+                menu = act.menu()
+                if menu and "File" in act.text():
+                    m_texts = [m_act.text() for m_act in menu.actions()]
+                    if "Export AAMA DXF (.dxf)..." not in m_texts:
+                        a_file = QAction("Export AAMA DXF (.dxf)...", main_win)
+                        a_file.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                        menu.addAction(a_file)
+
+    orig_cat = main_win._update_toolbar
+    def wrapped_cat(cat_name: str):
+        res = orig_cat(cat_name)
+        QTimer.singleShot(20, _inject)
+        return res
+    main_win._update_toolbar = wrapped_cat
+    QTimer.singleShot(300, _inject)

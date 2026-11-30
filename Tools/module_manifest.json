@@ -1,0 +1,1066 @@
+{
+  "pattern_management": {
+    "tool_id": "pattern_management",
+    "name": "Pattern Management",
+    "version": "1.0.0",
+    "folder": "Tools/Pattern_Management",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "pattern_management.new_pattern": {
+        "subtool_id": "pattern_management.new_pattern",
+        "name": "New Pattern",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/New_Pattern",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.open_project": {
+        "subtool_id": "pattern_management.open_project",
+        "name": "Open Project",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Open_Project",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.save_project": {
+        "subtool_id": "pattern_management.save_project",
+        "name": "Save Project",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Save_Project",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.save_as": {
+        "subtool_id": "pattern_management.save_as",
+        "name": "Save As",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Save_As",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.import_dxf": {
+        "subtool_id": "pattern_management.import_dxf",
+        "name": "Import DXF",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Import_DXF",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.export_dxf": {
+        "subtool_id": "pattern_management.export_dxf",
+        "name": "Export DXF",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Export_DXF",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.export_pdf": {
+        "subtool_id": "pattern_management.export_pdf",
+        "name": "Export PDF",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Export_PDF",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.export_plt": {
+        "subtool_id": "pattern_management.export_plt",
+        "name": "Export PLT",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Export_PLT",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.copy_piece": {
+        "subtool_id": "pattern_management.copy_piece",
+        "name": "Copy Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Copy_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.mirror_flip_piece": {
+        "subtool_id": "pattern_management.mirror_flip_piece",
+        "name": "Mirror Flip Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Mirror_Flip_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.delete_piece": {
+        "subtool_id": "pattern_management.delete_piece",
+        "name": "Delete Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Delete_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.rename_piece": {
+        "subtool_id": "pattern_management.rename_piece",
+        "name": "Rename Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Rename_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.set_piece_code": {
+        "subtool_id": "pattern_management.set_piece_code",
+        "name": "Set Piece Code",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Set_Piece_Code",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.piece_quantity": {
+        "subtool_id": "pattern_management.piece_quantity",
+        "name": "Piece Quantity",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Piece_Quantity",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "pattern_management.fabric_category": {
+        "subtool_id": "pattern_management.fabric_category",
+        "name": "Fabric Category",
+        "version": "1.0.0",
+        "folder": "Tools/Pattern_Management/sub_tools/Fabric_Category",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "drafting_tools": {
+    "tool_id": "drafting_tools",
+    "name": "Drafting Tools",
+    "version": "1.0.0",
+    "folder": "Tools/Drafting_Tools",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "drafting_tools.parallel": {
+        "subtool_id": "drafting_tools.parallel",
+        "name": "Parallel",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Parallel",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.edit_parallel": {
+        "subtool_id": "drafting_tools.edit_parallel",
+        "name": "Edit Parallel",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Edit_Parallel",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.draw_line_polygon": {
+        "subtool_id": "drafting_tools.draw_line_polygon",
+        "name": "Draw Line Polygon",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Draw_Line_Polygon",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.draw_smooth_curve": {
+        "subtool_id": "drafting_tools.draw_smooth_curve",
+        "name": "Draw Smooth Curve",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Draw_Smooth_Curve",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.draw_rectangle": {
+        "subtool_id": "drafting_tools.draw_rectangle",
+        "name": "Draw Rectangle",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Draw_Rectangle",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.draw_circle": {
+        "subtool_id": "drafting_tools.draw_circle",
+        "name": "Draw Circle",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Draw_Circle",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.draw_arc": {
+        "subtool_id": "drafting_tools.draw_arc",
+        "name": "Draw Arc",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Draw_Arc",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.add_internal_point": {
+        "subtool_id": "drafting_tools.add_internal_point",
+        "name": "Add Internal Point",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Add_Internal_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.add_point_on_line": {
+        "subtool_id": "drafting_tools.add_point_on_line",
+        "name": "Add Point On Line",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Add_Point_On_Line",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.extract_piece": {
+        "subtool_id": "drafting_tools.extract_piece",
+        "name": "Extract Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Extract_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.cut_split_piece": {
+        "subtool_id": "drafting_tools.cut_split_piece",
+        "name": "Cut Split Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Cut_Split_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.join_merge_piece": {
+        "subtool_id": "drafting_tools.join_merge_piece",
+        "name": "Join Merge Piece",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Join_Merge_Piece",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.trace_contour": {
+        "subtool_id": "drafting_tools.trace_contour",
+        "name": "Trace Contour",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Trace_Contour",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.set_text_line_name": {
+        "subtool_id": "drafting_tools.set_text_line_name",
+        "name": "Set Text Line Name",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Set_Text_Line_Name",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "drafting_tools.delete_internal_line": {
+        "subtool_id": "drafting_tools.delete_internal_line",
+        "name": "Delete Internal Line",
+        "version": "1.0.0",
+        "folder": "Tools/Drafting_Tools/sub_tools/Delete_Internal_Line",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "geometry_editing": {
+    "tool_id": "geometry_editing",
+    "name": "Geometry Editing",
+    "version": "1.0.0",
+    "folder": "Tools/Geometry_Editing",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "geometry_editing.select_move_point": {
+        "subtool_id": "geometry_editing.select_move_point",
+        "name": "Select Move Point",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Select_Move_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.multi_point_box_select": {
+        "subtool_id": "geometry_editing.multi_point_box_select",
+        "name": "Multi Point Box Select",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Multi_Point_Box_Select",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.insert_point": {
+        "subtool_id": "geometry_editing.insert_point",
+        "name": "Insert Point",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Insert_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.delete_point": {
+        "subtool_id": "geometry_editing.delete_point",
+        "name": "Delete Point",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Delete_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.convert_line_to_curve": {
+        "subtool_id": "geometry_editing.convert_line_to_curve",
+        "name": "Convert Line To Curve",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Convert_Line_To_Curve",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.convert_curve_to_line": {
+        "subtool_id": "geometry_editing.convert_curve_to_line",
+        "name": "Convert Curve To Line",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Convert_Curve_To_Line",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.tangent_90_deg": {
+        "subtool_id": "geometry_editing.tangent_90_deg",
+        "name": "Tangent 90 Deg",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Tangent_90_Deg",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.smooth_bezier_curve": {
+        "subtool_id": "geometry_editing.smooth_bezier_curve",
+        "name": "Smooth Bezier Curve",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Smooth_Bezier_Curve",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.modify_curve_length": {
+        "subtool_id": "geometry_editing.modify_curve_length",
+        "name": "Modify Curve Length",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Modify_Curve_Length",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.toggle_curve_handles": {
+        "subtool_id": "geometry_editing.toggle_curve_handles",
+        "name": "Toggle Curve Handles",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Toggle_Curve_Handles",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.toggle_ghost_contour": {
+        "subtool_id": "geometry_editing.toggle_ghost_contour",
+        "name": "Toggle Ghost Contour",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Toggle_Ghost_Contour",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.align_points_horizontal": {
+        "subtool_id": "geometry_editing.align_points_horizontal",
+        "name": "Align Points Horizontal",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Align_Points_Horizontal",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.align_points_vertical": {
+        "subtool_id": "geometry_editing.align_points_vertical",
+        "name": "Align Points Vertical",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Align_Points_Vertical",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.extend_trim_line": {
+        "subtool_id": "geometry_editing.extend_trim_line",
+        "name": "Extend Trim Line",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Extend_Trim_Line",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "geometry_editing.fillet_corner_round": {
+        "subtool_id": "geometry_editing.fillet_corner_round",
+        "name": "Fillet Corner Round",
+        "version": "1.0.0",
+        "folder": "Tools/Geometry_Editing/sub_tools/Fillet_Corner_Round",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "garment_construction": {
+    "tool_id": "garment_construction",
+    "name": "Garment Construction",
+    "version": "1.0.0",
+    "folder": "Tools/Garment_Construction",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "garment_construction.add_seam_allowance": {
+        "subtool_id": "garment_construction.add_seam_allowance",
+        "name": "Add Seam Allowance",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Add_Seam_Allowance",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.remove_seam_allowance": {
+        "subtool_id": "garment_construction.remove_seam_allowance",
+        "name": "Remove Seam Allowance",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Remove_Seam_Allowance",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.corner_miter_seam": {
+        "subtool_id": "garment_construction.corner_miter_seam",
+        "name": "Corner Miter Seam",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Corner_Miter_Seam",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.add_notch_at_point": {
+        "subtool_id": "garment_construction.add_notch_at_point",
+        "name": "Add Notch At Point",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Add_Notch_At_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.intersection_notch": {
+        "subtool_id": "garment_construction.intersection_notch",
+        "name": "Intersection Notch",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Intersection_Notch",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.reposition_notch": {
+        "subtool_id": "garment_construction.reposition_notch",
+        "name": "Reposition Notch",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Reposition_Notch",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.delete_notch": {
+        "subtool_id": "garment_construction.delete_notch",
+        "name": "Delete Notch",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Delete_Notch",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.add_drill_hole": {
+        "subtool_id": "garment_construction.add_drill_hole",
+        "name": "Add Drill Hole",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Add_Drill_Hole",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.add_button_mark": {
+        "subtool_id": "garment_construction.add_button_mark",
+        "name": "Add Button Mark",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Add_Button_Mark",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.set_grainline": {
+        "subtool_id": "garment_construction.set_grainline",
+        "name": "Set Grainline",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Set_Grainline",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.set_fold_line": {
+        "subtool_id": "garment_construction.set_fold_line",
+        "name": "Set Fold Line",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Set_Fold_Line",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.symmetric_piece_fold": {
+        "subtool_id": "garment_construction.symmetric_piece_fold",
+        "name": "Symmetric Piece Fold",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Symmetric_Piece_Fold",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.create_pleat": {
+        "subtool_id": "garment_construction.create_pleat",
+        "name": "Create Pleat",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Create_Pleat",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.create_dart": {
+        "subtool_id": "garment_construction.create_dart",
+        "name": "Create Dart",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Create_Dart",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "garment_construction.facing_binding": {
+        "subtool_id": "garment_construction.facing_binding",
+        "name": "Facing Binding",
+        "version": "1.0.0",
+        "folder": "Tools/Garment_Construction/sub_tools/Facing_Binding",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "shape_generator": {
+    "tool_id": "shape_generator",
+    "name": "Shape Generator",
+    "version": "1.0.0",
+    "folder": "Tools/Shape_Generator",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "shape_generator.t_shirt_block": {
+        "subtool_id": "shape_generator.t_shirt_block",
+        "name": "T Shirt Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/T_Shirt_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.polo_shirt_block": {
+        "subtool_id": "shape_generator.polo_shirt_block",
+        "name": "Polo Shirt Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Polo_Shirt_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.formal_shirt_block": {
+        "subtool_id": "shape_generator.formal_shirt_block",
+        "name": "Formal Shirt Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Formal_Shirt_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.trouser_block": {
+        "subtool_id": "shape_generator.trouser_block",
+        "name": "Trouser Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Trouser_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.basic_sleeve_block": {
+        "subtool_id": "shape_generator.basic_sleeve_block",
+        "name": "Basic Sleeve Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Basic_Sleeve_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.collar_stand_block": {
+        "subtool_id": "shape_generator.collar_stand_block",
+        "name": "Collar Stand Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Collar_Stand_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.cuff_block": {
+        "subtool_id": "shape_generator.cuff_block",
+        "name": "Cuff Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Cuff_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.pocket_block": {
+        "subtool_id": "shape_generator.pocket_block",
+        "name": "Pocket Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Pocket_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.hood_block": {
+        "subtool_id": "shape_generator.hood_block",
+        "name": "Hood Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Hood_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.skirt_block": {
+        "subtool_id": "shape_generator.skirt_block",
+        "name": "Skirt Block",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Skirt_Block",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "shape_generator.excel_spec_to_pattern": {
+        "subtool_id": "shape_generator.excel_spec_to_pattern",
+        "name": "Excel Spec To Pattern",
+        "version": "1.0.0",
+        "folder": "Tools/Shape_Generator/sub_tools/Excel_Spec_To_Pattern",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "grading": {
+    "tool_id": "grading",
+    "name": "Grading",
+    "version": "1.0.0",
+    "folder": "Tools/Grading",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "grading.grade_rule_table": {
+        "subtool_id": "grading.grade_rule_table",
+        "name": "Grade Rule Table",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Grade_Rule_Table",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.base_size_selector": {
+        "subtool_id": "grading.base_size_selector",
+        "name": "Base Size Selector",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Base_Size_Selector",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.nested_size_preview": {
+        "subtool_id": "grading.nested_size_preview",
+        "name": "Nested Size Preview",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Nested_Size_Preview",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.clear_nested_overlay": {
+        "subtool_id": "grading.clear_nested_overlay",
+        "name": "Clear Nested Overlay",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Clear_Nested_Overlay",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.copy_grade_rule": {
+        "subtool_id": "grading.copy_grade_rule",
+        "name": "Copy Grade Rule",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Copy_Grade_Rule",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.flip_grade_rule_x": {
+        "subtool_id": "grading.flip_grade_rule_x",
+        "name": "Flip Grade Rule X",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Flip_Grade_Rule_X",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.flip_grade_rule_y": {
+        "subtool_id": "grading.flip_grade_rule_y",
+        "name": "Flip Grade Rule Y",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Flip_Grade_Rule_Y",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.equal_step_grading": {
+        "subtool_id": "grading.equal_step_grading",
+        "name": "Equal Step Grading",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Equal_Step_Grading",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.stack_by_point": {
+        "subtool_id": "grading.stack_by_point",
+        "name": "Stack By Point",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Stack_By_Point",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "grading.export_graded_sizes": {
+        "subtool_id": "grading.export_graded_sizes",
+        "name": "Export Graded Sizes",
+        "version": "1.0.0",
+        "folder": "Tools/Grading/sub_tools/Export_Graded_Sizes",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  },
+  "measurement_verification": {
+    "tool_id": "measurement_verification",
+    "name": "Measurement & Verification",
+    "version": "1.0.0",
+    "folder": "Tools/Measurement_Verification",
+    "api_compat": "1.0",
+    "sub_tools": {
+      "measurement_verification.point_to_point_distance": {
+        "subtool_id": "measurement_verification.point_to_point_distance",
+        "name": "Point To Point Distance",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Point_To_Point_Distance",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.edge_length_check": {
+        "subtool_id": "measurement_verification.edge_length_check",
+        "name": "Edge Length Check",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Edge_Length_Check",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.curve_arc_length": {
+        "subtool_id": "measurement_verification.curve_arc_length",
+        "name": "Curve Arc Length",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Curve_Arc_Length",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.seam_walk_comparison": {
+        "subtool_id": "measurement_verification.seam_walk_comparison",
+        "name": "Seam Walk Comparison",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Seam_Walk_Comparison",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.perimeter_area_check": {
+        "subtool_id": "measurement_verification.perimeter_area_check",
+        "name": "Perimeter Area Check",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Perimeter_Area_Check",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.angle_measurement": {
+        "subtool_id": "measurement_verification.angle_measurement",
+        "name": "Angle Measurement",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Angle_Measurement",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.toggle_live_dimensions": {
+        "subtool_id": "measurement_verification.toggle_live_dimensions",
+        "name": "Toggle Live Dimensions",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Toggle_Live_Dimensions",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.unit_switch_mm_cm_inch": {
+        "subtool_id": "measurement_verification.unit_switch_mm_cm_inch",
+        "name": "Unit Switch MM CM INCH",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Unit_Switch_MM_CM_INCH",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.spec_tolerance_audit": {
+        "subtool_id": "measurement_verification.spec_tolerance_audit",
+        "name": "Spec Tolerance Audit",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Spec_Tolerance_Audit",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      },
+      "measurement_verification.production_techpack_report": {
+        "subtool_id": "measurement_verification.production_techpack_report",
+        "name": "Production Techpack Report",
+        "version": "1.0.0",
+        "folder": "Tools/Measurement_Verification/sub_tools/Production_Techpack_Report",
+        "dependencies": [
+          "core.units",
+          "models.project"
+        ],
+        "test_status": "VERIFIED"
+      }
+    }
+  }
+}

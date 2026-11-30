@@ -1,0 +1,323 @@
+﻿import math
+from PySide6.QtWidgets import (
+    QGraphicsView, QGraphicsScene, QGraphicsPolygonItem, QGraphicsEllipseItem,
+    QGraphicsRectItem, QGraphicsLineItem, QGraphicsSimpleTextItem
+)
+from PySide6.QtGui import QPainter, QPen, QBrush, QColor, QPolygonF, QFont
+from PySide6.QtCore import Qt, QPointF, Signal, QRectF
+from models.project import SPDProject, PatternPiece
+from core.units import LengthUnit, from_mm
+from core.shape_ops import find_nearest_edge_info, compute_segment_arc_length_mm
+
+class CurveControlHandle(QGraphicsEllipseItem):
+    def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved):
+        pt = piece.points[seg_idx]
+        super().__init__(-3.5, -3.5, 7.0, 7.0, parent_item)
+        self.setFlag(QGraphicsEllipseItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.piece, self.seg_idx, self.handle_num, self.on_curve_moved = piece, seg_idx, handle_num, on_curve_moved
+        self.setPos(pt.ctrl_x if handle_num == 1 else pt.ctrl2_x, pt.ctrl_y if handle_num == 1 else pt.ctrl2_y)
+        self.setBrush(QBrush(QColor("#2563EB" if handle_num == 1 else "#0D9488")))
+        pen = QPen(QColor("#FFFFFF"), 1.0); pen.setCosmetic(True); self.setPen(pen)
+        self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        if self.handle_num == 1:
+            self.piece.points[self.seg_idx].ctrl_x, self.piece.points[self.seg_idx].ctrl_y = round(pos.x(), 2), round(pos.y(), 2)
+        else:
+            self.piece.points[self.seg_idx].ctrl2_x, self.piece.points[self.seg_idx].ctrl2_y = round(pos.x(), 2), round(pos.y(), 2)
+        if self.on_curve_moved: self.on_curve_moved(self.piece, self.seg_idx)
+
+class DraggablePointHandle(QGraphicsRectItem):
+    def __init__(self, piece: PatternPiece, pt_index: int, is_selected: bool, selected_set: set, parent_item, on_pt_select, on_point_moved):
+        pt = piece.points[pt_index]
+        r = 3.8 if is_selected else (2.8 if pt.is_grade_point else 2.2)
+        super().__init__(-r, -r, r * 2, r * 2, parent_item)
+        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.piece, self.pt_index, self.selected_set = piece, pt_index, selected_set
+        self.on_pt_select, self.on_point_moved = on_pt_select, on_point_moved
+        self._orig_x, self._orig_y = pt.x, pt.y
+        self.setPos(pt.x, pt.y)
+        fill = "#16A34A" if is_selected else ("#DC2626" if pt.is_grade_point else "#2563EB")
+        self.setBrush(QBrush(QColor(fill)))
+        pen = QPen(QColor("#000000" if is_selected else "#FFFFFF"), 1.0); pen.setCosmetic(True); self.setPen(pen)
+        self.setFlags(self.flags() | QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable | QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        self.setCursor(Qt.CursorShape.CrossCursor)
+
+    def mousePressEvent(self, event):
+        self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
+        super().mousePressEvent(event)
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+        from core.shape_ops import move_points_with_handles
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+class PieceGraphicsItem(QGraphicsPolygonItem):
+    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self.selected_pts, self.selected_seg_idx = selected_pts, selected_seg_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+        self._start_pos = QPointF(px, py)
+        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+        self.rebuild_geometry()
+
+    def rebuild_geometry(self):
+        for child in self.childItems(): child.setParentItem(None)
+        seam_coords = self.piece.get_seam_coords()
+        cut_coords, _, _ = self.piece.get_cut_coords()
+        self.setBrush(QBrush(QColor("#FBE49B")))
+        if self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
+            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+        else:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in seam_coords]))
+            self.setPen(QPen(Qt.PenStyle.NoPen))
+        if self.show_ghost and self.piece.id in self.ghost_map:
+            g_pts = self.ghost_map[self.piece.id]
+            if len(g_pts) >= 3:
+                gi = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in g_pts]), self)
+                gp = QPen(QColor("#EF4444"), 1.2, Qt.PenStyle.DashLine); gp.setCosmetic(True); gi.setPen(gp)
+        if self.layer_vis.get("seam_line", True) and len(seam_coords) >= 3:
+            si = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in seam_coords]), self)
+            sp = QPen(QColor("#1E5AA8"), 1.0, Qt.PenStyle.DashLine); sp.setCosmetic(True); si.setPen(sp)
+        n = len(self.piece.points)
+        if self.point_edit_mode and 0 <= self.selected_seg_idx < n:
+            sa, sb = self.piece.points[self.selected_seg_idx], self.piece.points[(self.selected_seg_idx + 1) % n]
+            h_pen = QPen(QColor("#E11D48"), 2.5); h_pen.setCosmetic(True)
+            if sa.ctrl_x is not None and sa.ctrl_y is not None:
+                c1x, c1y = sa.ctrl_x, sa.ctrl_y
+                c2x = sa.ctrl2_x if sa.ctrl2_x is not None else c1x
+                c2y = sa.ctrl2_y if sa.ctrl2_y is not None else c1y
+                px, py = sa.x, sa.y
+                for s in range(1, 17):
+                    t = s / 16.0; mt = 1.0 - t
+                    qx = (mt**3)*sa.x + 3*(mt**2)*t*c1x + 3*mt*(t**2)*c2x + (t**3)*sb.x
+                    qy = (mt**3)*sa.y + 3*(mt**2)*t*c1y + 3*mt*(t**2)*c2y + (t**3)*sb.y
+                    QGraphicsLineItem(px, py, qx, qy, self).setPen(h_pen); px, py = qx, qy
+            else:
+                QGraphicsLineItem(sa.x, sa.y, sb.x, sb.y, self).setPen(h_pen)
+        if self.layer_vis.get("points", True):
+            for idx, pt in enumerate(self.piece.points):
+                if pt.ctrl_x is not None and pt.ctrl_y is not None and self.point_edit_mode and self.show_handles:
+                    nxt = self.piece.points[(idx + 1) % n]
+                    t_pen = QPen(QColor("#2563EB"), 1.0, Qt.PenStyle.DotLine); t_pen.setCosmetic(True)
+                    QGraphicsLineItem(pt.x, pt.y, pt.ctrl_x, pt.ctrl_y, self).setPen(t_pen)
+                    CurveControlHandle(self.piece, idx, 1, self, self.on_pt_edit_cb)
+                    if pt.ctrl2_x is not None and pt.ctrl2_y is not None:
+                        QGraphicsLineItem(pt.ctrl_x, pt.ctrl_y, pt.ctrl2_x, pt.ctrl2_y, self).setPen(t_pen)
+                        QGraphicsLineItem(pt.ctrl2_x, pt.ctrl2_y, nxt.x, nxt.y, self).setPen(t_pen)
+                        CurveControlHandle(self.piece, idx, 2, self, self.on_pt_edit_cb)
+                    else:
+                        QGraphicsLineItem(pt.ctrl_x, pt.ctrl_y, nxt.x, nxt.y, self).setPen(t_pen)
+                if self.point_edit_mode:
+                    DraggablePointHandle(self.piece, idx, idx in self.selected_pts, self.selected_pts, self, self.on_pt_select_cb, self.on_pt_edit_cb)
+                else:
+                    r = 2.5 if pt.is_grade_point else 1.6
+                    dot = QGraphicsRectItem(-r, -r, r * 2, r * 2, self)
+                    dot.setPos(pt.x, pt.y)
+                    dot.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                    dot.setBrush(QBrush(QColor("#DC2626") if pt.is_grade_point else QColor("#2563EB"))); dot.setPen(QPen(Qt.PenStyle.NoPen))
+        if self.layer_vis.get("notches", True):
+            np_ = QPen(QColor("#B71C1C"), 1.6); np_.setCosmetic(True)
+            for nt in self.piece.notches:
+                d = max(4.0, nt.depth_mm); w2 = max(2.0, getattr(nt, "width_mm", 3.0) / 2.0)
+                if "V" in nt.notch_type:
+                    QGraphicsLineItem(nt.x - w2, nt.y - d, nt.x, nt.y + 2, self).setPen(np_)
+                    QGraphicsLineItem(nt.x + w2, nt.y - d, nt.x, nt.y + 2, self).setPen(np_)
+                else:
+                    QGraphicsLineItem(nt.x, nt.y - d, nt.x, nt.y + d, self).setPen(np_)
+        if self.layer_vis.get("grain_line", True):
+            (gx1, gy1), (gx2, gy2) = self.piece.grainline
+            gp = QPen(QColor("#15803D"), 1.2); gp.setCosmetic(True)
+            QGraphicsLineItem(gx1, gy1, gx2, gy2, self).setPen(gp)
+            il_pen = QPen(QColor("#0284C7"), 1.4, Qt.PenStyle.DashDotLine); il_pen.setCosmetic(True)
+            for il in getattr(self.piece, "internal_lines", []):
+                QGraphicsLineItem(il.x1, il.y1, il.x2, il.y2, self).setPen(il_pen)
+            dh_pen = QPen(QColor("#7C3AED"), 1.5); dh_pen.setCosmetic(True)
+            for dh in getattr(self.piece, "drill_holes", []):
+                r = max(2.5, dh.diameter_mm / 2.0)
+                QGraphicsEllipseItem(dh.x - r, dh.y - r, r * 2, r * 2, self).setPen(dh_pen)
+        if self.show_dims and n >= 3:
+            for i in range(n):
+                a, b = self.piece.points[i], self.piece.points[(i + 1) % n]
+                seg_mm = compute_segment_arc_length_mm(a, b)
+                if seg_mm > 5.0:
+                    val = from_mm(seg_mm, self.display_unit)
+                    d_lbl = QGraphicsSimpleTextItem(f"{val:.2f}", self)
+                    d_lbl.setFont(QFont("Segoe UI", 8)); d_lbl.setBrush(QBrush(QColor("#1F2937")))
+                    d_lbl.setPos((a.x + b.x) / 2.0 + 3, (a.y + b.y) / 2.0 - 12)
+        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+
+    def mousePressEvent(self, event):
+        self._start_pos = self.pos(); super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos and self.on_move_cb:
+            self.on_move_cb(self.piece, (self.pos().x(), self.pos().y()))
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); zoom_changed = Signal(float)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+        self.setMouseTracking(True); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+
+    def set_mode(self, mode: str):
+        self.interaction_mode = mode; self.temp_points.clear()
+        self.setDragMode(QGraphicsView.DragMode.NoDrag if mode != "SELECT" else QGraphicsView.DragMode.RubberBandDrag)
+        cur = Qt.CursorShape.CrossCursor if mode != "SELECT" else Qt.CursorShape.ArrowCursor
+        self.setCursor(cur); self.viewport().setCursor(cur)
+
+    def zoom_to_piece(self, piece: PatternPiece | None):
+        if not piece or not piece.points:
+            self.fitInView(self.scene.itemsBoundingRect(), Qt.AspectRatioMode.KeepAspectRatio); return
+        px, py = piece.position
+        xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+        self.fitInView(QRectF(min(xs) - 50, min(ys) - 50, (max(xs) - min(xs)) + 100, (max(ys) - min(ys)) + 100), Qt.AspectRatioMode.KeepAspectRatio)
+
+    def render_project(self, project: SPDProject):
+        self.scene.clear(); self._box_item = None
+        pt_mode = (self.interaction_mode == "POINT_EDIT")
+        for piece in project.pieces:
+            sel_set = self.selected_pt_indices if piece.id == self.selected_piece_id else set()
+            sel_sg = self.selected_seg_idx if piece.id == self.selected_piece_id else -1
+            self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit))
+        if len(self.temp_points) >= 1:
+            pen = QPen(QColor("#D32F2F"), 1.5, Qt.PenStyle.DashLine); pen.setCosmetic(True)
+            for i in range(len(self.temp_points) - 1):
+                (x1, y1), (x2, y2) = self.temp_points[i], self.temp_points[i + 1]; self.scene.addLine(x1, y1, x2, y2, pen)
+
+    def drawBackground(self, painter: QPainter, rect):
+        super().drawBackground(painter, rect)
+        if not self.show_grid: return
+        step = self.grid_step_mm
+        left, top = int(rect.left()) - (int(rect.left()) % int(step)), int(rect.top()) - (int(rect.top()) % int(step))
+        minor, major = QPen(QColor("#F0F2F5"), 0.8), QPen(QColor("#DCE1E8"), 1.1)
+        x = left
+        while x < rect.right():
+            painter.setPen(major if (x % (step * 5) == 0) else minor); painter.drawLine(int(x), int(rect.top()), int(x), int(rect.bottom())); x += step
+        y = top
+        while y < rect.bottom():
+            painter.setPen(major if (y % (step * 5) == 0) else minor); painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y)); y += step
+
+    def wheelEvent(self, event):
+        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning, self._pan_start = True, event.position(); self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor); event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton:
+            pt = self.mapToScene(event.position().toPoint())
+            if self.interaction_mode == "DRAW_POLY":
+                self.temp_points.append((round(pt.x(), 2), round(pt.y(), 2))); self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
+            elif self.interaction_mode == "CLICK_ACTION":
+                self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
+            elif self.interaction_mode == "POINT_EDIT":
+                self.setFocus()
+                hit_handle = any(isinstance(it, (DraggablePointHandle, CurveControlHandle)) for it in self.items(event.position().toPoint()))
+                if not hit_handle:
+                    self._box_selecting = True; self._box_start_scene = pt
+                    b_pen = QPen(QColor("#2563EB"), 1.2, Qt.PenStyle.DashLine); b_pen.setCosmetic(True)
+                    self._box_item = self.scene.addRect(QRectF(pt, pt), b_pen, QBrush(QColor(37, 99, 235, 25)))
+                    event.accept(); return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized())
+            event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning = False; cur = Qt.CursorShape.ArrowCursor if self.interaction_mode == "SELECT" else Qt.CursorShape.CrossCursor; self.viewport().setCursor(cur); event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton and self._box_selecting:
+            self._box_selecting = False
+            end_scene = self.mapToScene(event.position().toPoint())
+            box_rect = QRectF(self._box_start_scene, end_scene).normalized()
+            if self._box_item is not None:
+                self.scene.removeItem(self._box_item); self._box_item = None
+            if box_rect.width() > 3.0 or box_rect.height() > 3.0:
+                for item in self.scene.items():
+                    if isinstance(item, PieceGraphicsItem):
+                        p_obj = item.piece; px, py = p_obj.position
+                        hits = [i for i, v in enumerate(p_obj.points) if box_rect.adjusted(-6, -6, 6, 6).contains(QPointF(v.x + px, v.y + py))]
+                        if hits:
+                            self.selected_piece_id = p_obj.id
+                            self.selected_pt_indices = set(hits); self.selected_pt_idx = hits; self.selected_seg_idx = -1
+                            self.multi_points_selected.emit(p_obj, hits); break
+            else:
+                for item in self.scene.items():
+                    if isinstance(item, PieceGraphicsItem):
+                        p_obj = item.piece; px, py = p_obj.position
+                        e_idx, dist, _, _ = find_nearest_edge_info(p_obj.points, (end_scene.x() - px, end_scene.y() - py))
+                        if e_idx >= 0 and dist <= 18.0:
+                            self.selected_piece_id = p_obj.id; self.selected_seg_idx = e_idx
+                            self.selected_pt_idx = -1; self.selected_pt_indices.clear()
+                            self.segment_selected.emit(p_obj, e_idx); break
+            event.accept(); return
+        super().mouseReleaseEvent(event)
+
+
+
+
+    def keyPressEvent(self, event):
+        if self.interaction_mode == "POINT_EDIT" and self.selected_piece_id and self.selected_pt_indices:
+            step = 10.0 if (event.modifiers() & Qt.KeyboardModifier.ShiftModifier) else 1.0
+            dx, dy = 0.0, 0.0
+            if event.key() == Qt.Key.Key_Left: dx = -step
+            elif event.key() == Qt.Key.Key_Right: dx = step
+            elif event.key() == Qt.Key.Key_Up: dy = -step
+            elif event.key() == Qt.Key.Key_Down: dy = step
+            if abs(dx) > 1e-6 or abs(dy) > 1e-6:
+                for it in self.scene.items():
+                    if isinstance(it, PieceGraphicsItem) and it.piece.id == self.selected_piece_id:
+                        from core.shape_ops import move_points_with_handles
+                        move_points_with_handles(it.piece.points, self.selected_pt_indices, dx, dy)
+                        self.point_edited.emit(it.piece, self.selected_pt_idx if isinstance(self.selected_pt_idx, int) else -1)
+                        event.accept(); return
+        super().keyPressEvent(event)
+
+

@@ -1,0 +1,19 @@
+﻿
+================================================
+FILE: Open_SPD_File.vbs
+================================================
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.CurrentDirectory = "C:\Users\Mostain\SmartPatternDesignStudio"
+If WScript.Arguments.Count > 0 Then
+    WshShell.Run """C:\Users\Mostain\SmartPatternDesignStudio\Open_SPD_DoubleClick.bat"" """ & WScript.Arguments(0) & """", 0, False
+Else
+    WshShell.Run """C:\Users\Mostain\SmartPatternDesignStudio\Open_SPD_DoubleClick.bat""", 0, False
+End If
+
+================================================
+FILE: Open_SPD_DoubleClick.bat
+================================================
+@echo off
+cd /d "C:\Users\Mostain\SmartPatternDesignStudio"
+if exist "venv\Scripts\activate.bat" call "venv\Scripts\activate.bat"
+start "" pythonw.exe "C:\Users\Mostain\SmartPatternDesignStudio\main.py" "%~1"

@@ -1,0 +1,1973 @@
+﻿SMART PATTERN DESIGN STUDIO - PIECE MANAGEMENT AUDIT
+
+========== GUI INTEGRATION ==========
+FILE: C:\Users\Mostain\SmartPatternDesignStudio\Gemini_Audit_Implementation\engines\piece_gui_integration.py
+   1: import math
+   2: from PySide6.QtCore import QObject, QEvent, Qt, QRectF, QTimer
+   3: from PySide6.QtGui import QPen, QColor, QBrush
+   4: from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox
+   5: from Gemini_Audit_Implementation.engines.piece_transform_engine import (
+   6:     restrict_move_delta,
+   7:     find_magnet_snap_target,
+   8:     duplicate_piece_exact,
+   9: )
+  10: 
+  11: class PieceToolGuiController(QObject):
+  12:     """
+  13:     Zero-Regression GUI Integration for Gemini Manual Sec 1.4 & 1.5:
+  14:     - Adds 'Seam Allowance' Show/Hide toggle to Right-Side Layer Visibility panel (Manual Sec 1.4, p.20)
+  15:     - F3 / F4 / F5 / F7 & 10mm / 1mm Arrow Nudge
+  16:     - CTRL + Drag Piece: Strict Horizontal or Vertical axis lock
+  17:     - ALT + Drag Piece: Visual green magnet rings on all target points & exact point-over-point / 100mm grid snap
+  18:     - Left-Drag + Right-Click while dragging: Permanent instant piece duplication preserving grading & curves
+  19:     """
+  20:     def __init__(self, main_win):
+  21:         super().__init__(main_win)
+  22:         self.mw = main_win
+  23:         self.canvas = main_win.canvas
+  24:         self._dragging_piece = None
+  25:         self._drag_start_scene = None
+  26:         self._drag_orig_pos = None
+  27:         self._dup_committed_in_drag = False
+  28:         self._magnet_items = list()
+  29:         self._install_topmost()
+  30:         QTimer.singleShot(500, self._install_topmost)
+  31:         QTimer.singleShot(600, self._ensure_seam_allowance_layer_checkbox)
+  32:         self._hook_piece_moved_magnet()
+  33: 
+  34:     def _hook_piece_moved_magnet(self):
+  35:         signal = getattr(self.canvas, "piece_alt_snap_requested", None)
+  36:         if signal is not None and not getattr(self.canvas, "_alt_snap_signal_hooked", False):
+  37:             signal.connect(self._on_alt_snap_requested)
+  38:             self.canvas._alt_snap_signal_hooked = True
+  39: 
+  40:     def _on_alt_snap_requested(self, piece, new_pos):
+  41:         """Snap the moved piece from the ALT state captured inside PieceGraphicsItem release."""
+  42:         if piece is None:
+  43:             return
+  44:         px, py = float(new_pos[0]), float(new_pos[1])
+  45:         all_pieces = list(getattr(self.mw.project, "pieces", list()))
+  46:         best_shift = None
+  47:         best_distance = float("inf")
+  48:         for point in getattr(piece, "points", list()):
+  49:             candidate = (px + float(point.x), py + float(point.y))
+  50:             target = find_magnet_snap_target(candidate, all_pieces, exclude_piece_id=piece.id,
+  51:                                              threshold_mm=22.0, snap_grid_100mm=True)
+  52:             if target is None:
+  53:                 continue
+  54:             shift = (float(target[0]) - candidate[0], float(target[1]) - candidate[1])
+  55:             distance = math.hypot(shift[0], shift[1])
+  56:             if distance < best_distance:
+  57:                 best_distance = distance
+  58:                 best_shift = shift
+  59:         if best_shift is not None:
+  60:             piece.position = (px + best_shift[0], py + best_shift[1])
+  61:             QTimer.singleShot(0, lambda: self.canvas.render_project(self.mw.project))
+  62:             self.mw.statusBar().showMessage("ALT magnet snap: point aligned with target / 100 mm grid", 4000)
+  63: 
+  64:     def _install_topmost(self):
+  65:         app = QApplication.instance()
+  66:         if app is not None:
+  67:             app.removeEventFilter(self)
+  68:             app.installEventFilter(self)
+  69: 
+  70:     def _ensure_seam_allowance_layer_checkbox(self):
+  71:         """Guarantees a 'Seam Allowance' Show/Hide checkbox exists in the right-side Layer Visibility dock."""
+  72:         rp = getattr(self.mw, "right_panel", None)
+  73:         if rp is None or getattr(rp, "_sa_layer_cb_added", False):
+  74:             return
+  75:         for grp in rp.findChildren(QGroupBox):
+  76:             if "layer" in (grp.title() or "").lower():
+  77:                 existing = [cb.text().lower() for cb in grp.findChildren(QCheckBox)]
+  78:                 if not any("seam allowance" in t for t in existing):
+  79:                     cb_sa = QCheckBox("Seam Allowance")
+  80:                     cb_sa.setChecked(self.canvas.layer_visibility.get("seam_allowance", True))
+  81:                     def _on_toggle_sa(state):
+  82:                         vis = bool(state)
+  83:                         self.canvas.layer_visibility["seam_allowance"] = vis
+  84:                         self.canvas.render_project(self.mw.project)
+  85:                         self.mw.statusBar().showMessage(f"Seam Allowance {'Shown' if vis else 'Hidden'}", 3000)
+  86:                     cb_sa.toggled.connect(_on_toggle_sa)
+  87:                     if grp.layout() is not None:
+  88:                         grp.layout().insertWidget(0, cb_sa)
+  89:                 rp._sa_layer_cb_added = True
+  90:                 break
+  91: 
+  92:     def _is_neutral_piece_mode(self) -> bool:
+  93:         imode = getattr(self.canvas, "interaction_mode", "SELECT") or "SELECT"
+  94:         return imode == "SELECT"
+  95: 
+  96:     def _clear_magnet_markers(self):
+  97:         for it in self._magnet_items:
+  98:             try:
+  99:                 self.canvas.scene.removeItem(it)
+ 100:             except Exception:
+ 101:                 pass
+ 102:         self._magnet_items.clear()
+ 103: 
+ 104:     def _show_magnet_markers(self, exclude_id: str = ""):
+ 105:         self._clear_magnet_markers()
+ 106:         pen = QPen(QColor("#16A34A"), 1.8)
+ 107:         pen.setCosmetic(True)
+ 108:         brush = QBrush(QColor(34, 197, 94, 110))
+ 109:         for pc in getattr(self.mw.project, "pieces", list()):
+ 110:             if getattr(pc, "id", None) == exclude_id:
+ 111:                 continue
+ 112:             px, py = float(pc.position[0]), float(pc.position[1])
+ 113:             for pt in getattr(pc, "points", list()):
+ 114:                 gx, gy = px + float(pt.x), py + float(pt.y)
+ 115:                 ring = self.canvas.scene.addEllipse(gx - 7.0, gy - 7.0, 14.0, 14.0, pen, brush)
+ 116:                 ring.setZValue(50.0)
+ 117:                 self._magnet_items.append(ring)
+ 118: 
+ 119:     def _zoom_factor(self, factor: float):
+ 120:         if hasattr(self.canvas, "scale"):
+ 121:             self.canvas.scale(factor, factor)
+ 122: 
+ 123:     def _zoom_to_selected(self):
+ 124:         p = getattr(self.mw, "selected_piece", None)
+ 125:         if not p or not getattr(p, "points", None):
+ 126:             return
+ 127:         px, py = float(p.position[0]), float(p.position[1])
+ 128:         xs = [px + float(pt.x) for pt in p.points]
+ 129:         ys = [py + float(pt.y) for pt in p.points]
+ 130:         rect = QRectF(min(xs) - 30.0, min(ys) - 30.0, (max(xs) - min(xs)) + 60.0, (max(ys) - min(ys)) + 60.0)
+ 131:         self.canvas.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
+ 132: 
+ 133:     def _zoom_to_whole_project(self):
+ 134:         pieces = list(getattr(self.mw.project, "pieces", list()))
+ 135:         if not pieces:
+ 136:             return
+ 137:         xs, ys = list(), list()
+ 138:         for p in pieces:
+ 139:             px, py = float(p.position[0]), float(p.position[1])
+ 140:             for pt in getattr(p, "points", list()):
+ 141:                 xs.append(px + float(pt.x))
+ 142:                 ys.append(py + float(pt.y))
+ 143:         if xs and ys:
+ 144:             rect = QRectF(min(xs) - 40.0, min(ys) - 40.0, (max(xs) - min(xs)) + 80.0, (max(ys) - min(ys)) + 80.0)
+ 145:             self.canvas.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
+ 146: 
+ 147:     def _open_piece_properties_table(self):
+ 148:         rp = getattr(self.mw, "right_panel", None)
+ 149:         if rp is not None:
+ 150:             rp.setVisible(True)
+ 151:             rp.show()
+ 152:             rp.raise_()
+ 153:         if hasattr(self.mw, "_run_cmd"):
+ 154:             for cmd_candidate in ("Piece Properties Table", "Piece Information Table", "Edit Piece Properties"):
+ 155:                 try:
+ 156:                     self.mw._run_cmd(cmd_candidate)
+ 157:                     break
+ 158:                 except Exception:
+ 159:                     pass
+ 160: 
+ 161:     def _nudge_selected_piece(self, dx: float, dy: float):
+ 162:         p = getattr(self.mw, "selected_piece", None)
+ 163:         if not p:
+ 164:             return
+ 165:         self.mw.undo_stack.push_state("Nudge Piece", self.mw.project)
+ 166:         px, py = float(p.position[0]), float(p.position[1])
+ 167:         p.position = (px + dx, py + dy)
+ 168:         self.canvas.render_project(self.mw.project)
+ 169:         self.mw.statusBar().showMessage(f"Moved piece by ({dx:+.1f} mm, {dy:+.1f} mm)", 2500)
+ 170: 
+ 171:     def eventFilter(self, obj, event):
+ 172:         etype = event.type()
+ 173: 
+ 174:         # Visual Magnet Markers when ALT key is pressed/released (ShortcutOverride prevents Windows menu-bar focus steal)
+ 175:         if etype in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and event.key() == Qt.Key.Key_Alt:
+ 176:             if getattr(self.canvas, "interaction_mode", "SELECT") == "SELECT":
+ 177:                 if etype == QEvent.Type.ShortcutOverride:
+ 178:                     event.accept()
+ 179:                 if not self._magnet_items:
+ 180:                     ex_id = getattr(self._dragging_piece, "id", "") or getattr(getattr(self.mw, "selected_piece", None), "id", "")
+ 181:                     self._show_magnet_markers(ex_id)
+ 182:                 return True
+ 183:         elif etype == QEvent.Type.KeyRelease and event.key() == Qt.Key.Key_Alt:
+ 184:             self._clear_magnet_markers()
+ 185: 
+ 186:         # Shortcuts F3, F4, F5, F7 & Arrow Nudge
+ 187:         if etype == QEvent.Type.KeyPress:
+ 188:             key = event.key()
+ 189:             mods = event.modifiers()
+ 190:             if key == Qt.Key.Key_F3:
+ 191:                 self._zoom_factor(0.8); return True
+ 192:             if key == Qt.Key.Key_F7:
+ 193:                 self._open_piece_properties_table(); return True
+ 194: 
+ 195:             if self._is_neutral_piece_mode() and key in (
+ 196:                 Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down
+ 197:             ):
+ 198:                 fw = QApplication.focusWidget()
+ 199:                 if fw is None or fw in (self.mw, self.canvas, self.canvas.viewport()):
+ 200:                     step = 1.0 if (mods & Qt.KeyboardModifier.ControlModifier) else 10.0
+ 201:                     dx = -step if key == Qt.Key.Key_Left else (step if key == Qt.Key.Key_Right else 0.0)
+ 202:                     dy = -step if key == Qt.Key.Key_Up else (step if key == Qt.Key.Key_Down else 0.0)
+ 203:                     self._nudge_selected_piece(dx, dy)
+ 204:                     return True
+ 205: 
+ 206:         # Mouse interactions on canvas
+ 207:         if obj in (self.canvas, self.canvas.viewport()) and self._is_neutral_piece_mode():
+ 208:             if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+ 209:                 pt_sc = self.canvas.mapToScene(event.position().toPoint())
+ 210:                 from canvas.cad_canvas import PieceGraphicsItem
+ 211:                 hit_p = None
+ 212:                 for it in self.canvas.scene.items(pt_sc):
+ 213:                     if isinstance(it, PieceGraphicsItem):
+ 214:                         hit_p = it.piece
+ 215:                         break
+ 216:                 if hit_p is None:
+ 217:                     hit_p = getattr(self.mw, "selected_piece", None)
+ 218:                 if hit_p is not None:
+ 219:                     self._dragging_piece = hit_p
+ 220:                     self._drag_start_scene = pt_sc
+ 221:                     self._drag_orig_pos = (float(hit_p.position[0]), float(hit_p.position[1]))
+ 222:                     self._dup_committed_in_drag = False
+ 223:                     if event.modifiers() & Qt.KeyboardModifier.AltModifier:
+ 224:                         self._show_magnet_markers(hit_p.id)
+ 225: 
+ 226:             elif etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.RightButton:
+ 227:                 if self._dragging_piece is not None and (event.buttons() & Qt.MouseButton.LeftButton):
+ 228:                     src_p = self._dragging_piece
+ 229:                     pt_sc = self.canvas.mapToScene(event.position().toPoint())
+ 230:                     ox, oy = self._drag_orig_pos if self._drag_orig_pos else (float(src_p.position[0]), float(src_p.position[1]))
+ 231:                     if self._drag_start_scene is not None:
+ 232:                         dx = float(pt_sc.x()) - float(self._drag_start_scene.x())
+ 233:                         dy = float(pt_sc.y()) - float(self._drag_start_scene.y())
+ 234:                     else:
+ 235:                         dx, dy = 30.0, 30.0
+ 236:                     # Restore original piece permanently to (ox, oy) and place duplicate at (ox+dx, oy+dy)
+ 237:                     src_p.position = (ox, oy)
+ 238:                     self.mw.undo_stack.push_state("Fast Duplicate Piece", self.mw.project)
+ 239:                     dup = duplicate_piece_exact(src_p, offset_x=dx, offset_y=dy)
+ 240:                     self.mw.project.pieces.append(dup)
+ 241:                     self.mw.selected_piece = dup
+ 242:                     self.canvas.selected_piece_id = dup.id
+ 243:                     self._dup_committed_in_drag = True
+ 244:                     self._dragging_piece = None
+ 245:                     self._clear_magnet_markers()
+ 246:                     QTimer.singleShot(10, lambda: self.canvas.render_project(self.mw.project))
+ 247:                     self.mw.statusBar().showMessage(f"Duplicated '{dup.name}' permanently (Left-Drag + Right-Click)!", 4500)
+ 248:                     return True
+ 249: 
+ 250:             elif etype == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+ 251:                 self._clear_magnet_markers()
+ 252:                 if self._dup_committed_in_drag:
+ 253:                     self._dup_committed_in_drag = False
+ 254:                     self._dragging_piece = None
+ 255:                     QTimer.singleShot(15, lambda: self.canvas.render_project(self.mw.project))
+ 256:                     return False
+ 257:                 # PieceGraphicsItem captures ALT in mouseReleaseEvent and emits the snap request.
+ 258:                 # Do not run a second delayed snap here.
+ 259:                 self._dragging_piece = None
+ 260:                 self._drag_start_scene = None
+ 261:                 self._drag_orig_pos = None
+ 262: 
+ 263:         return False
+ 264: 
+ 265: def attach_piece_gui_integration(main_win):
+ 266:     if getattr(main_win, "_piece_gui_ctrl", None) is None:
+ 267:         main_win._piece_gui_ctrl = PieceToolGuiController(main_win)
+
+========== TRANSFORM ENGINE ==========
+FILE: C:\Users\Mostain\SmartPatternDesignStudio\Gemini_Audit_Implementation\engines\piece_transform_engine.py
+   1: import copy, math, uuid
+   2: from typing import List, Tuple, Optional
+   3: from models.project import PatternPiece
+   4: 
+   5: def snap_rotation_angle_deg(raw_deg: float, ctrl_held: bool) -> float:
+   6:     """Manual Sec 1.5.4: Hold CTRL while rotating to snap to exact 15 deg increments (45, 90, 180)."""
+   7:     if not ctrl_held:
+   8:         return float(raw_deg)
+   9:     return round(float(raw_deg) / 15.0) * 15.0
+  10: 
+  11: def restrict_move_delta(dx: float, dy: float, ctrl_held: bool) -> Tuple[float, float]:
+  12:     """Manual Sec 1.5.2: Hold CTRL to restrict piece movement strictly horizontally or vertically."""
+  13:     if not ctrl_held:
+  14:         return float(dx), float(dy)
+  15:     if abs(dx) >= abs(dy):
+  16:         return float(dx), 0.0
+  17:     return 0.0, float(dy)
+  18: 
+  19: def find_magnet_snap_target(
+  20:     source_scene_pt: Tuple[float, float],
+  21:     pieces: List[PatternPiece],
+  22:     exclude_piece_id: str,
+  23:     threshold_mm: float = 12.0,
+  24:     snap_grid_100mm: bool = False,
+  25: ) -> Optional[Tuple[float, float]]:
+  26:     """
+  27:     Manual Sec 1.5.2 & 1.5.3:
+  28:     - Hold ALT while dragging point/rotation center -> magnetizes onto graded points of other pieces.
+  29:     - Hold ALT while dragging piece -> snaps piece origin onto 10 cm (100 mm) grid intersections.
+  30:     """
+  31:     sx, sy = float(source_scene_pt[0]), float(source_scene_pt[1])
+  32:     best_pt = None
+  33:     best_d = float(threshold_mm)
+  34: 
+  35:     for pc in pieces:
+  36:         if getattr(pc, "id", None) == exclude_piece_id:
+  37:             continue
+  38:         px, py = float(pc.position[0]), float(pc.position[1])
+  39:         for pt in getattr(pc, "points", list()):
+  40:             gx, gy = px + float(pt.x), py + float(pt.y)
+  41:             d = math.hypot(gx - sx, gy - sy)
+  42:             if d <= best_d:
+  43:                 best_d = d
+  44:                 best_pt = (gx, gy)
+  45: 
+  46:     if best_pt is not None:
+  47:         return best_pt
+  48: 
+  49:     if snap_grid_100mm:
+  50:         gx = round(sx / 100.0) * 100.0
+  51:         gy = round(sy / 100.0) * 100.0
+  52:         if math.hypot(gx - sx, gy - sy) <= threshold_mm * 1.5:
+  53:             return (gx, gy)
+  54: 
+  55:     return None
+  56: 
+  57: def duplicate_piece_exact(piece: PatternPiece, offset_x: float = 25.0, offset_y: float = 25.0) -> PatternPiece:
+  58:     """Manual Sec 1.4 (Page 18): Fast duplication (Left-Drag + Right-Click) preserving full IEEE-754 precision, grading & curves."""
+  59:     dup = copy.deepcopy(piece)
+  60:     dup.id = str(uuid.uuid4())[:8]
+  61:     dup.name = f"{piece.name} (Copy)"
+  62:     px, py = float(piece.position[0]), float(piece.position[1])
+  63:     dup.position = (px + float(offset_x), py + float(offset_y))
+  64:     return dup
+
+========== CANVAS EVENT HANDLER LOCATIONS ==========
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:14:class CurveControlHandle(QGraphicsEllipseItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:15:    def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:16:        pt = piece.points[seg_idx]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:17:        super().__init__(-3.5, -3.5, 7.0, 7.0, parent_item)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:18:        self.setFlag(QGraphicsEllipseItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:19:        self.piece, self.seg_idx, self.handle_num, self.on_curve_moved = piece, seg_idx, handle_num, on_curve_moved
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:20:        self.setPos(pt.ctrl_x if handle_num == 1 else pt.ctrl2_x, pt.ctrl_y if handle_num == 1 else pt.ctrl2_y)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:21:        self.setBrush(QBrush(QColor("#2563EB" if handle_num == 1 else "#0D9488")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:22:        pen = QPen(QColor("#FFFFFF"), 1.0); pen.setCosmetic(True); self.setPen(pen)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:23:        self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:24:        self.setCursor(Qt.CursorShape.OpenHandCursor)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:25:
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:26:    def mouseReleaseEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:27:        super().mouseReleaseEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:28:        pos = self.pos()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:29:        if self.handle_num == 1:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:30:            self.piece.points[self.seg_idx].ctrl_x, self.piece.points[self.seg_idx].ctrl_y = round(pos.x(), 2), round(pos.y(), 2)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:31:        else:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:32:            self.piece.points[self.seg_idx].ctrl2_x, self.piece.points[self.seg_idx].ctrl2_y = round(pos.x(), 2), round(pos.y(), 2)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:33:        if self.on_curve_moved: self.on_curve_moved(self.piece, self.seg_idx)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:34:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:35:class DraggablePointHandle(QGraphicsRectItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:36:    def __init__(self, piece: PatternPiece, pt_index: int, is_selected: bool, selected_set: set, parent_item, on_pt_select, on_point_moved):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:37:        pt = piece.points[pt_index]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:38:        r = 5.0 if is_selected else (4.4 if pt.is_grade_point else 2.6)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:39:        super().__init__(-r, -r, r * 2, r * 2, parent_item)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:40:        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:41:        self.piece, self.pt_index, self.selected_set = piece, pt_index, selected_set
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:42:        self.is_selected = is_selected
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:43:        self.on_pt_select, self.on_point_moved = on_pt_select, on_point_moved
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:44:        self._orig_x, self._orig_y = pt.x, pt.y
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:45:        self.setPos(pt.x, pt.y)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:46:        self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:47:        self.setPen(QPen(Qt.PenStyle.NoPen))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:48:        self.setFlags(self.flags() | QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable | QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:49:        self.setCursor(Qt.CursorShape.CrossCursor)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:50:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:51:    def paint(self, painter, option, widget=None):
+class CurveControlHandle(QGraphicsEllipseItem):
+    def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved):
+        pt = piece.points[seg_idx]
+        super().__init__(-3.5, -3.5, 7.0, 7.0, parent_item)
+        self.setFlag(QGraphicsEllipseItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.piece, self.seg_idx, self.handle_num, self.on_curve_moved = piece, seg_idx, handle_num, on_curve_moved
+        self.setPos(pt.ctrl_x if handle_num == 1 else pt.ctrl2_x, pt.ctrl_y if handle_num == 1 else pt.ctrl2_y)
+        self.setBrush(QBrush(QColor("#2563EB" if handle_num == 1 else "#0D9488")))
+        pen = QPen(QColor("#FFFFFF"), 1.0); pen.setCosmetic(True); self.setPen(pen)
+        self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        if self.handle_num == 1:
+            self.piece.points[self.seg_idx].ctrl_x, self.piece.points[self.seg_idx].ctrl_y = round(pos.x(), 2), round(pos.y(), 2)
+        else:
+            self.piece.points[self.seg_idx].ctrl2_x, self.piece.points[self.seg_idx].ctrl2_y = round(pos.x(), 2), round(pos.y(), 2)
+        if self.on_curve_moved: self.on_curve_moved(self.piece, self.seg_idx)
+
+class DraggablePointHandle(QGraphicsRectItem):
+    def __init__(self, piece: PatternPiece, pt_index: int, is_selected: bool, selected_set: set, parent_item, on_pt_select, on_point_moved):
+        pt = piece.points[pt_index]
+        r = 5.0 if is_selected else (4.4 if pt.is_grade_point else 2.6)
+        super().__init__(-r, -r, r * 2, r * 2, parent_item)
+        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.piece, self.pt_index, self.selected_set = piece, pt_index, selected_set
+        self.is_selected = is_selected
+        self.on_pt_select, self.on_point_moved = on_pt_select, on_point_moved
+        self._orig_x, self._orig_y = pt.x, pt.y
+        self.setPos(pt.x, pt.y)
+        self.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+        self.setPen(QPen(Qt.PenStyle.NoPen))
+        self.setFlags(self.flags() | QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable | QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        self.setCursor(Qt.CursorShape.CrossCursor)
+
+    def paint(self, painter, option, widget=None):
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:73:            # Curve Point: clean small '.' dot; becomes BOLD when selected!
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:74:            if self.is_selected:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:75:                painter.setBrush(QBrush(QColor("#1D4ED8")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:76:                b_pen = QPen(QColor("#0F172A"), 1.4)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:77:                b_pen.setCosmetic(True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:78:                painter.setPen(b_pen)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:79:                painter.drawEllipse(QPointF(0.0, 0.0), 3.8, 3.8)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:80:            else:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:81:                painter.setBrush(QBrush(QColor("#0284C7")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:82:                painter.setPen(QPen(Qt.PenStyle.NoPen))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:83:                painter.drawEllipse(QPointF(0.0, 0.0), 2.0, 2.0)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:84:
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:85:    def mousePressEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:86:        self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:87:        super().mousePressEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:88:        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:89:        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:90:
+            # Curve Point: clean small '.' dot; becomes BOLD when selected!
+            if self.is_selected:
+                painter.setBrush(QBrush(QColor("#1D4ED8")))
+                b_pen = QPen(QColor("#0F172A"), 1.4)
+                b_pen.setCosmetic(True)
+                painter.setPen(b_pen)
+                painter.drawEllipse(QPointF(0.0, 0.0), 3.8, 3.8)
+            else:
+                painter.setBrush(QBrush(QColor("#0284C7")))
+                painter.setPen(QPen(Qt.PenStyle.NoPen))
+                painter.drawEllipse(QPointF(0.0, 0.0), 2.0, 2.0)
+
+        self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
+        super().mousePressEvent(event)
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+        from core.shape_ops import move_points_with_handles
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+class PieceGraphicsItem(QGraphicsPolygonItem):
+    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self._show_curve_points_mode = bool(show_curve_points_mode)
+        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_alt_snap_cb = on_alt_snap_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:91:    def mouseReleaseEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:92:        super().mouseReleaseEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:93:        pos = self.pos()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:94:        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:95:        from core.shape_ops import move_points_with_handles
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:96:        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:97:        move_points_with_handles(self.piece.points, targets, dx, dy)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:98:        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:99:
+                painter.drawEllipse(QPointF(0.0, 0.0), 3.8, 3.8)
+            else:
+                painter.setBrush(QBrush(QColor("#0284C7")))
+                painter.setPen(QPen(Qt.PenStyle.NoPen))
+                painter.drawEllipse(QPointF(0.0, 0.0), 2.0, 2.0)
+
+    def mousePressEvent(self, event):
+        self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
+        super().mousePressEvent(event)
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+        from core.shape_ops import move_points_with_handles
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+class PieceGraphicsItem(QGraphicsPolygonItem):
+    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self._show_curve_points_mode = bool(show_curve_points_mode)
+        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_alt_snap_cb = on_alt_snap_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+        self._start_pos = QPointF(px, py)
+        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+        self.rebuild_geometry()
+
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:100:class PieceGraphicsItem(QGraphicsPolygonItem):
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+        from core.shape_ops import move_points_with_handles
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self._show_curve_points_mode = bool(show_curve_points_mode)
+        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_alt_snap_cb = on_alt_snap_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+        self._start_pos = QPointF(px, py)
+        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+        self.rebuild_geometry()
+
+    def rebuild_geometry(self):
+        for child in self.childItems(): child.setParentItem(None)
+        seam_coords = self.piece.get_seam_coords()
+        cut_coords, _, _ = self.piece.get_cut_coords()
+        self.setBrush(QBrush(QColor("#FBE49B")))
+        if self.layer_vis.get("seam_allowance", True) and self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
+            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+        else:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:101:    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:102:        super().__init__()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:103:        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:104:        self._show_curve_points_mode = bool(show_curve_points_mode)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:105:        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:106:        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:107:        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        pos = self.pos()
+        dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
+        from core.shape_ops import move_points_with_handles
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+class PieceGraphicsItem(QGraphicsPolygonItem):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self._show_curve_points_mode = bool(show_curve_points_mode)
+        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_alt_snap_cb = on_alt_snap_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+        self._start_pos = QPointF(px, py)
+        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+        self.rebuild_geometry()
+
+    def rebuild_geometry(self):
+        for child in self.childItems(): child.setParentItem(None)
+        seam_coords = self.piece.get_seam_coords()
+        cut_coords, _, _ = self.piece.get_cut_coords()
+        self.setBrush(QBrush(QColor("#FBE49B")))
+        if self.layer_vis.get("seam_allowance", True) and self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
+            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+        else:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in seam_coords]))
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:108:        self.on_alt_snap_cb = on_alt_snap_cb
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:109:        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:110:        px, py = piece.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:111:        self._start_pos = QPointF(px, py)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:112:        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:113:        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:114:        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:115:        self.rebuild_geometry()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:116:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:117:    def rebuild_geometry(self):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:118:        for child in self.childItems(): child.setParentItem(None)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:119:        seam_coords = self.piece.get_seam_coords()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:120:        cut_coords, _, _ = self.piece.get_cut_coords()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:121:        self.setBrush(QBrush(QColor("#FBE49B")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:122:        if self.layer_vis.get("seam_allowance", True) and self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:123:            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:124:            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:125:        else:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:126:            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in seam_coords]))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:127:            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:128:            self.setPen(pen if self.layer_vis.get("cut_line", True) else QPen(Qt.PenStyle.NoPen))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:129:        if self.show_ghost and self.piece.id in self.ghost_map:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:130:            g_pts = self.ghost_map[self.piece.id]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:131:            if len(g_pts) >= 3:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:132:                gi = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in g_pts]), self)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:133:                gp = QPen(QColor("#EF4444"), 1.2, Qt.PenStyle.SolidLine); gp.setCosmetic(True); gi.setPen(gp)
+        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
+        move_points_with_handles(self.piece.points, targets, dx, dy)
+        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+
+class PieceGraphicsItem(QGraphicsPolygonItem):
+    def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
+        super().__init__()
+        self.piece, self.layer_vis, self.point_edit_mode = piece, layer_vis, point_edit_mode
+        self._show_curve_points_mode = bool(show_curve_points_mode)
+        self.selected_pts, self.selected_seg_idx, self.selected_il_idx = selected_pts, selected_seg_idx, selected_il_idx
+        self.display_unit, self.show_dims, self.show_handles, self.show_ghost, self.ghost_map = display_unit, show_dims, show_handles, show_ghost, ghost_map
+        self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
+        self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
+        px, py = piece.position
+        self._start_pos = QPointF(px, py)
+        flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags); self.setPos(px, py); self.setRotation(piece.rotation_deg)
+        self.rebuild_geometry()
+
+    def rebuild_geometry(self):
+        for child in self.childItems(): child.setParentItem(None)
+        seam_coords = self.piece.get_seam_coords()
+        cut_coords, _, _ = self.piece.get_cut_coords()
+        self.setBrush(QBrush(QColor("#FBE49B")))
+        if self.layer_vis.get("seam_allowance", True) and self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
+            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+        else:
+            self.setPolygon(QPolygonF([QPointF(x, y) for x, y in seam_coords]))
+            pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True)
+            self.setPen(pen if self.layer_vis.get("cut_line", True) else QPen(Qt.PenStyle.NoPen))
+        if self.show_ghost and self.piece.id in self.ghost_map:
+            g_pts = self.ghost_map[self.piece.id]
+            if len(g_pts) >= 3:
+                gi = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in g_pts]), self)
+                gp = QPen(QColor("#EF4444"), 1.2, Qt.PenStyle.SolidLine); gp.setCosmetic(True); gi.setPen(gp)
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:296:                            pa_c, pb_c = self.piece.points[i0], self.piece.points[i1]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:297:                            cdx, cdy = pb_c.x - pa_c.x, pb_c.y - pa_c.y
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:298:                            cln = max(1e-6, math.hypot(cdx, cdy))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:299:                            lx, ly = mp.x + (-cdy / cln) * 10.0, mp.y + (cdx / cln) * 10.0 - 6.0
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:300:                            col_hex = "#0F766E"
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:301:                        d_lbl = QGraphicsSimpleTextItem(f"{val:.2f}", self)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:302:                        d_lbl.setFont(QFont("Segoe UI", 8)); d_lbl.setBrush(QBrush(QColor(col_hex)))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:303:                        d_lbl.setPos(lx, ly)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:304:        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:305:        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:306:        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:307:
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:308:    def mousePressEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:309:        self._start_pos = self.pos(); super().mousePressEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:310:        if self.on_select_cb: self.on_select_cb(self.piece)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:311:
+                            pa_c, pb_c = self.piece.points[i0], self.piece.points[i1]
+                            cdx, cdy = pb_c.x - pa_c.x, pb_c.y - pa_c.y
+                            cln = max(1e-6, math.hypot(cdx, cdy))
+                            lx, ly = mp.x + (-cdy / cln) * 10.0, mp.y + (cdx / cln) * 10.0 - 6.0
+                            col_hex = "#0F766E"
+                        d_lbl = QGraphicsSimpleTextItem(f"{val:.2f}", self)
+                        d_lbl.setFont(QFont("Segoe UI", 8)); d_lbl.setBrush(QBrush(QColor(col_hex)))
+                        d_lbl.setPos(lx, ly)
+        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+
+        self._start_pos = self.pos(); super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+    def mouseReleaseEvent(self, event):
+        # Capture ALT from the release event before Qt clears the modifier state.
+        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        try:
+            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:312:    def mouseReleaseEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:313:        # Capture ALT from the release event before Qt clears the modifier state.
+                            col_hex = "#0F766E"
+                        d_lbl = QGraphicsSimpleTextItem(f"{val:.2f}", self)
+                        d_lbl.setFont(QFont("Segoe UI", 8)); d_lbl.setBrush(QBrush(QColor(col_hex)))
+                        d_lbl.setPos(lx, ly)
+        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+
+    def mousePressEvent(self, event):
+        self._start_pos = self.pos(); super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+        # Capture ALT from the release event before Qt clears the modifier state.
+        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        try:
+            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:314:        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:315:        try:
+                        d_lbl.setFont(QFont("Segoe UI", 8)); d_lbl.setBrush(QBrush(QColor(col_hex)))
+                        d_lbl.setPos(lx, ly)
+        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+
+    def mousePressEvent(self, event):
+        self._start_pos = self.pos(); super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+    def mouseReleaseEvent(self, event):
+        # Capture ALT from the release event before Qt clears the modifier state.
+        try:
+            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:316:            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:317:        except Exception:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:318:            pass
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:319:        super().mouseReleaseEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:320:        if not self.point_edit_mode and self.pos() != self._start_pos:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:321:            new_pos = (float(self.pos().x()), float(self.pos().y()))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:322:            if self.on_move_cb:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:323:                self.on_move_cb(self.piece, new_pos)
+        lbl = QGraphicsSimpleTextItem(f"{self.piece.name} [{self.piece.code}]", self)
+        lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
+        rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
+
+    def mousePressEvent(self, event):
+        self._start_pos = self.pos(); super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+    def mouseReleaseEvent(self, event):
+        # Capture ALT from the release event before Qt clears the modifier state.
+        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        try:
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:324:            if alt_held and self.on_alt_snap_cb:
+    def mouseReleaseEvent(self, event):
+        # Capture ALT from the release event before Qt clears the modifier state.
+        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        try:
+            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self._show_curve_points_mode = False
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.selected_il_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:325:                self.on_alt_snap_cb(self.piece, new_pos)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:326:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:327:class CADCanvas(QGraphicsView):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:328:    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+        # Capture ALT from the release event before Qt clears the modifier state.
+        alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        try:
+            alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    piece_alt_snap_requested = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self._show_curve_points_mode = False
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.selected_il_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+        self._par_ref = None; self._par_preview_line = None; self._par_preview_txt = None
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:329:    piece_alt_snap_requested = Signal(object, tuple)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:330:    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:331:    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:332:    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:333:    parallel_drag_finished = Signal(tuple, tuple, float)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:334:    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:335:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:336:    def __init__(self):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:337:        super().__init__()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:338:        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:339:        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:340:        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:341:        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:342:        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:343:        self._show_curve_points_mode = False
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:344:        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:345:        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:346:        self.selected_il_idx = -1
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:347:        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:348:        self._panning, self._pan_start = False, QPointF()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:349:        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:350:        self._par_ref = None; self._par_preview_line = None; self._par_preview_txt = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:351:
+        except Exception:
+            pass
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            new_pos = (float(self.pos().x()), float(self.pos().y()))
+            if self.on_move_cb:
+                self.on_move_cb(self.piece, new_pos)
+            if alt_held and self.on_alt_snap_cb:
+                self.on_alt_snap_cb(self.piece, new_pos)
+
+class CADCanvas(QGraphicsView):
+    cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
+    point_selected = Signal(object, int, bool); multi_points_selected = Signal(object, list)
+    segment_selected = Signal(object, int); point_edited = Signal(object, int)
+    canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
+    parallel_drag_finished = Signal(tuple, tuple, float)
+    internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
+        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self._show_curve_points_mode = False
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.selected_il_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+        self._par_ref = None; self._par_preview_line = None; self._par_preview_txt = None
+
+    def _snap_to_nearest(self, pt: QPointF, snap_px: float = 24.0) -> tuple[float, float, bool]:
+        bx, by, ok = round(pt.x(), 2), round(pt.y(), 2), False
+        bd = float(snap_px) / max(0.05, self.zoom_factor)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:352:    def _snap_to_nearest(self, pt: QPointF, snap_px: float = 24.0) -> tuple[float, float, bool]:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:353:        bx, by, ok = round(pt.x(), 2), round(pt.y(), 2), False
+        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.show_grid, self.grid_step_mm, self.zoom_factor = True, 20.0, 1.0
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self._show_curve_points_mode = False
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.selected_il_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+        self._par_ref = None; self._par_preview_line = None; self._par_preview_txt = None
+
+        bx, by, ok = round(pt.x(), 2), round(pt.y(), 2), False
+        bd = float(snap_px) / max(0.05, self.zoom_factor)
+        for it in self.scene.items():
+            if isinstance(it, PieceGraphicsItem):
+                px, py = it.piece.position
+                pts_all = [(p.x, p.y) for p in it.piece.points]
+                ils = list(getattr(it.piece, "internal_lines", list()))
+                for il in ils:
+                    pts_all.append((il.x1, il.y1)); pts_all.append((il.x2, il.y2))
+                for idx_a, l1 in enumerate(ils):
+                    for idx_b, l2 in enumerate(ils):
+                        if idx_b <= idx_a: continue
+                        dx1, dy1 = l1.x2 - l1.x1, l1.y2 - l1.y1
+                        dx2, dy2 = l2.x2 - l2.x1, l2.y2 - l2.y1
+                        den = dx1 * dy2 - dy1 * dx2
+                        if abs(den) > 1e-6:
+                            t = ((l2.x1 - l1.x1) * dy2 - (l2.y1 - l1.y1) * dx2) / den
+                            u = ((l2.x1 - l1.x1) * dy1 - (l2.y1 - l1.y1) * dx1) / den
+                            if -1e-4 <= t <= 1.0 + 1e-4 and -1e-4 <= u <= 1.0 + 1e-4:
+                                pts_all.append((round(l1.x1 + t * dx1, 2), round(l1.y1 + t * dy1, 2)))
+                for sx, sy in pts_all:
+                    wx, wy = sx + px, sy + py
+                    d = math.hypot(pt.x() - wx, pt.y() - wy)
+                    if d < bd: bd, bx, by, ok = d, round(wx, 2), round(wy, 2), True
+        return bx, by, ok
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:354:        bd = float(snap_px) / max(0.05, self.zoom_factor)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:355:        for it in self.scene.items():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:356:            if isinstance(it, PieceGraphicsItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:357:                px, py = it.piece.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:358:                pts_all = [(p.x, p.y) for p in it.piece.points]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:359:                ils = list(getattr(it.piece, "internal_lines", list()))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:360:                for il in ils:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:361:                    pts_all.append((il.x1, il.y1)); pts_all.append((il.x2, il.y2))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:362:                for idx_a, l1 in enumerate(ils):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:363:                    for idx_b, l2 in enumerate(ils):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:364:                        if idx_b <= idx_a: continue
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:365:                        dx1, dy1 = l1.x2 - l1.x1, l1.y2 - l1.y1
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:366:                        dx2, dy2 = l2.x2 - l2.x1, l2.y2 - l2.y1
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:367:                        den = dx1 * dy2 - dy1 * dx2
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:368:                        if abs(den) > 1e-6:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:369:                            t = ((l2.x1 - l1.x1) * dy2 - (l2.y1 - l1.y1) * dx2) / den
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:370:                            u = ((l2.x1 - l1.x1) * dy1 - (l2.y1 - l1.y1) * dx1) / den
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:371:                            if -1e-4 <= t <= 1.0 + 1e-4 and -1e-4 <= u <= 1.0 + 1e-4:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:372:                                pts_all.append((round(l1.x1 + t * dx1, 2), round(l1.y1 + t * dy1, 2)))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:373:                for sx, sy in pts_all:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:374:                    wx, wy = sx + px, sy + py
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:375:                    d = math.hypot(pt.x() - wx, pt.y() - wy)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:376:                    if d < bd: bd, bx, by, ok = d, round(wx, 2), round(wy, 2), True
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:377:        return bx, by, ok
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:378:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:379:    def set_mode(self, mode: str):
+        self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
+        self._show_curve_points_mode = False
+        self.show_measurements = True; self.show_handles = True; self.show_ghost = True; self.ghost_map = {}; self.selected_piece_id = None
+        self.selected_pt_idx = -1; self.selected_pt_indices = set(); self.selected_seg_idx = -1
+        self.selected_il_idx = -1
+        self.layer_visibility = {"cut_line": True, "seam_line": True, "notches": True, "grain_line": True, "points": True}
+        self._panning, self._pan_start = False, QPointF()
+        self._box_selecting = False; self._box_start_scene = None; self._box_item = None
+        self._par_ref = None; self._par_preview_line = None; self._par_preview_txt = None
+
+    def _snap_to_nearest(self, pt: QPointF, snap_px: float = 24.0) -> tuple[float, float, bool]:
+        bx, by, ok = round(pt.x(), 2), round(pt.y(), 2), False
+        for it in self.scene.items():
+            if isinstance(it, PieceGraphicsItem):
+                px, py = it.piece.position
+                pts_all = [(p.x, p.y) for p in it.piece.points]
+                ils = list(getattr(it.piece, "internal_lines", list()))
+                for il in ils:
+                    pts_all.append((il.x1, il.y1)); pts_all.append((il.x2, il.y2))
+                for idx_a, l1 in enumerate(ils):
+                    for idx_b, l2 in enumerate(ils):
+                        if idx_b <= idx_a: continue
+                        dx1, dy1 = l1.x2 - l1.x1, l1.y2 - l1.y1
+                        dx2, dy2 = l2.x2 - l2.x1, l2.y2 - l2.y1
+                        den = dx1 * dy2 - dy1 * dx2
+                        if abs(den) > 1e-6:
+                            t = ((l2.x1 - l1.x1) * dy2 - (l2.y1 - l1.y1) * dx2) / den
+                            u = ((l2.x1 - l1.x1) * dy1 - (l2.y1 - l1.y1) * dx1) / den
+                            if -1e-4 <= t <= 1.0 + 1e-4 and -1e-4 <= u <= 1.0 + 1e-4:
+                                pts_all.append((round(l1.x1 + t * dx1, 2), round(l1.y1 + t * dy1, 2)))
+                for sx, sy in pts_all:
+                    wx, wy = sx + px, sy + py
+                    d = math.hypot(pt.x() - wx, pt.y() - wy)
+                    if d < bd: bd, bx, by, ok = d, round(wx, 2), round(wy, 2), True
+        return bx, by, ok
+
+    def set_mode(self, mode: str):
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:387:        if not piece or not piece.points:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:388:            self.fitInView(self.scene.itemsBoundingRect(), Qt.AspectRatioMode.KeepAspectRatio); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:389:        px, py = piece.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:390:        xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:391:        self.fitInView(QRectF(min(xs) - 50, min(ys) - 50, (max(xs) - min(xs)) + 100, (max(ys) - min(ys)) + 100), Qt.AspectRatioMode.KeepAspectRatio)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:392:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:393:    def render_project(self, project: SPDProject):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:394:        self.scene.clear(); self._box_item = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:395:        pt_mode = (self.interaction_mode == "POINT_EDIT")
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:396:        for piece in project.pieces:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:397:            sel_set = self.selected_pt_indices if piece.id == self.selected_piece_id else set()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:398:            sel_sg = self.selected_seg_idx if piece.id == self.selected_piece_id else -1; sel_il = self.selected_il_idx if piece.id == self.selected_piece_id else -1
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:399:            self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:400:        if len(self.temp_points) >= 1:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:401:            pen = QPen(QColor("#D32F2F"), 1.5, Qt.PenStyle.DashLine); pen.setCosmetic(True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:402:            for i in range(len(self.temp_points) - 1):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:403:                (x1, y1), (x2, y2) = self.temp_points[i], self.temp_points[i + 1]; self.scene.addLine(x1, y1, x2, y2, pen)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:404:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:405:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:406:    def drawBackground(self, painter: QPainter, rect):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:407:        super().drawBackground(painter, rect)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:408:        if not self.show_grid: return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:409:        step = self.grid_step_mm
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:410:        left, top = int(rect.left()) - (int(rect.left()) % int(step)), int(rect.top()) - (int(rect.top()) % int(step))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:411:        minor, major = QPen(QColor("#F0F2F5"), 0.8), QPen(QColor("#DCE1E8"), 1.1)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:412:        x = left
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:413:        while x < rect.right():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:414:            painter.setPen(major if (x % (step * 5) == 0) else minor); painter.drawLine(int(x), int(rect.top()), int(x), int(rect.bottom())); x += step
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:415:        y = top
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:416:        while y < rect.bottom():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:417:            painter.setPen(major if (y % (step * 5) == 0) else minor); painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y)); y += step
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:418:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:419:    def wheelEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:420:        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:421:        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:422:
+        if not piece or not piece.points:
+            self.fitInView(self.scene.itemsBoundingRect(), Qt.AspectRatioMode.KeepAspectRatio); return
+        px, py = piece.position
+        xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+        self.fitInView(QRectF(min(xs) - 50, min(ys) - 50, (max(xs) - min(xs)) + 100, (max(ys) - min(ys)) + 100), Qt.AspectRatioMode.KeepAspectRatio)
+
+    def render_project(self, project: SPDProject):
+        self.scene.clear(); self._box_item = None
+        pt_mode = (self.interaction_mode == "POINT_EDIT")
+        for piece in project.pieces:
+            sel_set = self.selected_pt_indices if piece.id == self.selected_piece_id else set()
+            sel_sg = self.selected_seg_idx if piece.id == self.selected_piece_id else -1; sel_il = self.selected_il_idx if piece.id == self.selected_piece_id else -1
+        if len(self.temp_points) >= 1:
+            pen = QPen(QColor("#D32F2F"), 1.5, Qt.PenStyle.DashLine); pen.setCosmetic(True)
+            for i in range(len(self.temp_points) - 1):
+                (x1, y1), (x2, y2) = self.temp_points[i], self.temp_points[i + 1]; self.scene.addLine(x1, y1, x2, y2, pen)
+
+
+    def drawBackground(self, painter: QPainter, rect):
+        super().drawBackground(painter, rect)
+        if not self.show_grid: return
+        step = self.grid_step_mm
+        left, top = int(rect.left()) - (int(rect.left()) % int(step)), int(rect.top()) - (int(rect.top()) % int(step))
+        minor, major = QPen(QColor("#F0F2F5"), 0.8), QPen(QColor("#DCE1E8"), 1.1)
+        x = left
+        while x < rect.right():
+            painter.setPen(major if (x % (step * 5) == 0) else minor); painter.drawLine(int(x), int(rect.top()), int(x), int(rect.bottom())); x += step
+        y = top
+        while y < rect.bottom():
+            painter.setPen(major if (y % (step * 5) == 0) else minor); painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y)); y += step
+
+    def wheelEvent(self, event):
+        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:423:    def mousePressEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:424:        if event.button() == Qt.MouseButton.MiddleButton:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:425:            self._panning, self._pan_start = True, event.position(); self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor); event.accept(); return
+        minor, major = QPen(QColor("#F0F2F5"), 0.8), QPen(QColor("#DCE1E8"), 1.1)
+        x = left
+        while x < rect.right():
+            painter.setPen(major if (x % (step * 5) == 0) else minor); painter.drawLine(int(x), int(rect.top()), int(x), int(rect.bottom())); x += step
+        y = top
+        while y < rect.bottom():
+            painter.setPen(major if (y % (step * 5) == 0) else minor); painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y)); y += step
+
+    def wheelEvent(self, event):
+        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning, self._pan_start = True, event.position(); self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor); event.accept(); return
+        if event.button() == Qt.MouseButton.RightButton and self.interaction_mode == "DRAW_POLY":
+            if len(self.temp_points) >= 2:
+                pts = list(self.temp_points); self.temp_points.clear(); self.internal_chain_finished.emit(pts)
+            else:
+                self.temp_points.clear()
+            event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton:
+            pt = self.mapToScene(event.position().toPoint())
+            if self.interaction_mode == "DRAW_POLY":
+                self.temp_points.append((round(pt.x(), 2), round(pt.y(), 2)))
+                self.scene.addEllipse(pt.x() - 3, pt.y() - 3, 6, 6, QPen(QColor("#DC2626")), QBrush(QColor("#DC2626")))
+                if len(self.temp_points) >= 2:
+                    (x1, y1), (x2, y2) = self.temp_points[-2], self.temp_points[-1]
+                    self.scene.addLine(x1, y1, x2, y2, QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine))
+                self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
+            elif self.interaction_mode == "PARALLEL_DRAG":
+                from core.shape_ops import project_point_on_segment
+                for item in self.scene.items():
+                    if isinstance(item, PieceGraphicsItem):
+                        p_obj = item.piece; px, py = p_obj.position; lx, ly = pt.x() - px, pt.y() - py
+                        best_seg, best_d = None, 28.0; n = len(p_obj.points)
+                        for i in range(n):
+                            a, b = p_obj.points[i], p_obj.points[(i + 1) % n]
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:426:        if event.button() == Qt.MouseButton.RightButton and self.interaction_mode == "DRAW_POLY":
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:427:            if len(self.temp_points) >= 2:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:428:                pts = list(self.temp_points); self.temp_points.clear(); self.internal_chain_finished.emit(pts)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:429:            else:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:430:                self.temp_points.clear()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:431:            event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:432:        if event.button() == Qt.MouseButton.LeftButton:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:433:            pt = self.mapToScene(event.position().toPoint())
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:434:            if self.interaction_mode == "DRAW_POLY":
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:435:                self.temp_points.append((round(pt.x(), 2), round(pt.y(), 2)))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:436:                self.scene.addEllipse(pt.x() - 3, pt.y() - 3, 6, 6, QPen(QColor("#DC2626")), QBrush(QColor("#DC2626")))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:437:                if len(self.temp_points) >= 2:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:438:                    (x1, y1), (x2, y2) = self.temp_points[-2], self.temp_points[-1]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:439:                    self.scene.addLine(x1, y1, x2, y2, QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:440:                self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:441:            elif self.interaction_mode == "PARALLEL_DRAG":
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:442:                from core.shape_ops import project_point_on_segment
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:443:                for item in self.scene.items():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:444:                    if isinstance(item, PieceGraphicsItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:445:                        p_obj = item.piece; px, py = p_obj.position; lx, ly = pt.x() - px, pt.y() - py
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:446:                        best_seg, best_d = None, 28.0; n = len(p_obj.points)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:447:                        for i in range(n):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:448:                            a, b = p_obj.points[i], p_obj.points[(i + 1) % n]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:449:                            _, d = project_point_on_segment((lx, ly), (a.x, a.y), (b.x, b.y))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:450:                            if d < best_d: best_d, best_seg = d, ((a.x + px, a.y + py), (b.x + px, b.y + py))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:451:                        for il in getattr(p_obj, "internal_lines",):
+            painter.setPen(major if (x % (step * 5) == 0) else minor); painter.drawLine(int(x), int(rect.top()), int(x), int(rect.bottom())); x += step
+        y = top
+        while y < rect.bottom():
+            painter.setPen(major if (y % (step * 5) == 0) else minor); painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y)); y += step
+
+    def wheelEvent(self, event):
+        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning, self._pan_start = True, event.position(); self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor); event.accept(); return
+            if len(self.temp_points) >= 2:
+                pts = list(self.temp_points); self.temp_points.clear(); self.internal_chain_finished.emit(pts)
+            else:
+                self.temp_points.clear()
+            event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton:
+            pt = self.mapToScene(event.position().toPoint())
+            if self.interaction_mode == "DRAW_POLY":
+                self.temp_points.append((round(pt.x(), 2), round(pt.y(), 2)))
+                self.scene.addEllipse(pt.x() - 3, pt.y() - 3, 6, 6, QPen(QColor("#DC2626")), QBrush(QColor("#DC2626")))
+                if len(self.temp_points) >= 2:
+                    (x1, y1), (x2, y2) = self.temp_points[-2], self.temp_points[-1]
+                    self.scene.addLine(x1, y1, x2, y2, QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine))
+                self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
+            elif self.interaction_mode == "PARALLEL_DRAG":
+                from core.shape_ops import project_point_on_segment
+                for item in self.scene.items():
+                    if isinstance(item, PieceGraphicsItem):
+                        p_obj = item.piece; px, py = p_obj.position; lx, ly = pt.x() - px, pt.y() - py
+                        best_seg, best_d = None, 28.0; n = len(p_obj.points)
+                        for i in range(n):
+                            a, b = p_obj.points[i], p_obj.points[(i + 1) % n]
+                            _, d = project_point_on_segment((lx, ly), (a.x, a.y), (b.x, b.y))
+                            if d < best_d: best_d, best_seg = d, ((a.x + px, a.y + py), (b.x + px, b.y + py))
+                        for il in getattr(p_obj, "internal_lines",):
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:475:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:476:    def mouseDoubleClickEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:477:        pt = self.mapToScene(event.position().toPoint())
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:478:        for item in self.scene.items():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:479:            if isinstance(item, PieceGraphicsItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:480:                from core.modaris_drafting import find_nearest_internal_line
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:481:                il_idx = find_nearest_internal_line(item.piece, (pt.x() - item.piece.position[0], pt.y() - item.piece.position[1]), 15.0)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:482:                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:483:        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:484:            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:485:        super().mouseDoubleClickEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:486:
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:487:    def mouseMoveEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:488:        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:489:        if self.interaction_mode == "DRAW_POLY":
+
+    def mouseDoubleClickEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint())
+        for item in self.scene.items():
+            if isinstance(item, PieceGraphicsItem):
+                from core.modaris_drafting import find_nearest_internal_line
+                il_idx = find_nearest_internal_line(item.piece, (pt.x() - item.piece.position[0], pt.y() - item.piece.position[1]), 15.0)
+                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:490:            sx, sy, snapped = self._snap_to_nearest(pt)
+        for item in self.scene.items():
+            if isinstance(item, PieceGraphicsItem):
+                from core.modaris_drafting import find_nearest_internal_line
+                il_idx = find_nearest_internal_line(item.piece, (pt.x() - item.piece.position[0], pt.y() - item.piece.position[1]), 15.0)
+                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:491:            if getattr(self, "_snap_vis", None) is not None:
+            if isinstance(item, PieceGraphicsItem):
+                from core.modaris_drafting import find_nearest_internal_line
+                il_idx = find_nearest_internal_line(item.piece, (pt.x() - item.piece.position[0], pt.y() - item.piece.position[1]), 15.0)
+                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:492:                try: self.scene.removeItem(self._snap_vis)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:493:                except Exception: pass
+                from core.modaris_drafting import find_nearest_internal_line
+                il_idx = find_nearest_internal_line(item.piece, (pt.x() - item.piece.position[0], pt.y() - item.piece.position[1]), 15.0)
+                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+            if getattr(self, "_snap_vis", None) is not None:
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:494:                self._snap_vis = None
+                if il_idx >= 0: self.selected_piece_id = item.piece.id; self.internal_line_double_clicked.emit(il_idx); event.accept(); return
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:495:            if snapped:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:496:                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:497:                sv.setPos(sx, sy); sv.setZValue(9999)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:498:                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        if self.interaction_mode == "DRAW_POLY" and len(self.temp_points) >= 3:
+            pts = list(self.temp_points); self.temp_points.clear(); self.polygon_finished.emit(pts); event.accept(); return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:499:                self._snap_vis = sv
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:500:            if getattr(self, "_rb_line", None) is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:501:                try: self.scene.removeItem(self._rb_line)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:502:                except Exception: pass
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:503:                self._rb_line = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:504:            if len(self.temp_points) >= 1:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:505:                lx, ly = self.temp_points[-1]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:506:                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:507:                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:508:                self._rb_line.setZValue(9998)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:509:        if self.interaction_mode == "DRAW_POLY":
+    def mouseMoveEvent(self, event):
+        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-6.0, -6.0, 12.0, 12.0, QPen(QColor("#15803D"), 2.0), QBrush(QColor(34, 197, 94, 120)))
+                sv.setPos(sx, sy); sv.setZValue(9999)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:510:            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+                sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:511:            if getattr(self, "_snap_vis", None) is not None:
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:512:                try: self.scene.removeItem(self._snap_vis)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:513:                except Exception: pass
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:514:                self._snap_vis = None
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:515:            if snapped:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:516:                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:517:                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                self._snap_vis = sv
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+        super().mouseMoveEvent(event)
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:518:                self._snap_vis = sv
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:519:            if getattr(self, "_rb_line", None) is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:520:                try: self.scene.removeItem(self._rb_line)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:521:                except Exception: pass
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:522:                self._rb_line = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:523:            if len(self.temp_points) >= 1:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:524:                lx, ly = self.temp_points[-1]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:525:                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:526:                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:527:        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:528:            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:529:            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:530:            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:531:            if self._par_preview_txt is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:532:                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:533:            event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:534:        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:535:            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:536:        if self._panning:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:537:            d = event.position() - self._pan_start; self._pan_start = event.position()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:538:            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:539:            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:540:        super().mouseMoveEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:541:
+                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
+                self._rb_line.setZValue(9998)
+        if self.interaction_mode == "DRAW_POLY":
+            sx, sy, snapped = self._snap_to_nearest(pt, 28.0 if (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 16.0)
+            if getattr(self, "_snap_vis", None) is not None:
+                try: self.scene.removeItem(self._snap_vis)
+                except Exception: pass
+                self._snap_vis = None
+            if snapped:
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+            if getattr(self, "_rb_line", None) is not None:
+                try: self.scene.removeItem(self._rb_line)
+                except Exception: pass
+                self._rb_line = None
+            if len(self.temp_points) >= 1:
+                lx, ly = self.temp_points[-1]
+                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
+        if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
+            _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln
+            s_dist = (pt.x() - x1) * nx + (pt.y() - y1) * ny
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:542:    def mouseReleaseEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:543:        if event.button() == Qt.MouseButton.MiddleButton:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:544:            self._panning = False; self.viewport().setCursor(Qt.CursorShape.ArrowCursor if self.interaction_mode == "SELECT" else Qt.CursorShape.CrossCursor); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:545:        if event.button() == Qt.MouseButton.LeftButton and self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:546:            p_obj, p1_sc, p2_sc = self._par_ref; end_pt = self.mapToScene(event.position().toPoint())
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:547:            dx, dy = p2_sc[0] - p1_sc[0], p2_sc[1] - p1_sc[1]; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln; s_dist = (end_pt.x() - p1_sc[0]) * nx + (end_pt.y() - p1_sc[1]) * ny
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:548:            if self._par_preview_line is not None: self.scene.removeItem(self._par_preview_line); self._par_preview_line = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:549:            if self._par_preview_txt is not None: self.scene.removeItem(self._par_preview_txt); self._par_preview_txt = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:550:            self._par_ref = None; px, py = p_obj.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:551:            self.parallel_drag_finished.emit((p1_sc[0] - px, p1_sc[1] - py), (p2_sc[0] - px, p2_sc[1] - py), s_dist); event.accept(); return
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:552:        if event.button() == Qt.MouseButton.LeftButton and self._box_selecting:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:553:            self._box_selecting = False; end_scene = self.mapToScene(event.position().toPoint()); box_rect = QRectF(self._box_start_scene, end_scene).normalized()
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:554:            if self._box_item is not None: self.scene.removeItem(self._box_item); self._box_item = None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:555:            if box_rect.width() > 2.0 or box_rect.height() > 2.0:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:556:                piece_items = [it for it in self.scene.items() if isinstance(it, PieceGraphicsItem)]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:557:                piece_items.sort(key=lambda it: 0 if it.piece.id == self.selected_piece_id else 1)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:558:                for item in piece_items:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:559:                    if True:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:560:                        p_obj = item.piece; px, py = p_obj.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:561:                        hits = [i for i, v in enumerate(p_obj.points) if box_rect.adjusted(-6, -6, 6, 6).contains(QPointF(v.x + px, v.y + py))]
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:562:                        if hits:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:563:                            self.selected_piece_id = p_obj.id; self.selected_pt_indices = set(hits); self.selected_pt_idx = hits.__getitem__(0); self.selected_seg_idx = -1
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:564:                            self.multi_points_selected.emit(p_obj, hits)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:565:                            # Refresh piece graphics immediately so selected '*' get green box & selected '.' become BOLD!
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:566:                            for _it in self.scene.items():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:567:                                if isinstance(_it, PieceGraphicsItem) and _it.piece.id == p_obj.id:
+            self._par_preview_line.setLine(x1 + nx * s_dist, y1 + ny * s_dist, x2 + nx * s_dist, y2 + ny * s_dist)
+            if self._par_preview_txt is not None:
+                self._par_preview_txt.setText(f"{from_mm(abs(s_dist), self.display_unit):.2f} {self.display_unit.value}"); self._par_preview_txt.setPos(pt.x() + 10, pt.y() - 20)
+            event.accept(); return
+        if self._box_selecting and self._box_start_scene is not None and self._box_item is not None:
+            self._box_item.setRect(QRectF(self._box_start_scene, pt).normalized()); event.accept(); return
+        if self._panning:
+            d = event.position() - self._pan_start; self._pan_start = event.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(d.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(d.y())); event.accept(); return
+        super().mouseMoveEvent(event)
+
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning = False; self.viewport().setCursor(Qt.CursorShape.ArrowCursor if self.interaction_mode == "SELECT" else Qt.CursorShape.CrossCursor); event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton and self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None:
+            p_obj, p1_sc, p2_sc = self._par_ref; end_pt = self.mapToScene(event.position().toPoint())
+            dx, dy = p2_sc[0] - p1_sc[0], p2_sc[1] - p1_sc[1]; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln; s_dist = (end_pt.x() - p1_sc[0]) * nx + (end_pt.y() - p1_sc[1]) * ny
+            if self._par_preview_line is not None: self.scene.removeItem(self._par_preview_line); self._par_preview_line = None
+            if self._par_preview_txt is not None: self.scene.removeItem(self._par_preview_txt); self._par_preview_txt = None
+            self._par_ref = None; px, py = p_obj.position
+            self.parallel_drag_finished.emit((p1_sc[0] - px, p1_sc[1] - py), (p2_sc[0] - px, p2_sc[1] - py), s_dist); event.accept(); return
+        if event.button() == Qt.MouseButton.LeftButton and self._box_selecting:
+            self._box_selecting = False; end_scene = self.mapToScene(event.position().toPoint()); box_rect = QRectF(self._box_start_scene, end_scene).normalized()
+            if self._box_item is not None: self.scene.removeItem(self._box_item); self._box_item = None
+            if box_rect.width() > 2.0 or box_rect.height() > 2.0:
+                piece_items = [it for it in self.scene.items() if isinstance(it, PieceGraphicsItem)]
+                piece_items.sort(key=lambda it: 0 if it.piece.id == self.selected_piece_id else 1)
+                for item in piece_items:
+                    if True:
+                        p_obj = item.piece; px, py = p_obj.position
+                        hits = [i for i, v in enumerate(p_obj.points) if box_rect.adjusted(-6, -6, 6, 6).contains(QPointF(v.x + px, v.y + py))]
+                        if hits:
+                            self.selected_piece_id = p_obj.id; self.selected_pt_indices = set(hits); self.selected_pt_idx = hits.__getitem__(0); self.selected_seg_idx = -1
+                            self.multi_points_selected.emit(p_obj, hits)
+                            # Refresh piece graphics immediately so selected '*' get green box & selected '.' become BOLD!
+                            for _it in self.scene.items():
+                                if isinstance(_it, PieceGraphicsItem) and _it.piece.id == p_obj.id:
+
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:588:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:589:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:590:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:591:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:592:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:593:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:594:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:595:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:596:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:597:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:598:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:599:
+> C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:600:    def mousePressEvent(self, event):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:601:        if event.button() == Qt.MouseButton.LeftButton and self.interaction_mode in ("POINT_EDIT", "SELECT", "CLICK_ACTION"):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:602:            pt = self.mapToScene(event.position().toPoint())
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:603:            from core.modaris_drafting import find_nearest_internal_line
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:604:            for it in self.scene.items():
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:605:                if isinstance(it, PieceGraphicsItem):
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:606:                    px, py = it.piece.position
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:607:                    hi = find_nearest_internal_line(it.piece, (pt.x() - px, pt.y() - py), 14.0)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:608:                    if hi >= 0:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:609:                        self.selected_piece_id = it.piece.id
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:610:                        self.selected_il_idx = hi
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:611:                        self.internal_line_selected.emit(hi)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:612:                        self.render_project(self.scene.views()[0].window().project) if False else None
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:613:                        break
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:614:        return super().mousePressEvent(event)
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:615:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:616:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:617:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:618:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:619:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:620:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:621:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:622:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:623:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:624:
+  C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py:625:
+
+
+
+
+
+
+
+
+
+
+
+
+        if event.button() == Qt.MouseButton.LeftButton and self.interaction_mode in ("POINT_EDIT", "SELECT", "CLICK_ACTION"):
+            pt = self.mapToScene(event.position().toPoint())
+            from core.modaris_drafting import find_nearest_internal_line
+            for it in self.scene.items():
+                if isinstance(it, PieceGraphicsItem):
+                    px, py = it.piece.position
+                    hi = find_nearest_internal_line(it.piece, (pt.x() - px, pt.y() - py), 14.0)
+                    if hi >= 0:
+                        self.selected_piece_id = it.piece.id
+                        self.selected_il_idx = hi
+                        self.internal_line_selected.emit(hi)
+                        self.render_project(self.scene.views()[0].window().project) if False else None
+                        break
+        return super().mousePressEvent(event)
+
+
+
+
+
+
+
+
+
+
+

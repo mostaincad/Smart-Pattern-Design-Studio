@@ -1,0 +1,10 @@
+﻿SPD DOUBLE CLICK PATCH V2
+Original SHA256: 828736EDBE6C0476C916209DAEDFCAFEB24C2BE7EAD3C273DC734CAE70A7DC42
+New SHA256: AB6B763F3E61D8CD5946444E9FF915BECE4D9558E954BBFC3533D4DA1716964C
+Local backup: C:\Users\Mostain\SmartPatternDesignStudio\backups\SPD_Launch_V2_20261126_115024
+External backup: D:\SPD_Backups\SPD_Launch_V2_20261126_115024
+Temporary compile: PASS
+Startup block matches: 1
+Registry changed: NO
+DXF engine changed: NO
+Grading engine changed: NO

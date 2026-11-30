@@ -1,0 +1,547 @@
+﻿SMART PATTERN DESIGN STUDIO
+GRADING ENGINE INTEGRATION REPORT
+Date: 11/25/2026 18:47:20
+Project: C:\Users\Mostain\SmartPatternDesignStudio
+Python files scanned: 478
+
+
+================================================
+SEARCH: compute_graded_polygons
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py
+LINE 165: from core.grading_engine import compute_graded_polygons, SIZE_COLORS
+
+C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py
+LINE 166: nested = compute_graded_polygons(self.piece)
+
+C:\Users\Mostain\SmartPatternDesignStudio\core\grading_engine.py
+LINE 87: def compute_graded_polygons(piece: PatternPiece, sizes: list = None, base_size: str = "M") -> dict:
+
+
+================================================
+SEARCH: x9_grade
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\core\grading_engine.py
+LINE 50: grade_data = getattr(point, "x9_grade", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 141: point_data["x9_grade"] = getattr(point_obj, "x9_grade", {}) or {}
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 153: x9_grade = pt_data.pop("x9_grade", {}) or {}
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 156: point_obj.x9_grade = x9_grade
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 76: "x9_grade": getattr(point, "x9_grade", {}) or {},
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 125: point.x9_grade = qstate.get("x9_grade", {}) or {}
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 184: "x9_grade": getattr(point, "x9_grade", {}) or {},
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 233: point.x9_grade = qstate.get("x9_grade", {}) or {}
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 72: "x9_grade",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 93: "x9_grade",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 157: "x9_grade",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 213: "x9_grade",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 235: rules = _get(point, "x9_grade", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_Point_Optimizer\module.py
+LINE 30: gd = getattr(pt, "x9_grade", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_Point_Optimizer\module.py
+LINE 121: if hasattr(orig_pt, "x9_grade"):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_Point_Optimizer\module.py
+LINE 122: npt.x9_grade = copy.deepcopy(orig_pt.x9_grade)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 85: gd = getattr(pt, "x9_grade", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 88: pt.x9_grade = gd
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 732: (copy.deepcopy(getattr(pt, "x9_grade", dict())), copy.deepcopy(getattr(pt, "_x9_assigned_sizes", set())))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 746: pt.x9_grade = copy.deepcopy(gd_copy)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 750: if not hasattr(self.mw, "_x9_grade_undo_stack"):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 751: self.mw._x9_grade_undo_stack = list()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 752: if not hasattr(self.mw, "_x9_grade_redo_stack"):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 753: self.mw._x9_grade_redo_stack = list()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 754: self.mw._x9_grade_undo_stack.append(self._snapshot_grading_only())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 755: self.mw._x9_grade_redo_stack.clear()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 758: ustack = getattr(self.mw, "_x9_grade_undo_stack", list())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 759: rstack = getattr(self.mw, "_x9_grade_redo_stack", list())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 772: ustack = getattr(self.mw, "_x9_grade_undo_stack", list())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 773: rstack = getattr(self.mw, "_x9_grade_redo_stack", list())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1092: p.points[pi].x9_grade = copy.deepcopy(self.clipboard_grade)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1149: p.points[pi].x9_grade = {sz: zero_pair() for sz in ss["sizes"]}; p.points[pi]._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1445: pt.x9_grade = {sz: zero_pair() for sz in ss["sizes"]}; pt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 122: pt.x9_grade = {mapping.get(k, k): v for k, v in gd.items()}
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 347: pt.x9_grade = copy.deepcopy(self.backup_grades.__getitem__(idx))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 380: pt.x9_grade = copy.deepcopy(self.backup_grades.__getitem__(idx))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 383: pt.x9_grade = final_grades.__getitem__(idx)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 392: pt.x9_grade = copy.deepcopy(self.backup_grades.__getitem__(idx))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 402: p._x9_grade_internals = not getattr(p, "_x9_grade_internals", False)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Measurement_Verification\sub_tools\Pro_Self_Intersection_Validator\module.py
+LINE 35: if sz != base_sz and isinstance(getattr(pt, "x9_grade", None), dict) and sz in pt.x9_grade:
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Measurement_Verification\sub_tools\Pro_Self_Intersection_Validator\module.py
+LINE 36: dx, dy = float(pt.x9_grade[sz].__getitem__(0)), float(pt.x9_grade[sz].__getitem__(1))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py
+LINE 35: if "x9_grade" in pt_d:
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py
+LINE 36: pt.x9_grade = pt_d["x9_grade"]
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 140: if not isinstance(getattr(best_pt, "x9_grade", None), dict):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 141: best_pt.x9_grade = dict()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 151: best_pt.x9_grade[sz_name] = list((d_x, d_y))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 185: if not isinstance(getattr(mpt, "x9_grade", None), dict):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 186: mpt.x9_grade = dict()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 190: va = pt_a.x9_grade.get(sz_name, list((0.0, 0.0)))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 191: vb = pt_b.x9_grade.get(sz_name, list((0.0, 0.0)))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 194: mpt.x9_grade[sz_name] = list((dx_interp, dy_interp))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 650: if not isinstance(getattr(pt, "x9_grade", None), dict):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 651: pt.x9_grade = dict()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 660: pt.x9_grade[sz_name] = list((0.0, 0.0))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 671: pt.x9_grade[sz_name] = list((dx_mm, dy_mm))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 710: if not isinstance(getattr(pt, "x9_grade", None), dict): pt.x9_grade = dict()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 716: pt.x9_grade[sname] = list((0.0, 0.0))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 722: pt.x9_grade[sname] = list((dxm, dym))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 893: pt.x9_grade = dict()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_SPD_Container_And_Technical_Suite\module.py
+LINE 114: "x9_grade": getattr(pt, "x9_grade", dict()),
+
+
+================================================
+SEARCH: _x9_assigned_sizes
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 142: assigned = getattr(point_obj, "_x9_assigned_sizes", set()) or set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 143: point_data["_x9_assigned_sizes"] = sorted(str(v) for v in assigned)
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 154: assigned_sizes = pt_data.pop("_x9_assigned_sizes", []) or []
+
+C:\Users\Mostain\SmartPatternDesignStudio\models\project.py
+LINE 157: point_obj._x9_assigned_sizes = set(assigned_sizes)
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 77: "assigned_sizes": sorted(str(x) for x in (getattr(point, "_x9_assigned_sizes", set()) or set()))
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 126: point._x9_assigned_sizes = set(qstate.get("assigned_sizes", []) or [])
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 185: "assigned_sizes": sorted(str(x) for x in (getattr(point, "_x9_assigned_sizes", set()) or set()))
+
+C:\Users\Mostain\SmartPatternDesignStudio\persistence\spd_format.py
+LINE 234: point._x9_assigned_sizes = set(qstate.get("assigned_sizes", []) or [])
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 73: "_x9_assigned_sizes",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 94: "_x9_assigned_sizes",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 158: "_x9_assigned_sizes",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 214: "_x9_assigned_sizes",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 247: assigned = _get(point, "_x9_assigned_sizes", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_Point_Optimizer\module.py
+LINE 123: if hasattr(orig_pt, "_x9_assigned_sizes"):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_Point_Optimizer\module.py
+LINE 124: npt._x9_assigned_sizes = copy.deepcopy(orig_pt._x9_assigned_sizes)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 89: assigned = getattr(pt, "_x9_assigned_sizes", None)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 92: pt._x9_assigned_sizes = assigned
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 732: (copy.deepcopy(getattr(pt, "x9_grade", dict())), copy.deepcopy(getattr(pt, "_x9_assigned_sizes", set())))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 747: pt._x9_assigned_sizes = copy.deepcopy(asg_copy)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 950: assigned_set = getattr(ref_pt, "_x9_assigned_sizes", set())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1069: pc.points[pi]._x9_assigned_sizes.add(sz)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1149: p.points[pi].x9_grade = {sz: zero_pair() for sz in ss["sizes"]}; p.points[pi]._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1445: pt.x9_grade = {sz: zero_pair() for sz in ss["sizes"]}; pt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py
+LINE 37: pt._x9_assigned_sizes = set(pt_d.get("_x9_assigned_sizes", []) or [])
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 142: if not isinstance(getattr(best_pt, "_x9_assigned_sizes", None), set):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 143: best_pt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 153: best_pt._x9_assigned_sizes.add(sz_name)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 155: # Step B: Smoothly interpolate (dX, dY) AND populate _x9_assigned_sizes along all intermediate Curve Points!
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 187: if not isinstance(getattr(mpt, "_x9_assigned_sizes", None), set):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 188: mpt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 196: mpt._x9_assigned_sizes.add(sz_name)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 652: if not isinstance(getattr(pt, "_x9_assigned_sizes", None), set):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 653: pt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 673: pt._x9_assigned_sizes.add(sz_name)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 711: if not isinstance(getattr(pt, "_x9_assigned_sizes", None), set): pt._x9_assigned_sizes = set()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 724: pt._x9_assigned_sizes.add(sname)
+
+
+================================================
+SEARCH: ensure_point_grading
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 84: def ensure_point_grading(pt, size_set: dict) -> dict:
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 128: gd = ensure_point_grading(pt, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 411: ensure_point_grading(pt, self.project.x9_size_set)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 572: npts = [PatternPoint(round(pt.x + ensure_point_grading(pt, ss)[tsz], 2), round(pt.y + ensure_point_grading(pt, ss)[tsz], 2), pt.point_type, pt.is_grade_point) for pt in p.points]
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 606: ensure_point_grading(pt, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 929: gd = ensure_point_grading(ref_pt, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1054: gd = ensure_point_grading(pc.points[pi], ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1082: self.clipboard_grade = copy.deepcopy(ensure_point_grading(p.points[next(iter(sel_pts))], ss))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1105: gd = ensure_point_grading(p.points[pi], ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1119: gd = ensure_point_grading(p.points[pi], ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1206: gd = ensure_point_grading(pc.points[vi], ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1254: rg = copy.deepcopy(ensure_point_grading(pa.points[next(iter(sp))], ss_c))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1260: rg = copy.deepcopy(ensure_point_grading(pa.points[next(iter(sp))], ss_c))
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1263: gd = ensure_point_grading(pt, ss_c)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1286: gd = ensure_point_grading(v, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1336: gd = ensure_point_grading(v, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 18: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_point_grading
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 19: return ensure_point_grading(pt, ss)
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 213: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_size_set, ensure_point_grading
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 413: ensure_point_grading(_pt, ss_live)
+
+
+================================================
+SEARCH: refresh_from_selection
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 726: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 767: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 781: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 795: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 905: def refresh_from_selection(self):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1093: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1109: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1123: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1150: self.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1210: self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1234: self.table_dock.hide() if self.table_dock.isVisible() else (self.table_dock.refresh_from_selection(), self.table_dock.show())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1244: self.canvas.render_project(self.mw.project); self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1267: pa._x9_temp_align_shift = {}; self.canvas.render_project(self.mw.project); self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1323: self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1339: self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1388: self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1392: self.table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1404: lambda: table_dock.refresh_from_selection(),
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1405: lambda: table_dock.hide() if table_dock.isVisible() else (table_dock.refresh_from_selection(), table_dock.show())
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1429: table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1446: table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1494: if dlg is not None and hasattr(dlg, "refresh_from_selection"):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1497: dlg.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1529: table_dock.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 76: self.mw._x9_grading_table_dlg.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 127: self.mw._x9_grading_table_dlg.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 233: if hasattr(self.mw, "_x9_grading_table_dlg"): self.mw._x9_grading_table_dlg.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 386: self.mw._x9_grading_table_dlg.refresh_from_selection()
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 963: main_win._x9_grading_table_dlg.refresh_from_selection()
+
+
+================================================
+SEARCH: grade_rules
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\core\grading_engine.py
+LINE 107: rules = getattr(piece, "grade_rules", {}) or {}
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 74: "grade_rules",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 95: "grade_rules",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 159: "grade_rules",
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\module.py
+LINE 215: "grade_rules",
+
+
+================================================
+SEARCH: apply_grading
+================================================
+NO MATCH FOUND
+
+================================================
+SEARCH: calculate_grading
+================================================
+NO MATCH FOUND
+
+================================================
+SEARCH: graded_polygons
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py
+LINE 165: from core.grading_engine import compute_graded_polygons, SIZE_COLORS
+
+C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py
+LINE 166: nested = compute_graded_polygons(self.piece)
+
+C:\Users\Mostain\SmartPatternDesignStudio\core\grading_engine.py
+LINE 87: def compute_graded_polygons(piece: PatternPiece, sizes: list = None, base_size: str = "M") -> dict:
+
+
+================================================
+SEARCH: Gemini_X9_Exact_Grading
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\main.py
+LINE 28: ("Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module", "attach_gemini_x9_exact_grading"),
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py
+LINE 1400: def attach_gemini_x9_exact_grading(main_win):
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 14: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_size_set
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Pro_Grading_Rules_And_Alignment\module.py
+LINE 18: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_point_grading
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 41: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import get_unique_default_size_colors
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\dxf_aama_engine.py
+LINE 213: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import ensure_size_set, ensure_point_grading
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py
+LINE 557: from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import get_unique_default_size_colors
+
+
+================================================
+SEARCH: Pro_Curve_And_Grade_Point_Engine
+================================================
+C:\Users\Mostain\SmartPatternDesignStudio\main.py
+LINE 31: ("Tools.Geometry_Editing.sub_tools.Pro_Curve_And_Grade_Point_Engine.module", "attach_pro_curve_and_grade_point_engine"),
+
+C:\Users\Mostain\SmartPatternDesignStudio\Tools\Geometry_Editing\sub_tools\Pro_Curve_And_Grade_Point_Engine\__init__.py
+LINE 1: from .module import attach_pro_curve_and_grade_point_engine, interpolate_curve_points_grading
+

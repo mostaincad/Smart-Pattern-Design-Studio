@@ -1,0 +1,314 @@
+{
+  "modules": [
+    {
+      "file": "canvas/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "canvas/cad_canvas.py",
+      "lines": 440,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "core/backup_manager.py",
+      "lines": 61,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/cad_icons.py",
+      "lines": 108,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/garment_ops.py",
+      "lines": 161,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/interline_split_ops.py",
+      "lines": 47,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/modaris_drafting.py",
+      "lines": 70,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/run_phase1_audit.py",
+      "lines": 35,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/seam_engine.py",
+      "lines": 71,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/shape_generator.py",
+      "lines": 87,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/shape_ops.py",
+      "lines": 409,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/snap_engine.py",
+      "lines": 100,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/spd_model.py",
+      "lines": 141,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/undo_stack.py",
+      "lines": 35,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "core/units.py",
+      "lines": 30,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "main.py",
+      "lines": 37,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "models/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "models/project.py",
+      "lines": 157,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "modules/__init__.py",
+      "lines": 1,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "modules/excel_generator.py",
+      "lines": 76,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "persistence/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "persistence/spd_format.py",
+      "lines": 34,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "tests/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "tests/test_garment_construction.py",
+      "lines": 20,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "tests/test_phase1.py",
+      "lines": 30,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "tests/test_shape_generator.py",
+      "lines": 38,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "tests/test_shape_tool.py",
+      "lines": 32,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/__init__.py",
+      "lines": 0,
+      "imports": []
+    },
+    {
+      "file": "ui/cad_drafting_addon.py",
+      "lines": 133,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/cad_event_fix.py",
+      "lines": 377,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/dialogs.py",
+      "lines": 375,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/gemini_extract_addon.py",
+      "lines": 155,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/interline_dialog.py",
+      "lines": 102,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/interline_sidebar_addon.py",
+      "lines": 157,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/left_toolbar.py",
+      "lines": 52,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/main_window.py",
+      "lines": 706,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/modaris_dialog.py",
+      "lines": 66,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/properties_panel.py",
+      "lines": 363,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    },
+    {
+      "file": "ui/studio_canvas.py",
+      "lines": 245,
+      "imports": [
+        "SYNTAX_NOTE: invalid non-printable character U+FEFF (<unknown>, line 1)"
+      ]
+    }
+  ],
+  "line_counts": {
+    "canvas/__init__.py": 0,
+    "canvas/cad_canvas.py": 440,
+    "core/__init__.py": 0,
+    "core/backup_manager.py": 61,
+    "core/cad_icons.py": 108,
+    "core/garment_ops.py": 161,
+    "core/interline_split_ops.py": 47,
+    "core/modaris_drafting.py": 70,
+    "core/run_phase1_audit.py": 35,
+    "core/seam_engine.py": 71,
+    "core/shape_generator.py": 87,
+    "core/shape_ops.py": 409,
+    "core/snap_engine.py": 100,
+    "core/spd_model.py": 141,
+    "core/undo_stack.py": 35,
+    "core/units.py": 30,
+    "main.py": 37,
+    "models/__init__.py": 0,
+    "models/project.py": 157,
+    "modules/__init__.py": 1,
+    "modules/excel_generator.py": 76,
+    "persistence/__init__.py": 0,
+    "persistence/spd_format.py": 34,
+    "tests/__init__.py": 0,
+    "tests/test_garment_construction.py": 20,
+    "tests/test_phase1.py": 30,
+    "tests/test_shape_generator.py": 38,
+    "tests/test_shape_tool.py": 32,
+    "ui/__init__.py": 0,
+    "ui/cad_drafting_addon.py": 133,
+    "ui/cad_event_fix.py": 377,
+    "ui/dialogs.py": 375,
+    "ui/gemini_extract_addon.py": 155,
+    "ui/interline_dialog.py": 102,
+    "ui/interline_sidebar_addon.py": 157,
+    "ui/left_toolbar.py": 52,
+    "ui/main_window.py": 706,
+    "ui/modaris_dialog.py": 66,
+    "ui/properties_panel.py": 363,
+    "ui/studio_canvas.py": 245
+  }
+}

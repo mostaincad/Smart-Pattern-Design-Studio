@@ -1,0 +1,392 @@
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 201, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 476, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 211, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 481, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 699, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 398, in _run_cmd
+    self.canvas.render_project(self.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 260, in render_project
+    self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 77, in __init__
+    self.rebuild_geometry()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 139, in rebuild_geometry
+    d = max(4.0, float(getattr(nt, "depth_mm", 5.0) or 5.0)); w2 = max(2.0, float(getattr(nt, "width_mm", 3.0) or 3.0) / 2.0)
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'Slit'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 201, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 444, in patched_on_subtool_triggered
+    self._run_cmd(cmd)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 434, in patched_run_cmd
+    define_symmetry_interactive(self)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 247, in define_symmetry_interactive
+    res = define_symmetry_axis(target, p1, p2)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 202, in define_symmetry_axis
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 253, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 189, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 253, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 189, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 253, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 189, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 253, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 189, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 253, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 189, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 259, in eventFilter
+    apply_symmetry_axis_to_piece(piece, best_seg[0], best_seg[1])
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Pro_CAD_Symmetry_Suite\module.py", line 208, in apply_symmetry_axis_to_piece
+    axis_line = InternalLine(
+                ^^^^^^^^^^^^^
+TypeError: InternalLine.__init__() got an unexpected keyword argument 'label'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 411, in <lambda>
+    act.triggered.connect(lambda: open_project_with_preview(main_win))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 383, in open_project_with_preview
+    load_spd_or_dxf_safely(main_win, dlg.selected_file)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_SPD_Container_And_Technical_Suite\module.py", line 352, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\gem_support.py", line 187, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 170, in load_spd_or_dxf_safely
+    proj = _safe_load_spd_dict(data, type(main_win.project))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 42, in _safe_load_spd_dict
+    piece = PatternPiece(
+            ^^^^^^^^^^^^^
+TypeError: PatternPiece.__init__() got an unexpected keyword argument 'fabric_type'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 411, in <lambda>
+    act.triggered.connect(lambda: open_project_with_preview(main_win))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 383, in open_project_with_preview
+    load_spd_or_dxf_safely(main_win, dlg.selected_file)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_SPD_Container_And_Technical_Suite\module.py", line 352, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\gem_support.py", line 187, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 170, in load_spd_or_dxf_safely
+    proj = _safe_load_spd_dict(data, type(main_win.project))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 42, in _safe_load_spd_dict
+    piece = PatternPiece(
+            ^^^^^^^^^^^^^
+TypeError: PatternPiece.__init__() got an unexpected keyword argument 'fabric_type'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 411, in <lambda>
+    act.triggered.connect(lambda: open_project_with_preview(main_win))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 383, in open_project_with_preview
+    load_spd_or_dxf_safely(main_win, dlg.selected_file)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_SPD_Container_And_Technical_Suite\module.py", line 352, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\gem_support.py", line 187, in wrapped_load
+    return orig_load(mw, file_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 170, in load_spd_or_dxf_safely
+    proj = _safe_load_spd_dict(data, type(main_win.project))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 42, in _safe_load_spd_dict
+    piece = PatternPiece(
+            ^^^^^^^^^^^^^
+TypeError: PatternPiece.__init__() got an unexpected keyword argument 'fabric_type'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 678, in _trigger_undo
+    self.mw.canvas.render_project(self.mw.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 1310, in wrapped_render
+    res = orig_render(project)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 257, in render_project
+    for piece in project.pieces:
+                 ^^^^^^^^^^^^^^
+AttributeError: 'tuple' object has no attribute 'pieces'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 712, in _trigger_undo
+    self.mw.canvas.render_project(self.mw.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 1344, in wrapped_render
+    res = orig_render(project)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 257, in render_project
+    for piece in project.pieces:
+                 ^^^^^^^^^^^^^^
+AttributeError: 'tuple' object has no attribute 'pieces'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 589, in <lambda>
+    ("1:1 Pattern Print", lambda: IndustrialPatternPrintDialog(main_win, main_win).exec()),
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 393, in __init__
+    self._refresh_preview()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in _refresh_preview
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in <listcomp>
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+TypeError: can only concatenate tuple (not "float") to tuple
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 589, in <lambda>
+    ("1:1 Pattern Print", lambda: IndustrialPatternPrintDialog(main_win, main_win).exec()),
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 393, in __init__
+    self._refresh_preview()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in _refresh_preview
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in <listcomp>
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+TypeError: can only concatenate tuple (not "float") to tuple
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 589, in <lambda>
+    ("1:1 Pattern Print", lambda: IndustrialPatternPrintDialog(main_win, main_win).exec()),
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 393, in __init__
+    self._refresh_preview()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in _refresh_preview
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in <listcomp>
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+TypeError: can only concatenate tuple (not "float") to tuple
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 589, in <lambda>
+    ("1:1 Pattern Print", lambda: IndustrialPatternPrintDialog(main_win, main_win).exec()),
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 393, in __init__
+    self._refresh_preview()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in _refresh_preview
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 479, in <listcomp>
+    all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+TypeError: can only concatenate tuple (not "float") to tuple
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 398, in _on_file_selected
+    full = items.data(Qt.ItemDataRole.UserRole)
+           ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'data'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 398, in _on_file_selected
+    full = items.data(Qt.ItemDataRole.UserRole)
+           ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'data'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 398, in _on_file_selected
+    full = items.data(Qt.ItemDataRole.UserRole)
+           ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'data'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 398, in _on_file_selected
+    full = items.data(Qt.ItemDataRole.UserRole)
+           ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'data'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 398, in _on_file_selected
+    full = items.data(Qt.ItemDataRole.UserRole)
+           ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'data'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 979, in _open_spd_dxf_dialog
+    SPDImportDXFDialog(main_win, main_win).exec()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 324, in __init__
+    top_split.setSizes()
+TypeError: QSplitter.setSizes() takes exactly one argument (0 given)
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 979, in _open_spd_dxf_dialog
+    SPDImportDXFDialog(main_win, main_win).exec()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 324, in __init__
+    top_split.setSizes()
+TypeError: QSplitter.setSizes() takes exactly one argument (0 given)
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 979, in _open_spd_dxf_dialog
+    SPDImportDXFDialog(main_win, main_win).exec()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_Industrial_Pattern_Print_System\module.py", line 324, in __init__
+    top_split.setSizes()
+TypeError: QSplitter.setSizes() takes exactly one argument (0 given)
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 439, in <lambda>
+    a_exp_dxf.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 82, in run_export_aama_dxf
+    cnt = export_project_to_aama_dxf(main_win.project, path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 50, in export_project_to_aama_dxf
+    blk = doc.blocks.new(name=bname)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\blocks.py", line 284, in new
+    block_record = cast(BlockRecord, self.doc.block_records.new(name))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\table.py", line 123, in new
+    raise const.DXFTableEntryError(
+ezdxf.lldxf.const.DXFTableEntryError: BLOCK_RECORD 'PIECE_NAME__PICE_NUMBER_' already exists!
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 439, in <lambda>
+    a_exp_dxf.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 82, in run_export_aama_dxf
+    cnt = export_project_to_aama_dxf(main_win.project, path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 50, in export_project_to_aama_dxf
+    blk = doc.blocks.new(name=bname)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\blocks.py", line 284, in new
+    block_record = cast(BlockRecord, self.doc.block_records.new(name))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\table.py", line 123, in new
+    raise const.DXFTableEntryError(
+ezdxf.lldxf.const.DXFTableEntryError: BLOCK_RECORD 'PIECE_NAME__PICE_NUMBER_' already exists!
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 439, in <lambda>
+    a_exp_dxf.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 82, in run_export_aama_dxf
+    cnt = export_project_to_aama_dxf(main_win.project, path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 50, in export_project_to_aama_dxf
+    blk = doc.blocks.new(name=bname)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\blocks.py", line 284, in new
+    block_record = cast(BlockRecord, self.doc.block_records.new(name))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\table.py", line 123, in new
+    raise const.DXFTableEntryError(
+ezdxf.lldxf.const.DXFTableEntryError: BLOCK_RECORD 'PIECE_NAME__PICE_NUMBER_' already exists!
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Pro_File_Preview_Import_Export\module.py", line 439, in <lambda>
+    a_exp_dxf.triggered.connect(lambda: run_export_aama_dxf(main_win))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 82, in run_export_aama_dxf
+    cnt = export_project_to_aama_dxf(main_win.project, path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Pattern_Management\sub_tools\Export_AAMA_DXF\module.py", line 50, in export_project_to_aama_dxf
+    blk = doc.blocks.new(name=bname)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\blocks.py", line 284, in new
+    block_record = cast(BlockRecord, self.doc.block_records.new(name))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\AppData\Local\Programs\Python\Python311\Lib\site-packages\ezdxf\sections\table.py", line 123, in new
+    raise const.DXFTableEntryError(
+ezdxf.lldxf.const.DXFTableEntryError: BLOCK_RECORD 'PIECE_NAME__PICE_NUMBER_' already exists!
