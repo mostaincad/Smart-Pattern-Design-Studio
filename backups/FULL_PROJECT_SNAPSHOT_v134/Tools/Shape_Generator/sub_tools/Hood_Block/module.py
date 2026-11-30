@@ -1,6 +1,0 @@
-MODULE_ID = "shape_generator.hood_block"
-MODULE_NAME = "Hood Block"
-VERSION = "1.0.0"
-
-def get_metadata() -> dict:
-    return {"id": MODULE_ID, "name": MODULE_NAME, "version": VERSION, "isolated": True}
