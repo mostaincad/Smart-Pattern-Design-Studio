@@ -224,10 +224,22 @@ class SelfContainedGCAndCursorEngine(QObject):
                 self.canvas.render_project(self.mw.project)
             return
 
-        if name in ("Unfold Symmetric Piece", "Symmetric Piece (Fold)"):
+        if name in ("Set Fold Line",):
             p = self._ensure_piece()
             if not p: return
-            from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
+            from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis
+            self.mw.undo_stack.push_state("Set Fold Line", self.mw.project)
+            if define_symmetry_axis(p):
+                p.symmetry_edge_idx = int(getattr(p, "fold_edge_idx", 0))
+                self.canvas.render_project(self.mw.project)
+                if hasattr(self.mw, "statusBar"):
+                    self.mw.statusBar().showMessage("Fold / Symmetry Axis Created", 3000)
+            return
+
+        if name in ("Unfold Symmetric Piece", "Symmetric Piece (Fold)", "Symmetric Piece Fold"):
+            p = self._ensure_piece()
+            if not p: return
+            from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite.module import (
                 fold_or_unfold_symmetry,
             )
             self.mw.undo_stack.push_state("Unfold Symmetric Piece", self.mw.project)

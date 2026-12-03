@@ -169,3 +169,6 @@ def attach_gemini_exact_2026(main_win):
         return orig_sub(name)
     main_win._on_subtool_triggered = hooked_subtool
 
+
+
+from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite.module import fold_or_unfold_symmetry  # noqa: E402,F401

@@ -1,0 +1,1 @@
+{"fabric_width": 800, "spacing": 0, "pieces": [{"id": "ok", "points": [[0, 0], [200, 0], [200, 200], [0, 200]], "quantity": 4, "mirrored_quantity": 0, "rotations": [0, 180]}, {"id": "wide", "points": [[0, 0], [900, 0], [900, 900], [0, 900]], "quantity": 1, "mirrored_quantity": 0, "rotations": [0, 180]}]}

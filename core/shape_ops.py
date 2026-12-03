@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from shapely.geometry import Polygon
 
@@ -49,48 +49,102 @@ def insert_point_at_edge_distance(points: list[PatternPoint], edge_idx: int, dis
     points.insert(edge_idx + 1, PatternPoint(round(a.x + t * (b.x - a.x), 2), round(a.y + t * (b.y - a.y), 2), "corner", derived_grading))
     return True
 
-def insert_signed_points_from_vertex(points: list, start_idx: int, distances_mm: list, derived_grading: bool = True) -> bool:
+def insert_signed_points_from_vertex(points: list[PatternPoint], anchor_idx: int, signed_dists_mm: list[float], derived_grading: bool = True) -> bool:
+    """
+    Exact Gemini CAD Multi-Distance Point & Grade Point (*) Insertion:
+    - Positive distances (+d) walk forward along the contour from anchor_idx.
+    - Negative distances (-d) walk backward along the contour from anchor_idx.
+    - Computes all positions against the unmodified contour snapshot so multiple points
+      (e.g., 8.5 22 -2.5 -5 -8.5 cm) NEVER shift indices or distort segment lengths.
+    - Marks every newly created point as a Grade Point (*) with interpolated grading rules.
+    """
     n = len(points)
-    if n < 2 or start_idx < 0 or start_idx >= n:
+    if n < 3 or not (0 <= anchor_idx < n) or not signed_dists_mm:
         return False
-    pos_dists = sorted([d for d in distances_mm if d > 0.05])
-    neg_dists = sorted([abs(d) for d in distances_mm if d < -0.05])
-    if not pos_dists and not neg_dists:
-        return False
-    anchor_pt = points[start_idx]
 
-    # Negative values (-2, -8.5) go along incoming edge (downward from top-left)
-    for target_d in neg_dists:
-        curr = points.index(anchor_pt)
-        rem = target_d
-        for _ in range(len(points)):
-            prev_i = (curr - 1) % len(points)
-            a, b = points[curr], points[prev_i]
-            seg_len = distance_mm((a.x, a.y), (b.x, b.y))
-            if seg_len < 1e-6:
-                curr = prev_i; continue
-            if rem < seg_len - 0.05:
-                t = rem / seg_len
-                points.insert(curr, PatternPoint(round(a.x + t * (b.x - a.x), 2), round(a.y + t * (b.y - a.y), 2), "corner", derived_grading))
-                break
-            rem -= seg_len; curr = prev_i
+    orig = list(points)
+    # Build edge table on unmodified contour
+    fwd_edges = list()
+    for i in range(n):
+        idx_a = (anchor_idx + i) % n
+        idx_b = (anchor_idx + i + 1) % n
+        a, b = orig[idx_a], orig[idx_b]
+        d = distance_mm((a.x, a.y), (b.x, b.y))
+        fwd_edges.append((idx_a, idx_b, a, b, d))
 
-    # Positive values (8, 22) go along outgoing edge (rightward from top-left)
-    consumed = 0.0
-    curr = points.index(anchor_pt)
-    for target_d in pos_dists:
-        rem = target_d - consumed
-        for _ in range(len(points)):
-            nxt_i = (curr + 1) % len(points)
-            a, b = points[curr], points[nxt_i]
-            seg_len = distance_mm((a.x, a.y), (b.x, b.y))
-            if seg_len < 1e-6:
-                curr = nxt_i; continue
-            if rem < seg_len - 0.05:
-                t = rem / seg_len
-                points.insert(curr + 1, PatternPoint(round(a.x + t * (b.x - a.x), 2), round(a.y + t * (b.y - a.y), 2), "corner", derived_grading))
-                consumed = target_d; curr += 1; break
-            rem -= seg_len; consumed += seg_len; curr = nxt_i
+    bwd_edges = list()
+    for i in range(n):
+        idx_a = (anchor_idx - i) % n
+        idx_b = (anchor_idx - i - 1) % n
+        a, b = orig[idx_a], orig[idx_b]
+        d = distance_mm((a.x, a.y), (b.x, b.y))
+        bwd_edges.append((idx_a, idx_b, a, b, d))
+
+    # Map original edge_index -> list of (t_fraction, PatternPoint)
+    insertions_by_edge: dict[int, list[tuple[float, PatternPoint]]] = {i: list() for i in range(n)}
+
+    def _interp_grade(pt_new: PatternPoint, pa: PatternPoint, pb: PatternPoint, t_frac: float):
+        pt_new.point_type = "corner"
+        pt_new.is_grade_point = True
+        if derived_grading:
+            ga = getattr(pa, "grade_deltas", None) or dict()
+            gb = getattr(pb, "grade_deltas", None) or dict()
+            if ga or gb:
+                all_sz = set(ga.keys()) | set(gb.keys())
+                new_gd = dict()
+                for sz in all_sz:
+                    dxa, dya = ga.get(sz, (0.0, 0.0))
+                    dxb, dyb = gb.get(sz, (0.0, 0.0))
+                    new_gd[sz] = (round(dxa + t_frac * (dxb - dxa), 3), round(dya + t_frac * (dyb - dya), 3))
+                pt_new.grade_deltas = new_gd
+
+    # Screen-space orientation check (Y increases downward on screen):
+    # If signed_area < 0, vertex list runs counter-clockwise on screen -> invert sign so +d ALWAYS walks Clockwise!
+    s_area = sum(float(orig[i].x) * float(orig[(i + 1) % n].y) - float(orig[(i + 1) % n].x) * float(orig[i].y) for i in range(n))
+    dir_sign = -1.0 if s_area < 0.0 else 1.0
+
+    for raw_d in signed_dists_mm:
+        d_val = float(raw_d) * dir_sign
+        if abs(d_val) <= 0.05:
+            continue
+        if d_val > 0.0:
+            rem = d_val
+            for idx_a, idx_b, a, b, seg_len in fwd_edges:
+                if seg_len < 1e-6:
+                    continue
+                if rem < seg_len - 0.05:
+                    t = rem / seg_len
+                    np = PatternPoint(round(a.x + t * (b.x - a.x), 2), round(a.y + t * (b.y - a.y), 2), "corner", True)
+                    _interp_grade(np, a, b, t)
+                    insertions_by_edge[idx_a].append((t, np))
+                    break
+                rem -= seg_len
+        else:
+            rem = abs(d_val)
+            for idx_a, idx_b, a, b, seg_len in bwd_edges:
+                if seg_len < 1e-6:
+                    continue
+                if rem < seg_len - 0.05:
+                    t = rem / seg_len
+                    # Edge in forward direction is idx_b -> idx_a with parameter (1.0 - t)
+                    t_fwd = 1.0 - t
+                    np = PatternPoint(round(a.x + t * (b.x - a.x), 2), round(a.y + t * (b.y - a.y), 2), "corner", True)
+                    _interp_grade(np, b, a, t_fwd)
+                    insertions_by_edge[idx_b].append((t_fwd, np))
+                    break
+                rem -= seg_len
+
+    rebuilt = list()
+    for i in range(n):
+        rebuilt.append(orig[i])
+        edge_ins = insertions_by_edge.get(i, list())
+        if edge_ins:
+            edge_ins.sort(key=lambda item: item[0])
+            for _, np in edge_ins:
+                if not rebuilt or distance_mm((rebuilt[-1].x, rebuilt[-1].y), (np.x, np.y)) > 0.05:
+                    rebuilt.append(np)
+
+    points[:] = rebuilt
     return True
 
 def divide_segment_equal(points: list[PatternPoint], edge_idx: int, parts: int = 2) -> list[PatternPoint]:

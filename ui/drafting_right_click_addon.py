@@ -57,7 +57,10 @@ class UniversalAllGroupsRightClickController(QObject):
         flt = getattr(self.mw, "_cad_tool_filter", None)
         n_flt = len(getattr(flt, "draw_pts", list())) if flt is not None else 0
         n_tmp = len(getattr(self.canvas, "temp_points", list()))
-        return (n_flt > 0) or (n_tmp > 0)
+        n_poly = len(getattr(self.canvas, "_poly_pts", list()))
+        bdc = getattr(self.mw, "_block_draft_ctrl", None)
+        n_bdc = len(getattr(bdc, "pts", list())) if bdc is not None else 0
+        return (n_flt > 0) or (n_tmp > 0) or (n_poly > 0) or (n_bdc > 0)
 
     def _is_subtool_running(self) -> bool:
         imode = getattr(self.canvas, "interaction_mode", "SELECT") or "SELECT"
@@ -77,24 +80,35 @@ class UniversalAllGroupsRightClickController(QObject):
         def _xy(pt_obj):
             if hasattr(pt_obj, "x") and callable(pt_obj.x):
                 return float(pt_obj.x()), float(pt_obj.y())
-            return float(pt_obj), float(pt_obj)
+            if hasattr(pt_obj, "x") and not callable(pt_obj.x):
+                return float(pt_obj.x), float(pt_obj.y)
+            return float(pt_obj[0]), float(pt_obj[1])
 
         target = getattr(self.mw, "selected_piece", None)
         if target is None and getattr(self.mw.project, "pieces", None):
             target = next(iter(self.mw.project.pieces))
             self.mw.selected_piece = target
 
+        def _append_chain(raw_list):
+            if len(raw_list) < 2 or target is None:
+                return
+            from models.project import InternalLine
+            pos_t = getattr(target, "position", (0.0, 0.0)) or (0.0, 0.0)
+            px, py = float(pos_t[0]), float(pos_t[1])
+            self.mw.undo_stack.push_state("Draw Line/Curve", self.mw.project)
+            loc_pts = list()
+            for p in raw_list:
+                wx, wy = _xy(p)
+                loc_pts.append((round(wx - px, 3), round(wy - py, 3)))
+            for idx_s in range(len(loc_pts) - 1):
+                (x1, y1), (x2, y2) = loc_pts[idx_s], loc_pts[idx_s + 1]
+                if abs(x2 - x1) > 1e-4 or abs(y2 - y1) > 1e-4:
+                    target.internal_lines.append(InternalLine(x1, y1, x2, y2, "construction"))
+
         flt = getattr(self.mw, "_cad_tool_filter", None)
         if flt is not None:
             raw_pts = list(getattr(flt, "draw_pts", list()))
-            if len(raw_pts) >= 2 and target is not None:
-                from models.project import InternalLine
-                px, py = float(target.position), float(target.position)
-                self.mw.undo_stack.push_state("Draw Line/Curve", self.mw.project)
-                loc_pts = [(_xy(p) - px, _xy(p) - py) for p in raw_pts]
-                for idx_s in range(len(loc_pts) - 1):
-                    (x1, y1), (x2, y2) = loc_pts[idx_s], loc_pts[idx_s + 1]
-                    target.internal_lines.append(InternalLine(x1, y1, x2, y2, "construction"))
+            _append_chain(raw_pts)
             if hasattr(flt, "draw_pts"):
                 flt.draw_pts.clear()
             if hasattr(flt, "_clear_draw"):
@@ -103,23 +117,38 @@ class UniversalAllGroupsRightClickController(QObject):
                 except Exception:
                     pass
 
-        t_pts = list(getattr(self.canvas, "temp_points", list()))
-        if len(t_pts) >= 2 and target is not None:
-            from models.project import InternalLine
-            px, py = float(target.position), float(target.position)
-            self.mw.undo_stack.push_state("Draw Line/Curve", self.mw.project)
-            loc_pts = [(_xy(p) - px, _xy(p) - py) for p in t_pts]
-            for idx_s in range(len(loc_pts) - 1):
-                (x1, y1), (x2, y2) = loc_pts[idx_s], loc_pts[idx_s + 1]
-                target.internal_lines.append(InternalLine(x1, y1, x2, y2, "construction"))
-        if hasattr(self.canvas, "temp_points"):
-            self.canvas.temp_points.clear()
+        for attr_name in ("temp_points", "_poly_pts"):
+            c_pts = list(getattr(self.canvas, attr_name, list()))
+            _append_chain(c_pts)
+            if hasattr(self.canvas, attr_name):
+                getattr(self.canvas, attr_name).clear()
+
+        bdc = getattr(self.mw, "_block_draft_ctrl", None)
+        if bdc is not None:
+            b_pts = list(getattr(bdc, "pts", list()))
+            _append_chain(b_pts)
+            if hasattr(bdc, "pts"):
+                bdc.pts.clear()
+            if hasattr(bdc, "_clear_rb"):
+                try:
+                    bdc._clear_rb()
+                except Exception:
+                    pass
+
         if getattr(self.canvas, "_rb_line", None) is not None:
             try:
                 self.canvas.scene.removeItem(self.canvas._rb_line)
             except Exception:
                 pass
             self.canvas._rb_line = None
+
+        for rb_it in list(getattr(self.canvas, "_rb_items", list())):
+            try:
+                self.canvas.scene.removeItem(rb_it)
+            except Exception:
+                pass
+        if hasattr(self.canvas, "_rb_items"):
+            self.canvas._rb_items.clear()
 
     def _end_line_keep_tool_active(self):
         """Commits current line segment(s) and keeps Draw Line tool active to start a new segment."""
@@ -139,6 +168,13 @@ class UniversalAllGroupsRightClickController(QObject):
         reset_all_active_subtools(self.mw, keep_group=grp)
         default_tool = "Select & Drag Point" if grp == "Geometry Editing" else "Select Pattern"
         self.mw.active_command = default_tool
+        self.canvas.set_mode("POINT_EDIT" if grp == "Geometry Editing" else "SELECT")
+        self.canvas.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+        if hasattr(self.canvas, "set_cursor_badge"):
+            try:
+                self.canvas.set_cursor_badge("")
+            except Exception:
+                pass
         if hasattr(self.mw, "sub_actions"):
             for t_name, act in self.mw.sub_actions.items():
                 is_def = (t_name == default_tool)

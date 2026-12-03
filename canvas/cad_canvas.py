@@ -314,11 +314,44 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
 
     def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.RightButton and (event.buttons() & Qt.MouseButton.LeftButton) and not self.point_edit_mode:
+            # Manual Sec 1.4 (p.18): Left-Drag + Right-Click instant piece duplication
+            import copy, uuid
+            cur_x, cur_y = float(self.pos().x()), float(self.pos().y())
+            orig_x = float(self._start_pos.x()) if self._start_pos is not None else cur_x
+            orig_y = float(self._start_pos.y()) if self._start_pos is not None else cur_y
+            self.setPos(orig_x, orig_y)
+            self.piece.position = (orig_x, orig_y)
+            dup = copy.deepcopy(self.piece)
+            dup.id = str(uuid.uuid4())[:8]
+            dup.name = f"{self.piece.name} (Copy)"
+            dx = cur_x - orig_x if abs(cur_x - orig_x) > 2.0 else 30.0
+            dy = cur_y - orig_y if abs(cur_y - orig_y) > 2.0 else 30.0
+            dup.position = (orig_x + dx, orig_y + dy)
+            sc = self.scene()
+            if sc is not None and sc.views():
+                mw = sc.views().window()
+                if hasattr(mw, "undo_stack") and hasattr(mw, "project"):
+                    mw.undo_stack.push_state("Fast Duplicate Piece", mw.project)
+                    mw.project.pieces.append(dup)
+                    mw.selected_piece = dup
+                    mw.canvas.selected_piece_id = dup.id
+                    mw.statusBar().showMessage(f"Duplicated '{dup.name}' (Left-Drag + Right-Click)!", 4000)
+                    from PySide6.QtCore import QTimer
+                    QTimer.singleShot(0, lambda: mw.canvas.render_project(mw.project))
+            self._dup_done = True
+            event.accept()
+            return
+        self._dup_done = False
         self._start_pos = self.pos(); super().mousePressEvent(event)
         if self.on_select_cb: self.on_select_cb(self.piece)
 
     def mouseReleaseEvent(self, event):
-        # Capture ALT from the release event before Qt clears the modifier state.
+        if getattr(self, "_dup_done", False):
+            self._dup_done = False
+            super().mouseReleaseEvent(event)
+            return
+        # Capture ALT & CTRL from the release event before Qt clears the modifier state.
         alt_held = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
         try:
             alt_held = alt_held or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
@@ -327,6 +360,15 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         super().mouseReleaseEvent(event)
         if not self.point_edit_mode and self.pos() != self._start_pos:
             nx, ny = float(self.pos().x()), float(self.pos().y())
+            from PySide6.QtWidgets import QApplication
+            ctrl_held = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier) or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier)
+            if ctrl_held and self._start_pos is not None:
+                sx0, sy0 = float(self._start_pos.x()), float(self._start_pos.y())
+                if abs(nx - sx0) >= abs(ny - sy0):
+                    ny = sy0
+                else:
+                    nx = sx0
+                self.setPos(nx, ny)
             if alt_held:
                 sc = self.scene()
                 if sc is not None:
@@ -359,6 +401,88 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             if self.on_move_cb:
                 self.on_move_cb(self.piece, new_pos)
 
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.RightButton and (event.buttons() & Qt.MouseButton.LeftButton) and not self.point_edit_mode:
+            import copy, uuid
+            cur_x, cur_y = float(self.pos().x()), float(self.pos().y())
+            orig_x = float(self._start_pos.x()) if getattr(self, '_start_pos', None) is not None else cur_x
+            orig_y = float(self._start_pos.y()) if getattr(self, '_start_pos', None) is not None else cur_y
+            self.setPos(orig_x, orig_y)
+            self.piece.position = (orig_x, orig_y)
+            dup = copy.deepcopy(self.piece)
+            dup.id = str(uuid.uuid4())[:8]
+            dup.name = f'{self.piece.name} (Copy)'
+            dx = cur_x - orig_x if abs(cur_x - orig_x) > 2.0 else 30.0
+            dy = cur_y - orig_y if abs(cur_y - orig_y) > 2.0 else 30.0
+            dup.position = (orig_x + dx, orig_y + dy)
+            sc = self.scene()
+            if sc is not None and sc.views():
+                mw = sc.views().window()
+                if hasattr(mw, 'undo_stack') and hasattr(mw, 'project'):
+                    mw.undo_stack.push_state('Fast Duplicate Piece', mw.project)
+                    mw.project.pieces.append(dup)
+                    mw.selected_piece = dup
+                    mw.canvas.selected_piece_id = dup.id
+                    mw.statusBar().showMessage(f"Duplicated '{dup.name}'!", 4000)
+                    from PySide6.QtCore import QTimer
+                    QTimer.singleShot(0, lambda: mw.canvas.render_project(mw.project))
+            self._dup_done = True
+            event.accept()
+            return
+        self._dup_done = False
+        self._start_pos = self.pos()
+        super().mousePressEvent(event)
+        if self.on_select_cb: self.on_select_cb(self.piece)
+
+    def mouseReleaseEvent(self, event):
+        if getattr(self, '_dup_done', False):
+            self._dup_done = False
+            super().mouseReleaseEvent(event)
+            return
+        from PySide6.QtWidgets import QApplication
+        mods = event.modifiers() | QApplication.keyboardModifiers()
+        alt_held = bool(mods & Qt.KeyboardModifier.AltModifier)
+        ctrl_held = bool(mods & Qt.KeyboardModifier.ControlModifier)
+        super().mouseReleaseEvent(event)
+        if not self.point_edit_mode and self.pos() != self._start_pos:
+            nx, ny = float(self.pos().x()), float(self.pos().y())
+            if ctrl_held and self._start_pos is not None:
+                sx0, sy0 = float(self._start_pos.x()), float(self._start_pos.y())
+                if abs(nx - sx0) >= abs(ny - sy0): ny = sy0
+                else: nx = sx0
+                self.setPos(nx, ny)
+            if alt_held and self.scene() is not None:
+                best_dx, best_dy, best_d, snapped = 0.0, 0.0, 55.0, False
+                for other_it in self.scene().items():
+                    if isinstance(other_it, PieceGraphicsItem) and other_it is not self:
+                        opx, opy = float(other_it.pos().x()), float(other_it.pos().y())
+                        for opt in getattr(other_it.piece, 'points', list()):
+                            tx, ty = opx + float(opt.x), opy + float(opt.y)
+                            for my_pt in getattr(self.piece, 'points', list()):
+                                mx, my = nx + float(my_pt.x), ny + float(my_pt.y)
+                                d = math.hypot(tx - mx, ty - my)
+                                if d < best_d:
+                                    best_d, best_dx, best_dy, snapped = d, tx - mx, ty - my, True
+                if not snapped:
+                    gx, gy = round(nx / 100.0) * 100.0, round(ny / 100.0) * 100.0
+                    if math.hypot(gx - nx, gy - ny) < 40.0:
+                        best_dx, best_dy, snapped = gx - nx, gy - ny, True
+                if snapped:
+                    nx += best_dx; ny += best_dy
+                    self.setPos(nx, ny)
+            self.piece.position = (nx, ny)
+            if self.on_move_cb: self.on_move_cb(self.piece, (nx, ny))
+
+    def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+        from PySide6.QtWidgets import QApplication
+        ctrl_held = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier) or bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier)
+        if ctrl_held and not self.point_edit_mode and getattr(self, '_start_pos', None) is not None:
+            sx0, sy0 = float(self._start_pos.x()), float(self._start_pos.y())
+            nx, ny = float(self.pos().x()), float(self.pos().y())
+            if abs(nx - sx0) >= abs(ny - sy0): self.setPos(nx, sy0)
+            else: self.setPos(sx0, ny)
+
 class CADCanvas(QGraphicsView):
     cursor_moved = Signal(float, float); piece_selected = Signal(object); piece_moved = Signal(object, tuple)
     piece_alt_snap_requested = Signal(object, tuple)
@@ -372,7 +496,7 @@ class CADCanvas(QGraphicsView):
         super().__init__()
         self.scene = QGraphicsScene(-5000, -5000, 10000, 10000); self.setScene(self.scene)
         self.setRenderHint(QPainter.RenderHint.Antialiasing); self.setBackgroundBrush(QBrush(QColor("#FFFFFF")))
-        self.setMouseTracking(True); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.setMouseTracking(True); self.setFocusPolicy(Qt.FocusPolicy.StrongFocus); self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu); self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.show_grid, self.grid_step_mm, self.zoom_factor = True, 50.0, 1.0
         self.interaction_mode = "SELECT"; self.temp_points = list(); self.display_unit = LengthUnit.CM
         self._show_curve_points_mode = False
@@ -657,3 +781,94 @@ class CADCanvas(QGraphicsView):
 
 
 
+
+    def _handle_gemini_piece_keys(self, event) -> bool:
+        key = event.key()
+        mods = event.modifiers()
+        mw = self.window() if hasattr(self, "window") else None
+        if key == Qt.Key.Key_F3:
+            self.scale(0.8, 0.8)
+            if mw and hasattr(mw, "statusBar"): mw.statusBar().showMessage("F3: Zoom Out", 2500)
+            return True
+        if key == Qt.Key.Key_F4:
+            p = getattr(mw, "selected_piece", None) if mw else None
+            if p and getattr(p, "points", None):
+                px, py = float(p.position[0]), float(p.position[1])
+                xs = [px + float(pt.x) for pt in p.points]
+                ys = [py + float(pt.y) for pt in p.points]
+                self.fitInView(QRectF(min(xs) - 35.0, min(ys) - 35.0, (max(xs) - min(xs)) + 70.0, (max(ys) - min(ys)) + 70.0), Qt.AspectRatioMode.KeepAspectRatio)
+                if hasattr(mw, "statusBar"): mw.statusBar().showMessage(f"F4: Zoomed to '{p.name}'", 2500)
+            return True
+        if key == Qt.Key.Key_F5:
+            pieces = list(getattr(getattr(mw, "project", None), "pieces", list())) if mw else list()
+            if pieces:
+                xs, ys = list(), list()
+                for p in pieces:
+                    px, py = float(p.position[0]), float(p.position[1])
+                    for pt in getattr(p, "points", list()):
+                        xs.append(px + float(pt.x)); ys.append(py + float(pt.y))
+                if xs and ys:
+                    self.fitInView(QRectF(min(xs) - 45.0, min(ys) - 45.0, (max(xs) - min(xs)) + 90.0, (max(ys) - min(ys)) + 90.0), Qt.AspectRatioMode.KeepAspectRatio)
+                    if hasattr(mw, "statusBar"): mw.statusBar().showMessage("F5: Zoomed to Whole Project", 2500)
+            return True
+        if key == Qt.Key.Key_F7:
+            rp = getattr(mw, "right_panel", None) if mw else None
+            if rp is not None:
+                rp.setVisible(True); rp.show(); rp.raise_()
+                if hasattr(mw, "statusBar"): mw.statusBar().showMessage("F7: Piece Properties Panel Opened", 2500)
+            return True
+        if self.interaction_mode == "SELECT" and key in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down):
+            p = getattr(mw, "selected_piece", None) if mw else None
+            if p is not None:
+                step = 1.0 if (mods & Qt.KeyboardModifier.ControlModifier) else 10.0
+                dx = -step if key == Qt.Key.Key_Left else (step if key == Qt.Key.Key_Right else 0.0)
+                dy = -step if key == Qt.Key.Key_Up else (step if key == Qt.Key.Key_Down else 0.0)
+                if hasattr(mw, "undo_stack"): mw.undo_stack.push_state("Nudge Piece", mw.project)
+                p.position = (float(p.position[0]) + dx, float(p.position[1]) + dy)
+                self.render_project(mw.project)
+                if hasattr(mw, "statusBar"): mw.statusBar().showMessage(f"Moved piece ({dx:+.1f} mm, {dy:+.1f} mm)", 2500)
+                return True
+        return False
+
+    def keyPressEvent(self, event):
+        if self._handle_gemini_piece_keys(event):
+            event.accept(); return
+        super().keyPressEvent(event)
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        mods = event.modifiers()
+        mw = self.window() if hasattr(self, 'window') else None
+        if key == Qt.Key.Key_F3:
+            self.scale(0.8, 0.8); event.accept(); return
+        if key == Qt.Key.Key_F4:
+            p = getattr(mw, 'selected_piece', None) if mw else None
+            if p and getattr(p, 'points', None):
+                px, py = float(p.position[0]), float(p.position[1])
+                xs = [px + float(pt.x) for pt in p.points]
+                ys = [py + float(pt.y) for pt in p.points]
+                self.fitInView(QRectF(min(xs)-35.0, min(ys)-35.0, (max(xs)-min(xs))+70.0, (max(ys)-min(ys))+70.0), Qt.AspectRatioMode.KeepAspectRatio)
+            event.accept(); return
+        if key == Qt.Key.Key_F5:
+            pieces = list(getattr(getattr(mw, 'project', None), 'pieces', list())) if mw else list()
+            if pieces:
+                xs = [float(p.position[0])+float(pt.x) for p in pieces for pt in getattr(p, 'points', list())]
+                ys = [float(p.position[1])+float(pt.y) for p in pieces for pt in getattr(p, 'points', list())]
+                if xs and ys:
+                    self.fitInView(QRectF(min(xs)-45.0, min(ys)-45.0, (max(xs)-min(xs))+90.0, (max(ys)-min(ys))+90.0), Qt.AspectRatioMode.KeepAspectRatio)
+            event.accept(); return
+        if key == Qt.Key.Key_F7:
+            rp = getattr(mw, 'right_panel', None) if mw else None
+            if rp is not None: rp.setVisible(True); rp.show(); rp.raise_()
+            event.accept(); return
+        if self.interaction_mode == 'SELECT' and key in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down):
+            p = getattr(mw, 'selected_piece', None) if mw else None
+            if p is not None:
+                step = 1.0 if (mods & Qt.KeyboardModifier.ControlModifier) else 10.0
+                dx = -step if key == Qt.Key.Key_Left else (step if key == Qt.Key.Key_Right else 0.0)
+                dy = -step if key == Qt.Key.Key_Up else (step if key == Qt.Key.Key_Down else 0.0)
+                if hasattr(mw, 'undo_stack'): mw.undo_stack.push_state('Nudge Piece', mw.project)
+                p.position = (float(p.position[0]) + dx, float(p.position[1]) + dy)
+                self.render_project(mw.project)
+                event.accept(); return
+        super().keyPressEvent(event)

@@ -319,7 +319,7 @@ def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
                     cut_loops.append(pts_s)
                 elif lyr in (grain_lyr, "7") and len(pts_s) >= 2:
                     grain_pair = (pts_s.__getitem__(0), pts_s[-1])
-                elif lyr in (seam_lyr, "14", "3"):
+                elif lyr in (seam_lyr, "8", "14", "3"):
                     if imp_seam:
                         for k in range(len(pts_s) - 1):
                             internal_segs.append(InternalLine(pts_s[k].__getitem__(0), pts_s[k].__getitem__(1), pts_s[k + 1].__getitem__(0), pts_s[k + 1].__getitem__(1), "seam"))
@@ -332,7 +332,7 @@ def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
                 p2 = (e.dxf.end.x * total_scale, -e.dxf.end.y * total_scale)
                 if lyr in (grain_lyr, "7"):
                     grain_pair = (p1, p2)
-                elif lyr in (seam_lyr, "14", "3"):
+                elif lyr in (seam_lyr, "8", "14", "3"):
                     if imp_seam:
                         internal_segs.append(InternalLine(p1.__getitem__(0), p1.__getitem__(1), p2.__getitem__(0), p2.__getitem__(1), "seam"))
                 elif lyr != notch_lyr:
@@ -410,7 +410,7 @@ def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
             position=(round(min_x, 2), round(min_y, 2)),
             grainline=(g1, g2),
             internal_lines=norm_internals,
-            seam_allowance_mm=10.0 if imp_seam else 0.0,
+            seam_allowance_mm=0.0 if any(getattr(s, "kind", "") == "seam" for s in internal_segs) else (10.0 if imp_seam else 0.0),
         )
         pc._orig_dxf_bbox = (min_x, min_y, max_x, max_y)
         pc._dxf_point2_abs = main_pts_dxf
@@ -427,6 +427,14 @@ def import_dxf_with_settings(main_win, file_path: str, opts: dict) -> list:
                 pieces.append(pc)
     if loose:
         cuts = [e for e in loose if e.dxftype() in ("LWPOLYLINE", "POLYLINE") and str(getattr(e.dxf, "layer", "1")).strip() in (cut_lyr, "1", "0", "CUT")]
+        # Group concentric outer Cut loop with its inner 1cm Seam loop so inner seam never becomes a separate cut piece
+        if len(cuts) >= 2:
+            def _poly_area_est(ent):
+                pts_e = list(ent.get_points("xy")) if ent.dxftype() == "LWPOLYLINE" else [(v.dxf.location.x, v.dxf.location.y) for v in ent.vertices]
+                if len(pts_e) < 3:
+                    return 0.0
+                return abs(sum(pts_e[i][0] * pts_e[(i + 1) % len(pts_e)][1] - pts_e[(i + 1) % len(pts_e)][0] * pts_e[i][1] for i in range(len(pts_e)))) * 0.5
+            cuts.sort(key=_poly_area_est, reverse=True)
         if len(cuts) > 1:
             for idx, lc in enumerate(cuts, len(pieces) + 1):
                 pc = _build_piece([lc], f"Piece-{idx}", idx)

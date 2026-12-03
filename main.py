@@ -40,8 +40,6 @@ def main():
         ("Tools.Pattern_Management.sub_tools.Export_AAMA_DXF.module", "attach_export_aama_dxf"),
         ("Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module", "attach_gemini_x9_exact_grading"),
         ("Tools.Measurement_Verification.sub_tools.Pro_Self_Intersection_Validator.module", "attach_pro_self_intersection_validator"),
-        ("Tools.Geometry_Editing.sub_tools.Pro_Curve_Point_Optimizer.module", "attach_pro_curve_point_optimizer"),
-        ("Tools.Geometry_Editing.sub_tools.Pro_Curve_And_Grade_Point_Engine.module", "attach_pro_curve_and_grade_point_engine"),
         ("Tools.Pattern_Management.sub_tools.Pro_Industrial_Pattern_Print_System.module", "attach_pro_industrial_pattern_print_system"),
         ("Tools.Pattern_Management.sub_tools.Pro_File_Preview_Import_Export.module", "attach_pro_file_preview_and_menus"),
     ]:
@@ -75,20 +73,6 @@ def main():
     try:
         from ui.cad_event_fix import apply_clean_cad_fixes
         apply_clean_cad_fixes(w)
-    except Exception:
-        traceback.print_exc()
-    try:
-        from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import (
-            attach_geom_segment_suite,
-        )
-        attach_geom_segment_suite(w)
-    except Exception:
-        traceback.print_exc()
-    try:
-        from Tools.Geometry_Editing.sub_tools.Pro_Bezier_Smooth_90Deg_Suite.module import (
-            attach_pro_bezier_smooth_90deg_suite,
-        )
-        attach_pro_bezier_smooth_90deg_suite(w)
     except Exception:
         traceback.print_exc()
     try:

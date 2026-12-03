@@ -1,3 +1,5 @@
+import math
+from PySide6.QtCore import QObject, QEvent
 import copy
 
 from PySide6.QtCore import Qt
@@ -84,30 +86,90 @@ from ui.left_toolbar import LeftToolPanel
 from ui.properties_panel import RightPropertiesPanel
 
 SUBTOOLS = {
-    "Pattern Management": ["Select Pattern", "Duplicate Piece", "Rotate Piece (deg)", "Flip Horizontal", "Flip Vertical", "Symmetric Piece (Fold)", "Piece Shrinkage (%)", "Extract Seam Line", "Uniform Seam Allowance", "Align Pieces (Top)", "Arrange Patterns", "Piece Properties Table", "Delete Piece"],
-    "Geometry Editing": ["Select & Drag Point", "Add Point from Selected", "Add Point on Edge", "Line to Curve", "Curve to Line", "Delete Selected Point", "Divide Segment", "Set Segment Length", "Convert line to curve", "Tangent 90 deg", "Convert curve to line", "Modify Curve Length", "Curve Offset", "Smooth Bezier Curve", "Round Selected Corner", "Align Points Horizontal", "Align Points Vertical", "Set Piece Origin"],
-    "Drafting Tools": ["Parallel", "Edit Parallel", "Text Line", "Delete Parallel Line", "Draw Rectangle", "Draw Circle", "Draw Arc", "Draw Line / Polygon", "Draw Smooth Curve", "Trace Intersection Contour", "Finish Drawing"],
-    "Garment Construction": ["Create Grain Axis", "Align Grain H", "Align Grain V", "Define Symmetry Axis", "Unfold Symmetric Piece", "Create Dart", "Slash & Spread", "Text Line", "Create Distance Notch", "Create Percent Notch", "Intersection Notch", "Corner Notch", "Add Multiple Notches", "Delete Notch", "Add Internal Line", "Add Drill Hole", "Add Dart", "Add Pleat (Knife/Box)", "Set Fold Line", "Add Hem Allowance", "Edge Seam Allowance", "Uniform Seam Allowance"],
-    "Pattern Grading": ["Edit Grade Table", "Show/Hide Graded Sizes", "Copy Grading"],
-    "Measurement & Verification": ["Assembly Pieces", "Marry Pieces", "Walking Pieces", "Seam Walk", "Measurement Table", "Measure Distance (2-Pt)", "Measure Angle (3-Pt)", "Piece Perimeter & Area", "Validate Geometry"],
-    "Shape Generator": ["Basic Shape Generator", "Geometric Shape Generator", "Garment Shape Generator", "Measurement-Based Shape Generator", "Curve & Contour Generator", "Custom Shape Generator", "Shape Library", "Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"],
+    "Pattern Management": [
+        "Select Pattern", "Duplicate Piece", "Rotate Piece (deg)", "Flip Horizontal", "Flip Vertical",
+        "Symmetric Piece (Fold)", "Piece Shrinkage (%)", "Extract Seam Line", "Uniform Seam Allowance",
+        "Align Pieces (Top)", "Arrange Patterns", "Piece Properties Table", "Delete Piece"
+    ],
+    "Geometry Editing": [
+        "Select & Drag Point", "Add New Point", "Delete Selected Point",
+        "Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)", "Curve Bulge",
+        "Divide Segment", "Set Segment Length", "Convert Line to Curve", "Convert Curve to Line",
+        "Modify Curve Length", "Curve Offset", "Round Selected Corner",
+        "Align Points Horizontal", "Align Points Vertical", "Split / Break Contour", "Join / Merge Points", "Set Piece Origin"
+    ],
+    "Drafting Tools": [
+        "Parallel", "Edit Parallel", "Delete Parallel Line", "Text Line",
+        "Draw Rectangle", "Draw Circle", "Draw Arc", "Draw Line / Polygon",
+        "Draw Smooth Curve", "Trace Intersection Contour", "Finish Drawing"
+    ],
+    "Garment Construction": [
+        "Create Grain Axis", "Align Grain H", "Align Grain V",
+        "Define Symmetry Axis", "Unfold Symmetric Piece", "Set Fold Line",
+        "Create Dart", "Slash & Spread", "Add Pleat (Knife/Box)",
+        "Create Distance Notch", "Create Percent Notch", "Intersection Notch",
+        "Corner Notch", "Add Multiple Notches", "Delete Notch",
+        "Add Internal Line", "Add Drill Hole", "Add Hem Allowance", "Edge Seam Allowance"
+    ],
+    "Pattern Grading": [
+        "Edit Grade Table", "Show/Hide Graded Sizes", "Copy Grading"
+    ],
+    "Measurement & Verification": [
+        "Assembly Pieces", "Marry Pieces", "Seam Walk", "Measurement Table",
+        "Measure Distance (2-Pt)", "Measure Angle (3-Pt)", "Piece Perimeter & Area", "Validate Geometry"
+    ],
+    "Shape Generator": [
+        "Basic Shape Generator", "Geometric Shape Generator", "Garment Shape Generator",
+        "Measurement-Based Shape Generator", "Curve & Contour Generator", "Custom Shape Generator",
+        "Shape Library", "Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve",
+        "Trim Line", "Extend to Line", "Build Piece (Extract)"
+    ],
 }
-class AddNewPointDialog(QDialog):
-    def __init__(self, parent, default_text: str, unit_str: str):
+
+class PrecisionAddPointDialog(QDialog):
+    def __init__(self, parent, default_val_str: str, unit_str: str):
         super().__init__(parent)
-        self.setWindowTitle("Add new point"); self.setFixedWidth(310)
-        lay = QVBoxLayout(self); form = QFormLayout()
-        self.dist_edit = QLineEdit(default_text); self.dist_edit.selectAll()
-        self.cb_grade = QCheckBox("Derived gradings for the new point"); self.cb_grade.setChecked(True)
-        form.addRow(f"Distance ({unit_str}) [space-separated]:", self.dist_edit)
-        form.addRow(self.cb_grade); lay.addLayout(form)
-        btns = QDialogButtonBox(); btns.addButton("Accept", QDialogButtonBox.ButtonRole.AcceptRole); btns.addButton("Quit", QDialogButtonBox.ButtonRole.RejectRole)
-        btns.accepted.connect(self.accept); btns.rejected.connect(self.reject); lay.addWidget(btns)
-    def get_distances(self) -> list:
+        self.setWindowTitle("Add new point")
+        self.setFixedWidth(295)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(8)
+
+        lbl_top = QLabel("Distance\nthe new created point:")
+        lay.addWidget(lbl_top)
+
+        row_in = QHBoxLayout()
+        init_txt = "" if default_val_str in ("0.00", "0", "0.0") else default_val_str
+        self.dist_edit = QLineEdit(init_txt)
+        self.dist_edit.setPlaceholderText("e.g. 8.5 22 -2.5 -5 -8.5")
+        self.dist_edit.setStyleSheet("background: #FEF08A; color: #111827; font-weight: bold; padding: 4px; border: 1px solid #CA8A04;")
+        self.dist_edit.selectAll()
+        self.dist_edit.setFocus()
+        row_in.addWidget(self.dist_edit, 1)
+        row_in.addWidget(QLabel(unit_str))
+        lay.addLayout(row_in)
+
+        self.cb_grade = QCheckBox("Derived gradings for the new points")
+        self.cb_grade.setChecked(True)
+        lay.addWidget(self.cb_grade)
+
+        btns = QHBoxLayout()
+        btn_acc = QPushButton("Accept")
+        btn_quit = QPushButton("Quit")
+        btn_acc.setDefault(True)
+        btn_acc.clicked.connect(self.accept)
+        btn_quit.clicked.connect(self.reject)
+        btns.addWidget(btn_acc)
+        btns.addWidget(btn_quit)
+        lay.addLayout(btns)
+
+    def get_distances(self) -> list[float]:
         vals = list()
         for tok in self.dist_edit.text().replace(",", " ").split():
-            try: vals.append(float(tok))
-            except ValueError: pass
+            try:
+                vals.append(float(tok))
+            except ValueError:
+                pass
         return vals
 
 class MeasurementTableDialog(QDialog):
@@ -124,24 +186,154 @@ class MeasurementTableDialog(QDialog):
 class ModifyCurveLengthDialog(QDialog):
     def __init__(self, parent, actual_val: float, unit_str: str, apply_cb):
         super().__init__(parent)
-        self.setWindowTitle(f"Modify curve length - {unit_str}"); self.setFixedWidth(430); self.apply_cb = apply_cb
-        lay = QVBoxLayout(self); top = QFormLayout()
-        self.target_edit = QLineEdit(f"{actual_val:.2f}"); self.target_edit.selectAll()
-        top.addRow(f"Actual: {actual_val:.2f} {unit_str} | New Length ({unit_str}):", self.target_edit); lay.addLayout(top)
-        box = QGroupBox("Modification Method (Anchor & Direction)"); grid = QGridLayout(box); self.bg = QButtonGroup(self)
-        modes = [("Shrinkage (Both Fixed)", "shrinkage", 0, 0), ("First horizontal", "first_h", 0, 1), ("Last horizontal", "last_h", 0, 2), ("First vertical", "first_v", 1, 0), ("Last vertical", "last_v", 1, 1), ("First diagonal", "first_diag", 2, 0), ("Last diagonal", "last_diag", 2, 1), ("Both diagonal", "both_diag", 2, 2)]
+        self.setWindowTitle(f"Modify curve length - {unit_str}")
+        self.setFixedWidth(440)
+        self.apply_cb = apply_cb
+        self.actual_val = float(actual_val)
+        self._copied_val = None
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(10, 10, 10, 10)
+        lay.setSpacing(8)
+
+        # Top row: Size | Length | offset | step table on left, OK / Cancel / Copy/Paste / Apply / Undo on right
+        top_h = QHBoxLayout()
+        self.tbl = QTableWidget(1, 4)
+        self.tbl.setHorizontalHeaderLabels(["Size", "Length", "offset", "step"])
+        self.tbl.verticalHeader().setVisible(False)
+        self.tbl.setFixedHeight(110)
+        for col_i, w_c in enumerate((55, 75, 65, 65)):
+            self.tbl.setColumnWidth(col_i, w_c)
+        self.tbl.setItem(0, 0, QTableWidgetItem("BS"))
+        self.tbl.item(0, 0).setFlags(Qt.ItemFlag.ItemIsEnabled)
+        self.tbl.setItem(0, 1, QTableWidgetItem(f"{self.actual_val:.2f}"))
+        self.tbl.setItem(0, 2, QTableWidgetItem("0"))
+        self.tbl.setItem(0, 3, QTableWidgetItem("0"))
+        self.tbl.itemChanged.connect(self._on_table_edited)
+        top_h.addWidget(self.tbl, 1)
+
+        btn_col = QVBoxLayout()
+        btn_col.setSpacing(4)
+        b_ok = QPushButton("Ok")
+        b_cancel = QPushButton("Cancel")
+        b_cp = QPushButton("Copy/Paste")
+        b_app = QPushButton("Apply")
+        b_undo = QPushButton("Undo")
+        for b in (b_ok, b_cancel, b_cp, b_app, b_undo):
+            b.setFixedWidth(84)
+        b_ok.clicked.connect(self._do_ok)
+        b_cancel.clicked.connect(self.reject)
+        b_cp.clicked.connect(self._copy_paste)
+        b_app.clicked.connect(self._do_apply)
+        b_undo.clicked.connect(lambda: getattr(parent, "_undo", lambda: None)())
+        btn_col.addWidget(b_ok)
+        btn_col.addWidget(b_cancel)
+        btn_col.addSpacing(4)
+        btn_col.addWidget(b_cp)
+        btn_col.addWidget(b_app)
+        btn_col.addWidget(b_undo)
+        top_h.addLayout(btn_col)
+        lay.addLayout(top_h)
+
+        self.cb_base_only = QCheckBox("Base size only")
+        self.cb_base_only.setChecked(True)
+        lay.addWidget(self.cb_base_only)
+
+        # Bottom 10 Gemini Curve Deformation Icon Buttons (5x2 Grid)
+        box = QGroupBox()
+        grid = QGridLayout(box)
+        grid.setSpacing(6)
+        self.bg = QButtonGroup(self)
+        self.bg.setExclusive(True)
+
+        modes = [
+            ("Shrinkage", "shrinkage", 0, 0),
+            ("First horizontal", "first_h", 0, 1),
+            ("Last horizontal", "last_h", 0, 2),
+            ("First vertical", "first_v", 0, 3),
+            ("Last vertical", "last_v", 0, 4),
+            ("First diagonal", "first_diag", 1, 0),
+            ("Last diagonal", "last_diag", 1, 1),
+            ("Both diagonal", "both_diag", 1, 2),
+            ("First tangent", "first_tangent", 1, 3),
+            ("Last tangent", "last_tangent", 1, 4),
+        ]
+
+        from PySide6.QtGui import QPixmap, QPainter, QPen, QColor, QIcon, QPainterPath
+        from PySide6.QtCore import QSize
+
+        def _make_curve_mode_icon(code: str) -> QIcon:
+            pm = QPixmap(36, 28)
+            pm.fill(Qt.GlobalColor.transparent)
+            p = QPainter(pm)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            # Original dashed curve
+            p.setPen(QPen(QColor("#6B7280"), 1.3, Qt.PenStyle.DashLine))
+            p.drawArc(6, 4, 24, 20, 0, 180 * 16)
+            # Modified solid blue curve + red endpoint arrow
+            p.setPen(QPen(QColor("#1D4ED8"), 2.0))
+            if "horizontal" in code or code == "first_h" or code == "last_h":
+                p.drawArc(3, 4, 30, 20, 0, 180 * 16)
+            elif "vertical" in code or code == "first_v" or code == "last_v":
+                p.drawArc(6, 1, 24, 26, 0, 180 * 16)
+            else:
+                p.drawArc(4, 2, 28, 24, 0, 180 * 16)
+            p.setPen(QPen(QColor("#DC2626"), 2.0))
+            if code.startswith("first") or code in ("shrinkage", "both_diag"):
+                p.drawEllipse(4, 12, 4, 4)
+            if code.startswith("last") or code in ("shrinkage", "both_diag"):
+                p.drawEllipse(28, 12, 4, 4)
+            p.end()
+            return QIcon(pm)
+
         for idx, (lbl, code, r, c) in enumerate(modes):
-            rb = QRadioButton(lbl); rb.setProperty("mode_code", code)
-            if idx == 0: rb.setChecked(True)
-            self.bg.addButton(rb); grid.addWidget(rb, r, c)
+            tb = QToolButton()
+            tb.setText(lbl)
+            tb.setIcon(_make_curve_mode_icon(code))
+            tb.setIconSize(QSize(36, 28))
+            tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            tb.setCheckable(True)
+            tb.setFixedSize(78, 56)
+            tb.setStyleSheet("QToolButton { font-size: 9px; border: 1px solid #D1D5DB; border-radius: 3px; background: #F9FAFB; } QToolButton:checked { background: #DBEAFE; border: 1px solid #2563EB; font-weight: bold; }")
+            tb.setProperty("mode_code", code)
+            if idx == 0:
+                tb.setChecked(True)
+            self.bg.addButton(tb)
+            grid.addWidget(tb, r, c)
+
         lay.addWidget(box)
-        btns = QDialogButtonBox(); btn_app = btns.addButton("Apply", QDialogButtonBox.ButtonRole.ApplyRole); btns.addButton("OK", QDialogButtonBox.ButtonRole.AcceptRole); btns.addButton("Cancel", QDialogButtonBox.ButtonRole.RejectRole)
-        btn_app.clicked.connect(self._do_apply); btns.accepted.connect(self._do_ok); btns.rejected.connect(self.reject); lay.addWidget(btns)
+
+    def _on_table_edited(self, item):
+        self.tbl.blockSignals(True)
+        try:
+            if item.column() == 1:
+                new_l = float(item.text())
+                self.tbl.item(0, 2).setText(f"{new_l - self.actual_val:.2f}")
+            elif item.column() == 2:
+                off = float(item.text())
+                self.tbl.item(0, 1).setText(f"{self.actual_val + off:.2f}")
+        except ValueError:
+            pass
+        finally:
+            self.tbl.blockSignals(False)
+
+    def _copy_paste(self):
+        if self._copied_val is None:
+            self._copied_val = self.tbl.item(0, 1).text()
+        else:
+            self.tbl.item(0, 1).setText(self._copied_val)
+
     def _do_apply(self):
-        try: val = float(self.target_edit.text().strip())
-        except ValueError: return
-        b = self.bg.checkedButton(); self.apply_cb(val, b.property("mode_code") if b else "shrinkage")
-    def _do_ok(self): self._do_apply(); self.accept()
+        try:
+            val = float(self.tbl.item(0, 1).text().strip())
+        except Exception:
+            return
+        b = self.bg.checkedButton()
+        self.apply_cb(val, b.property("mode_code") if b else "shrinkage")
+
+    def _do_ok(self):
+        self._do_apply()
+        self.accept()
 
 class ModarisFloatingDistanceDialog(QDialog):
     def __init__(self, parent, def_val: float, unit_str: str):
@@ -166,6 +358,156 @@ class ModarisFloatingDistanceDialog(QDialog):
         try: val = float(self.ed.text().strip())
         except ValueError: val = 0.0
         return val, self.cb_link.isChecked(), ok
+
+class GeometryEditingViewportFilter(QObject):
+    INTERACTIVE_GEOM_TOOLS = {
+        "Add New Point", "Add Point on Edge",
+        "Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)",
+        "Curve Bulge", "Convert Line to Curve", "Convert Curve to Line",
+        "Modify Curve Length", "Divide Segment", "Set Segment Length",
+        "Split / Break Contour", "Delete Selected Point", "Set Piece Origin",
+    }
+
+    def __init__(self, mw):
+        super().__init__(mw)
+        self.mw = mw
+        self.canvas = mw.canvas
+        self._drag_start_sc = None
+        self._rb_rect = None
+        self.canvas.viewport().installEventFilter(self)
+
+    def _clear_rb_rect(self):
+        if self._rb_rect is not None:
+            try:
+                self.canvas.scene.removeItem(self._rb_rect)
+            except Exception:
+                pass
+            self._rb_rect = None
+
+    def _find_nearest_piece_edge(self, scene_pt):
+        best = None
+        best_d = 32.0
+        for pc in getattr(self.mw.project, "pieces", list()):
+            px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+            lx, ly = float(scene_pt.x()) - float(px), float(scene_pt.y()) - float(py)
+            e_idx, dist, d_start, _ = find_nearest_edge_info(pc.points, (lx, ly))
+            if e_idx >= 0 and dist < best_d:
+                best_d = dist
+                best = (pc, e_idx, d_start)
+        return best
+
+    def _find_nearest_piece_point(self, scene_pt):
+        best = None
+        best_d = 18.0
+        for pc in getattr(self.mw.project, "pieces", list()):
+            px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+            lx, ly = float(scene_pt.x()) - float(px), float(scene_pt.y()) - float(py)
+            for idx, pt in enumerate(pc.points):
+                d = math.hypot(float(pt.x) - lx, float(pt.y) - ly)
+                if d < best_d:
+                    best_d = d
+                    best = (pc, idx)
+        return best
+
+    def eventFilter(self, obj, event):
+        if obj is not self.canvas.viewport():
+            return False
+        cmd = getattr(self.mw, "active_command", "") or ""
+        etype = event.type()
+        grp = getattr(self.mw, "_active_tool_group", "") or ""
+        is_point_mode = (cmd == "Select & Drag Point") or (grp == "Geometry Editing" and getattr(self.canvas, "interaction_mode", "") == "POINT_EDIT")
+
+        # Function 1: Universal Box-Drag Multi-Point Selection on ANY Pattern
+        if is_point_mode:
+            if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+                sc_pt = self.canvas.mapToScene(pos)
+                if self._find_nearest_piece_point(sc_pt) is None:
+                    self._drag_start_sc = sc_pt
+                    self._clear_rb_rect()
+                    return True
+            elif etype == QEvent.Type.MouseMove and self._drag_start_sc is not None:
+                pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+                cur_sc = self.canvas.mapToScene(pos)
+                self._clear_rb_rect()
+                x1, y1 = min(self._drag_start_sc.x(), cur_sc.x()), min(self._drag_start_sc.y(), cur_sc.y())
+                w, h = abs(cur_sc.x() - self._drag_start_sc.x()), abs(cur_sc.y() - self._drag_start_sc.y())
+                if w > 2.0 or h > 2.0:
+                    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+                    pen.setCosmetic(True)
+                    brush = QBrush(QColor(37, 99, 235, 28))
+                    self._rb_rect = self.canvas.scene.addRect(x1, y1, w, h, pen, brush)
+                    self._rb_rect.setZValue(9999)
+                return True
+            elif etype == QEvent.Type.MouseButtonRelease and self._drag_start_sc is not None:
+                pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+                end_sc = self.canvas.mapToScene(pos)
+                start_sc = self._drag_start_sc
+                self._drag_start_sc = None
+                self._clear_rb_rect()
+                if abs(end_sc.x() - start_sc.x()) > 3.0 or abs(end_sc.y() - start_sc.y()) > 3.0:
+                    from Tools.Geometry_Editing.gemini_15_geometry_engine import box_select_points
+                    best_piece = None
+                    best_hits = list()
+                    # Prioritize currently selected piece first, then scan all patterns
+                    ordered_pieces = list()
+                    if getattr(self.mw, "selected_piece", None) is not None:
+                        ordered_pieces.append(self.mw.selected_piece)
+                    for pc in getattr(self.mw.project, "pieces", list()):
+                        if pc not in ordered_pieces:
+                            ordered_pieces.append(pc)
+                    for pc in ordered_pieces:
+                        px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+                        hits = box_select_points(pc, (start_sc.x() - px, start_sc.y() - py, end_sc.x() - px, end_sc.y() - py))
+                        if hits:
+                            best_piece = pc
+                            best_hits = hits
+                            break
+                    if best_piece is not None and best_hits:
+                        self.mw._on_multi_points_selected(best_piece, best_hits)
+                        self.mw.statusBar().showMessage(f"Selected {len(best_hits)} point(s) on {best_piece.name}.", 3500)
+                        return True
+                return True
+
+        if cmd not in self.INTERACTIVE_GEOM_TOOLS:
+            return False
+
+        if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+            sc_pt = self.canvas.mapToScene(pos)
+
+            if cmd in ("Add New Point", "Add Point on Edge"):
+                hit_pt = self._find_nearest_piece_point(sc_pt)
+                if hit_pt is not None:
+                    pc, p_idx = hit_pt
+                    self.mw.selected_piece = pc
+                    self.canvas.selected_piece_id = pc.id
+                    self.canvas.selected_pt_idx = p_idx
+                    self.canvas.selected_pt_indices = {p_idx}
+                    self.mw._execute_geom_edge_action("Add New Point", pc, p_idx, 0.0)
+                    return True
+
+            if cmd in ("Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)", "Delete Selected Point", "Set Piece Origin"):
+                hit_pt = self._find_nearest_piece_point(sc_pt)
+                if hit_pt is not None:
+                    pc, p_idx = hit_pt
+                    self.mw.selected_piece = pc
+                    self.canvas.selected_piece_id = pc.id
+                    self.canvas.selected_pt_idx = p_idx
+                    self.canvas.selected_pt_indices = {p_idx}
+                    self.mw._execute_geom_point_action(cmd, pc, p_idx)
+                    return True
+                return False
+
+            hit_edge = self._find_nearest_piece_edge(sc_pt)
+            if hit_edge is not None:
+                pc, e_idx, d_start = hit_edge
+                self.mw.selected_piece = pc
+                self.canvas.selected_piece_id = pc.id
+                self.canvas.selected_seg_idx = e_idx
+                self.mw._execute_geom_edge_action(cmd, pc, e_idx, d_start)
+                return True
+        return False
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -231,6 +573,7 @@ class MainWindow(QMainWindow):
         self.left_panel = LeftToolPanel(); self.left_panel.group_selected.connect(self._update_toolbar); self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, self.left_panel)
         central = QWidget(); hl = QHBoxLayout(central); hl.setContentsMargins(0, 0, 0, 0); hl.setSpacing(0)
         self.canvas = CADCanvas(); self.right_panel = RightPropertiesPanel(); self.right_panel.set_unit(self.current_unit)
+        self._geom_vp_filter = GeometryEditingViewportFilter(self)
         self.canvas.cursor_moved.connect(self._on_cursor_moved); self.canvas.piece_selected.connect(self._on_select); self.canvas.piece_moved.connect(self._on_move)
         self.canvas.point_selected.connect(self._on_point_selected); self.canvas.multi_points_selected.connect(self._on_multi_points_selected)
         self.canvas.segment_selected.connect(self._on_segment_selected); self.canvas.point_edited.connect(self._on_point_edited)
@@ -374,7 +717,11 @@ class MainWindow(QMainWindow):
         self.right_panel.show_shape_mode(is_shape); self.canvas.set_mode("POINT_EDIT" if is_shape else "SELECT"); self.canvas.render_project(self.project)
         tools = SUBTOOLS.get(grp, list())
         half = (len(tools) + 1) // 2 if len(tools) > 7 else len(tools)
+        seen_tools = set()
         for idx, t in enumerate(tools):
+            if t in seen_tools:
+                continue
+            seen_tools.add(t)
             a = QAction(make_cad_icon(t, active=(idx == 0), size=16), t, self)
             a.setCheckable(True); a.setChecked(idx == 0)
             a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
@@ -383,6 +730,61 @@ class MainWindow(QMainWindow):
         self.ctx_tb2.setVisible(len(tools) > 7)
 
     def _on_subtool_triggered(self, name: str):
+        if name in ("Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)", "Curve Bulge"):
+            p = getattr(self, "selected_piece", None)
+            if p is not None:
+                idxs = sorted(getattr(self.canvas, "selected_pt_indices", None) or ({self.canvas.selected_pt_idx} if getattr(self.canvas, "selected_pt_idx", -1) >= 0 else set()))
+                if name == "Curve Bulge" and getattr(self.canvas, "selected_seg_idx", -1) >= 0:
+                    self._execute_geom_edge_action(name, p, int(self.canvas.selected_seg_idx))
+                    return
+                elif name != "Curve Bulge" and idxs:
+                    for pi in idxs:
+                        self._execute_geom_point_action(name, p, pi)
+                    return
+            self.canvas.set_mode("POINT_EDIT")
+            self.statusBar().showMessage(f"{name} Active: Click directly on any point or edge on the pattern.", 5000)
+            return
+        if False and name in ("Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)", "Curve Bulge"):
+            p = getattr(self, "selected_piece", None)
+            if p is None:
+                return
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import (
+                set_point_shape_mode, convert_segment_to_curve
+            )
+            set_point_cusp = lambda pc, i: set_point_shape_mode(pc, i, "cusp")
+            set_point_smooth = lambda pc, i: set_point_shape_mode(pc, i, "smooth")
+            set_point_90deg_defined_cusp = lambda pc, i: set_point_shape_mode(pc, i, "cusp_90")
+            apply_curve_bulge = convert_segment_to_curve
+            self.undo_stack.push_state(name, self.project)
+            idxs = sorted(getattr(self.canvas, "selected_pt_indices", None) or ({self.canvas.selected_pt_idx} if getattr(self.canvas, "selected_pt_idx", -1) >= 0 else set()))
+            if name == "Curve Bulge":
+                seg_i = int(getattr(self.canvas, "selected_seg_idx", -1))
+                if seg_i < 0 and idxs:
+                    seg_i = idxs[0]
+                if seg_i >= 0:
+                    from PySide6.QtWidgets import QInputDialog
+                    from core.units import to_mm, from_mm
+                    u = self.current_unit.value
+                    b_val, ok = QInputDialog.getDouble(self, "Curve Bulge / Fullness", f"Bulge height ({u}):", round(from_mm(15.0, self.current_unit), 2), -300.0, 300.0, 2)
+                    if ok:
+                        apply_curve_bulge(p, seg_i, to_mm(b_val, self.current_unit))
+            else:
+                for pi in idxs:
+                    if name == "Cusp Point":
+                        set_point_cusp(p, pi)
+                    elif name == "Smooth Point (R)":
+                        set_point_smooth(p, pi)
+                    elif name == "90° Defined Cusp (V)":
+                        set_point_90deg_defined_cusp(p, pi)
+            self.canvas.render_project(self.project)
+            return
+
+        _alias_map = {
+            
+            "Convert Line to Curve": "Line to Curve",
+            "Convert Curve to Line": "Curve to Line",
+        }
+        name = _alias_map.get(name, name)
         from ui.subtool_temp_props import reset_all_active_subtools
         reset_all_active_subtools(self, keep_group=getattr(self, "_active_tool_group", None))
         self.active_command = name
@@ -408,8 +810,17 @@ class MainWindow(QMainWindow):
     def _select_all_geom(self):
         if self.selected_piece: self._on_multi_points_selected(self.selected_piece, list(range(len(self.selected_piece.points))))
     def _on_multi_points_selected(self, p, indices: list):
-        self.selected_piece = p; self.canvas.selected_piece_id = p.id; self.canvas.selected_pt_indices = set(indices); self.canvas.selected_pt_idx = indices
-        self.right_panel.set_selected_point(p, indices, self.canvas.selected_pt_indices); self.lbl_sel.setText(f"Selected: {p.name} ({len(indices)} Points)"); self.canvas.render_project(self.project)
+        clean_idxs = sorted(int(i) for i in (indices or list()) if 0 <= int(i) < len(p.points))
+        first_i = clean_idxs[0] if clean_idxs else -1
+        self.selected_piece = p
+        self.canvas.selected_piece_id = p.id
+        self.canvas.selected_pt_indices = set(clean_idxs)
+        self.canvas.selected_pt_idx = first_i
+        self.right_panel.set_selected_point(p, first_i, self.canvas.selected_pt_indices)
+        self.lbl_sel.setText(f"Selected: {p.name} ({len(clean_idxs)} Points)")
+        self.canvas.render_project(self.project)
+
+
     def _on_point_selected(self, p, idx: int, shift: bool = False):
         self.selected_piece = p; self.canvas.selected_piece_id = p.id
         if shift: self.canvas.selected_pt_indices.symmetric_difference_update({idx})
@@ -483,11 +894,6 @@ class MainWindow(QMainWindow):
                 p.position = (round(cx-min(xs)+p.seam_allowance_mm, 1), round(cy-min(ys)+p.seam_allowance_mm, 1)); cx += w + 60.0; rh = max(rh, h)
             self.canvas.render_project(self.project)
         elif name == "Select & Drag Point": self.canvas.set_mode("POINT_EDIT"); self.canvas.render_project(self.project)
-        elif name == "Add Point from Selected" and self._require_piece():
-            idx = max(0, self.canvas.selected_pt_idx); dlg = AddNewPointDialog(self, f"{round(from_mm(10.0, self.current_unit), 2)}", u)
-            if dlg.exec() == QDialog.DialogCode.Accepted:
-                dists_mm = [to_mm(v, self.current_unit) for v in dlg.get_distances()]
-                if dists_mm: self.undo_stack.push_state("Add Points", self.project); insert_signed_points_from_vertex(self.selected_piece.points, idx, dists_mm, dlg.cb_grade.isChecked()); self.canvas.set_mode("POINT_EDIT"); self.canvas.render_project(self.project)
         elif name == "Delete Selected Point" and self._require_piece():
             idx = self.canvas.selected_pt_idx
             if idx >= 0 and len(self.selected_piece.points) > 3: self.undo_stack.push_state("Delete Point", self.project); self.selected_piece.points.pop(idx); self.canvas.selected_pt_idx = -1; self.right_panel.set_selected_point(self.selected_piece, -1); self.canvas.render_project(self.project)
@@ -498,17 +904,65 @@ class MainWindow(QMainWindow):
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx); n = len(self.selected_piece.points); a, b = self.selected_piece.points[idx], self.selected_piece.points[(idx + 1) % n]
             new_u, ok = QInputDialog.getDouble(self, "Set Segment Length", f"Target Length ({u}):", round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2), 0.05, 5000.0, 2)
             if ok: self.undo_stack.push_state("Set Segment Length", self.project); set_segment_length(self.selected_piece.points, idx, to_mm(new_u, self.current_unit)); self.canvas.render_project(self.project)
-        elif name == "Convert line to curve" and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx); self.undo_stack.push_state("Convert line to curve", self.project); set_curve_inward_with_tangent_angle, align_selected_points
-            set_curve_inward_with_tangent_angle, align_selected_points(self.selected_piece.points, idx, 90.0)
-            self.canvas.selected_seg_idx = idx; self.canvas.set_mode("POINT_EDIT"); self.canvas.render_project(self.project)
-        elif name == "Tangent 90 deg" and self._require_piece():
+        elif name in ("Line to Curve", "Convert Line to Curve", "Convert line to curve") and self._require_piece():
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
-            ang, ok = QInputDialog.getDouble(self, "Tangent Angle", "Tangent Angle to Edge (degree):", 90.0, 0.0, 180.0, 1)
-            if ok:
-                self.undo_stack.push_state("Tangent Angle", self.project)
-                set_curve_inward_with_tangent_angle, align_selected_points(self.selected_piece.points, idx, ang)
-                self.canvas.selected_seg_idx = idx; self.canvas.set_mode("POINT_EDIT"); self.canvas.render_project(self.project)
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import convert_segment_to_curve
+            self.undo_stack.push_state("Convert Line to Curve", self.project)
+            convert_segment_to_curve(self.selected_piece, idx, 18.0)
+            self.canvas.selected_seg_idx = idx
+            self.canvas.set_mode("POINT_EDIT")
+            self.canvas.render_project(self.project)
+        elif name in ("Curve to Line", "Convert Curve to Line", "Convert curve to line") and self._require_piece():
+            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
+            pts = self.selected_piece.points
+            if 0 <= idx < len(pts):
+                self.undo_stack.push_state("Convert Curve to Line", self.project)
+                pts[idx].out_handle = None
+                pts[(idx + 1) % len(pts)].in_handle = None
+                pts[idx].point_type = "corner"
+                self.canvas.set_mode("POINT_EDIT")
+                self.canvas.render_project(self.project)
+        elif name == "Modify Curve Length" and self._require_piece():
+            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
+            pts = self.selected_piece.points
+            if 0 <= idx < len(pts):
+                a, b = pts[idx], pts[(idx + 1) % len(pts)]
+                cur_u = round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2)
+                from Tools.Geometry_Editing.gemini_15_geometry_engine import modify_curve_length_exact
+                def _apply_mcl(new_u_val: float, mode_code: str):
+                    self.undo_stack.push_state("Modify Curve Length", self.project)
+                    modify_curve_length_exact(self.selected_piece, idx, to_mm(new_u_val, self.current_unit), mode_code)
+                    self.canvas.render_project(self.project)
+                dlg = ModifyCurveLengthDialog(self, cur_u, u, _apply_mcl)
+                dlg.exec()
+        elif name == "Split / Break Contour" and self._require_piece():
+            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import split_segment_midpoint
+            self.undo_stack.push_state("Split Midpoint", self.project)
+            new_i = split_segment_midpoint(self.selected_piece, idx)
+            if new_i >= 0:
+                self._on_multi_points_selected(self.selected_piece, [new_i])
+        elif name == "Join / Merge Points" and self._require_piece():
+            idxs = sorted(getattr(self.canvas, "selected_pt_indices", None) or set())
+            pts = self.selected_piece.points
+            if len(idxs) >= 2 and len(pts) - (len(idxs) - 1) >= 3:
+                self.undo_stack.push_state("Join / Merge Points", self.project)
+                mx = round(sum(pts[i].x for i in idxs) / len(idxs), 2)
+                my = round(sum(pts[i].y for i in idxs) / len(idxs), 2)
+                keep_i = idxs[0]
+                pts[keep_i].x, pts[keep_i].y = mx, my
+                pts[keep_i].point_type = "corner"
+                pts[keep_i].is_grade_point = True
+                for rem_i in reversed(idxs[1:]):
+                    pts.pop(rem_i)
+                self._on_multi_points_selected(self.selected_piece, [keep_i])
+        elif name == "Tangent 90 deg" and self._require_piece():
+            idx = self.canvas.selected_pt_idx if getattr(self.canvas, "selected_pt_idx", -1) >= 0 else max(0, self.canvas.selected_seg_idx)
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import set_point_shape_mode
+            self.undo_stack.push_state("Tangent 90 deg", self.project)
+            set_point_shape_mode(self.selected_piece, idx, "cusp_90")
+            self.canvas.set_mode("POINT_EDIT")
+            self.canvas.render_project(self.project)
         elif name == "Convert curve to line" and self._require_piece():
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx); self.undo_stack.push_state("Convert curve to line", self.project); pt = self.selected_piece.points[idx]; pt.ctrl_x = pt.ctrl_y = pt.ctrl2_x = pt.ctrl2_y = None; self.canvas.render_project(self.project)
         elif name == "Modify Curve Length" and self._require_piece():
@@ -608,7 +1062,15 @@ class MainWindow(QMainWindow):
                 self.selected_piece.join_style = c_style
                 self.right_panel.set_piece(self.selected_piece)
                 self.canvas.render_project(self.project)
-        elif name in ("Add Point on Edge", "Line to Curve", "Curve to Line", "Add V-Notch") and self._require_piece(): self.canvas.set_mode("CLICK_ACTION")
+        elif name in ("Add New Point", "Add Point on Edge") and self._require_piece():
+            pt_i = int(getattr(self.canvas, "selected_pt_idx", -1))
+            if 0 <= pt_i < len(self.selected_piece.points):
+                self._execute_geom_edge_action("Add New Point", self.selected_piece, pt_i, 0.0)
+                return
+            self.canvas.set_mode("CLICK_ACTION")
+            self.statusBar().showMessage("Add New Point: Click a corner point or edge to open Distance dialog.", 5000)
+        elif name in ("Line to Curve", "Curve to Line", "Add V-Notch") and self._require_piece():
+            self.canvas.set_mode("CLICK_ACTION")
         elif name in ("Assembly Pieces", "Marry Pieces", "Walking Pieces", "Seam Walk") and hasattr(self, "_measure_check_ctrl"):
             self._measure_check_ctrl.start_tool(name); return
         elif name in ("Measure Distance (2-Pt)", "Measure Angle (3-Pt)"): self.canvas.set_mode("CLICK_ACTION")
@@ -692,15 +1154,136 @@ class MainWindow(QMainWindow):
         elif name == "Validate Geometry":
             errs = [f"{p.name}: {msg}" for p in self.project.pieces for _, ok, msg in [p.get_cut_coords()] if not ok]; QMessageBox.information(self, "Validation", "\n".join(errs) if errs else "All contours valid!")
 
+
+    def _execute_geom_point_action(self, cmd: str, pc, p_idx: int):
+        from Tools.Geometry_Editing.gemini_15_geometry_engine import set_point_shape_mode
+        if not (0 <= p_idx < len(pc.points)):
+            return
+        if cmd == "Cusp Point":
+            self.undo_stack.push_state("Cusp Point", self.project)
+            set_point_shape_mode(pc, p_idx, "cusp")
+        elif cmd == "Smooth Point (R)":
+            self.undo_stack.push_state("Smooth Point", self.project)
+            set_point_shape_mode(pc, p_idx, "smooth")
+        elif cmd == "90° Defined Cusp (V)":
+            self.undo_stack.push_state("90° Defined Cusp", self.project)
+            set_point_shape_mode(pc, p_idx, "cusp_90")
+        elif cmd == "Delete Selected Point":
+            if len(pc.points) > 3:
+                self.undo_stack.push_state("Delete Point", self.project)
+                pc.points.pop(p_idx)
+                self.canvas.selected_pt_idx = -1
+                self.canvas.selected_pt_indices = set()
+        elif cmd == "Set Piece Origin":
+            self.undo_stack.push_state("Set Piece Origin", self.project)
+            pc.points = pc.points[p_idx:] + pc.points[:p_idx]
+            self.canvas.selected_pt_idx = 0
+            self.canvas.selected_pt_indices = {0}
+        self.canvas.set_mode("POINT_EDIT")
+        self.canvas.render_project(self.project)
+        self.statusBar().showMessage(f"{cmd} applied on {pc.name}.", 3000)
+
+    def _execute_geom_edge_action(self, cmd: str, pc, e_idx: int, d_start: float = 0.0):
+        from Tools.Geometry_Editing.gemini_15_geometry_engine import (
+            convert_segment_to_curve, modify_curve_length_exact, split_segment_midpoint
+        )
+        u = self.current_unit.value
+        pts = pc.points
+        if not (0 <= e_idx < len(pts)):
+            return
+        if cmd in ("Add New Point", "Add Point on Edge"):
+            dlg = PrecisionAddPointDialog(self, f"{from_mm(d_start, self.current_unit):.2f}", u)
+            if dlg.exec() == QDialog.DialogCode.Accepted:
+                raw_dists = dlg.get_distances()
+                dists_mm = [to_mm(float(v), self.current_unit) for v in raw_dists if abs(float(v)) > 1e-6] if raw_dists else [float(d_start)]
+                before_coords = {(round(p.x, 2), round(p.y, 2)) for p in pts}
+                self.undo_stack.push_state("Add Grade Point", self.project)
+                insert_signed_points_from_vertex(pts, e_idx, dists_mm, dlg.cb_grade.isChecked())
+                new_indices = [i for i, p in enumerate(pts) if (round(p.x, 2), round(p.y, 2)) not in before_coords]
+                self.canvas.set_mode("POINT_EDIT")
+                self.canvas.render_project(self.project)
+                if new_indices:
+                    self._on_multi_points_selected(pc, new_indices)
+                self.canvas.viewport().update()
+                self.statusBar().showMessage(f"Added {len(new_indices)} Grade Point(s) (*).", 4000)
+        elif cmd in ("Convert Line to Curve", "Line to Curve"):
+            self.undo_stack.push_state("Convert Line to Curve", self.project)
+            convert_segment_to_curve(pc, e_idx, 18.0)
+            self.canvas.set_mode("POINT_EDIT")
+            self.canvas.render_project(self.project)
+        elif cmd in ("Convert Curve to Line", "Curve to Line"):
+            self.undo_stack.push_state("Convert Curve to Line", self.project)
+            pts[e_idx].out_handle = None
+            pts[(e_idx + 1) % len(pts)].in_handle = None
+            pts[e_idx].point_type = "corner"
+            self.canvas.set_mode("POINT_EDIT")
+            self.canvas.render_project(self.project)
+        elif cmd == "Curve Bulge":
+            b_val, ok = QInputDialog.getDouble(self, "Curve Bulge / Fullness", f"Bulge height ({u}):", round(from_mm(15.0, self.current_unit), 2), -300.0, 300.0, 2)
+            if ok:
+                self.undo_stack.push_state("Curve Bulge", self.project)
+                convert_segment_to_curve(pc, e_idx, to_mm(b_val, self.current_unit))
+                self.canvas.set_mode("POINT_EDIT")
+                self.canvas.render_project(self.project)
+        elif cmd == "Modify Curve Length":
+            a, b = pts[e_idx], pts[(e_idx + 1) % len(pts)]
+            cur_u = round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2)
+            def _apply_mcl(new_u_val: float, mode_code: str):
+                self.undo_stack.push_state("Modify Curve Length", self.project)
+                modify_curve_length_exact(pc, e_idx, to_mm(new_u_val, self.current_unit), mode_code)
+                self.canvas.render_project(self.project)
+            dlg = ModifyCurveLengthDialog(self, cur_u, u, _apply_mcl)
+            dlg.exec()
+        elif cmd == "Divide Segment":
+            parts, ok = QInputDialog.getInt(self, "Divide Segment", "Number of equal parts:", 2, 2, 20, 1)
+            if ok:
+                self.undo_stack.push_state("Divide Segment", self.project)
+                pc.points = divide_segment_equal(pts, e_idx, parts)
+                self.canvas.set_mode("POINT_EDIT")
+                self.canvas.render_project(self.project)
+        elif cmd == "Set Segment Length":
+            a, b = pts[e_idx], pts[(e_idx + 1) % len(pts)]
+            new_u, ok = QInputDialog.getDouble(self, "Set Segment Length", f"Target Length ({u}):", round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2), 0.05, 5000.0, 2)
+            if ok:
+                self.undo_stack.push_state("Set Segment Length", self.project)
+                set_segment_length(pts, e_idx, to_mm(new_u, self.current_unit))
+                self.canvas.set_mode("POINT_EDIT")
+                self.canvas.render_project(self.project)
+        elif cmd == "Split / Break Contour":
+            self.undo_stack.push_state("Split Midpoint", self.project)
+            new_i = split_segment_midpoint(pc, e_idx)
+            if new_i >= 0:
+                self._on_multi_points_selected(pc, [new_i])
+
     def _on_canvas_clicked(self, x: float, y: float):
         u = self.current_unit.value
         if self.active_command in ("Draw Line / Polygon", "Draw Smooth Curve"): return
-        if self.active_command == "Add Point on Edge" and self.selected_piece:
-            px, py = self.selected_piece.position; e_idx, best_d, d_start, _ = find_nearest_edge_info(self.selected_piece.points, (x - px, y - py))
-            if e_idx >= 0 and best_d <= 35.0:
-                dlg = AddNewPointDialog(self, f"{from_mm(d_start, self.current_unit):.2f}", u)
-                if dlg.exec() == QDialog.DialogCode.Accepted:
-                    dists = dlg.get_distances(); t_mm = to_mm(dists, self.current_unit) if dists else d_start; self.undo_stack.push_state("Add Point", self.project); insert_point_at_edge_distance(self.selected_piece.points, e_idx, t_mm, dlg.cb_grade.isChecked()); self.canvas.set_mode("POINT_EDIT"); self.canvas.render_project(self.project)
+        if self.active_command in ("Add New Point", "Add Point on Edge"):
+            if self.selected_piece is None and getattr(self.project, "pieces", None):
+                self.selected_piece = next(iter(self.project.pieces))
+                self.canvas.selected_piece_id = self.selected_piece.id
+            if self.selected_piece is not None:
+                px, py = self.selected_piece.position
+                e_idx, best_d, d_start, _ = find_nearest_edge_info(self.selected_piece.points, (x - px, y - py))
+                if e_idx >= 0 and best_d <= 35.0:
+                    dlg = PrecisionAddPointDialog(self, f"{from_mm(d_start, self.current_unit):.2f}", u)
+                    if dlg.exec() == QDialog.DialogCode.Accepted:
+                        raw_dists = dlg.get_distances()
+                        dists_mm = [to_mm(float(v), self.current_unit) for v in raw_dists if abs(float(v)) > 1e-6] if raw_dists else [float(d_start)]
+                        before_coords = {(round(p.x, 2), round(p.y, 2)) for p in self.selected_piece.points}
+                        self.undo_stack.push_state("Add Grade Point", self.project)
+                        insert_signed_points_from_vertex(self.selected_piece.points, e_idx, dists_mm, dlg.cb_grade.isChecked())
+                        new_indices = [
+                            i for i, p in enumerate(self.selected_piece.points)
+                            if (round(p.x, 2), round(p.y, 2)) not in before_coords
+                        ]
+                        self.canvas.set_mode("POINT_EDIT")
+                        if new_indices:
+                            self._on_multi_points_selected(self.selected_piece, new_indices)
+                        else:
+                            self.canvas.render_project(self.project)
+                        self.statusBar().showMessage(f"Added {len(new_indices)} Grade Point(s) (*).", 4000)
+                return
         elif self.active_command == "Add V-Notch" and self.selected_piece:
             px, py = self.selected_piece.position; pts = self.selected_piece.points; best_proj, best_d = (x - px, y - py), float("inf")
             for i in range(len(pts)):

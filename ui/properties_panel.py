@@ -1,4 +1,5 @@
-﻿import math
+from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis, unfold_symmetric_piece
+import math
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
@@ -92,6 +93,7 @@ class RightPropertiesPanel(QWidget):
 
         # Checkboxes: Symmetric (half), Seam piece, Cut piece, Auxiliary piece
         self.cb_sym = QCheckBox("Symmetric (half)")
+        self.cb_sym.toggled.connect(self._on_sym_checkbox_toggled)
         self.cb_seam = QCheckBox("Seam piece"); self.cb_seam.setChecked(True)
         self.cb_cut = QCheckBox("Cut piece"); self.cb_cut.setChecked(True)
         self.cb_aux = QCheckBox("Auxiliary piece")
@@ -340,13 +342,26 @@ class RightPropertiesPanel(QWidget):
             if seg_len > 1e-6:
                 dx = round(dx + (b.x - a.x) / seg_len * dl, 2)
                 dy = round(dy + (b.y - a.y) / seg_len * dl, 2)
-        targets = self._selected_indices if len(self._selected_indices) > 1 else {self._current_pt_idx}
-        for idx in targets:
-            if 0 <= idx < len(self._current_piece.points):
-                self._current_piece.points[idx].point_type = "curve" if self.rb_curve.isChecked() else "corner"
-                self._current_piece.points[idx].is_grade_point = self.rb_main.isChecked()
+        targets = set(self._selected_indices) if getattr(self, "_selected_indices", None) else {self._current_pt_idx}
+        if len(targets) == 1:
+            for idx in targets:
+                if 0 <= idx < len(self._current_piece.points):
+                    self._current_piece.points[idx].point_type = "curve" if self.rb_curve.isChecked() else "corner"
+                    self._current_piece.points[idx].is_grade_point = self.rb_main.isChecked()
         move_points_with_handles(self._current_piece.points, targets, dx, dy)
         self.point_updated.emit(self._current_piece, self._current_pt_idx)
+
+    def _on_sym_checkbox_toggled(self, checked: bool):
+        p = getattr(self, "current_piece", None)
+        if p is None:
+            return
+        if checked and not getattr(p, "is_symmetrical_fold", False):
+            define_symmetry_axis(p)
+        elif not checked and getattr(p, "is_symmetrical_fold", False):
+            unfold_symmetric_piece(p)
+        if hasattr(self, "piece_updated"):
+            self.piece_updated.emit(p)
+
     def _apply_changes(self):
         if not self._current_piece: return
         p = self._current_piece

@@ -62,7 +62,7 @@ def rotate_piece_to_target_grain_angle(piece: PatternPiece, target_deg: float) -
         if isinstance(gd, dict):
             for sz, pair in list(gd.items()):
                 if isinstance(pair, (list, tuple)) and len(pair) >= 2:
-                    ndx, ndy = rotate_vector_exact(float(pair), float(pair), cos_a, sin_a)
+                    ndx, ndy = rotate_vector_exact(float(pair[0]), float(pair[1]), cos_a, sin_a)
                     gd[sz] = [ndx, ndy]
 
     piece.grainline = (rot_pt(gx1, gy1), rot_pt(gx2, gy2))

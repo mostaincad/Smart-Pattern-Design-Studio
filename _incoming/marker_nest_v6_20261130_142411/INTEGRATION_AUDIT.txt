@@ -1,0 +1,89 @@
+﻿MARKERNEST V6 SOURCE INVENTORY
+Date: 11/30/2026 14:24:12
+Original source: C:\Users\Mostain\Desktop\markernest_v6
+Staging copy: C:\Users\Mostain\SmartPatternDesignStudio\_incoming\marker_nest_v6_20261130_142411
+Total files: 77
+Python files: 55
+
+SOURCE FILES:
+advanced_industrial.py | 4880 bytes
+CHANGES.md | 1661 bytes
+cnc_toolpath.py | 1657 bytes
+gemini_dialogs.py | 8035 bytes
+gui.py | 770 bytes
+open_settings_helper.py | 162 bytes
+piece_properties.py | 710 bytes
+pipeline_32.py | 2672 bytes
+run.py | 39 bytes
+run_markernest.py | 428 bytes
+spd_inspect.py | 2215 bytes
+test_32_final.py | 6378 bytes
+test_32_prod_algorithms.py | 8012 bytes
+unified_settings.py | 10916 bytes
+cpp_engine\geometry_smoke_test.py | 2026 bytes
+cpp_engine\clipper2_nfp_test\hole_engine_prototype\hole_candidate_generator.py | 2410 bytes
+cpp_engine\clipper2_nfp_test\hole_engine_prototype\run_hole_engine_tests.py | 5485 bytes
+cpp_engine\clipper2_test\dxf_audit.py | 3027 bytes
+cpp_engine\clipper2_test\dxf_entity_audit.py | 1349 bytes
+markernest\advanced_industrial.py | 4880 bytes
+markernest\cad_part_importer.py | 10199 bytes
+markernest\cli.py | 4960 bytes
+markernest\cnc_toolpath.py | 1657 bytes
+markernest\compaction.py | 5692 bytes
+markernest\cpp_bridge.py | 17944 bytes
+markernest\dashboard_nest_anim.py | 5955 bytes
+markernest\gemini_dialogs.py | 8035 bytes
+markernest\gem_importer.py | 15533 bytes
+markernest\gui.py | 73974 bytes
+markernest\interactive_tools.py | 16947 bytes
+markernest\io.py | 10474 bytes
+markernest\manual_nesting.py | 24852 bytes
+markernest\marker_report.py | 18416 bytes
+markernest\nesting.py | 25324 bytes
+markernest\order.py | 2877 bytes
+markernest\piece_properties.py | 710 bytes
+markernest\piece_properties_dialog.py | 20795 bytes
+markernest\pipeline_32.py | 2672 bytes
+markernest\plt_exporter.py | 18291 bytes
+markernest\settings_store.py | 1474 bytes
+markernest\smn_format.py | 5490 bytes
+markernest\spd.py | 29995 bytes
+markernest\unified_settings.py | 10958 bytes
+markernest\view_menu_suite.py | 22239 bytes
+markernest\__init__.py | 22 bytes
+markernest\__pycache__\advanced_industrial.cpython-311.pyc | 11571 bytes
+markernest\__pycache__\cnc_toolpath.cpython-311.pyc | 4002 bytes
+markernest\__pycache__\dashboard_nest_anim.cpython-311.pyc | 7503 bytes
+markernest\__pycache__\gui.cpython-311.pyc | 134901 bytes
+markernest\__pycache__\io.cpython-311.pyc | 22077 bytes
+markernest\__pycache__\manual_nesting.cpython-311.pyc | 38949 bytes
+markernest\__pycache__\nesting.cpython-311.pyc | 44555 bytes
+markernest\__pycache__\order.cpython-311.pyc | 5942 bytes
+markernest\__pycache__\piece_properties.cpython-311.pyc | 1333 bytes
+markernest\__pycache__\pipeline_32.cpython-311.pyc | 3540 bytes
+markernest\__pycache__\settings_store.cpython-311.pyc | 3224 bytes
+markernest\__pycache__\spd.cpython-311.pyc | 56032 bytes
+markernest\__pycache__\unified_settings.cpython-311.pyc | 18332 bytes
+markernest\__pycache__\__init__.cpython-311.pyc | 190 bytes
+nestbench\benchmark.py | 4385 bytes
+nestbench\diagnose.py | 3955 bytes
+nestbench\geometry.py | 4411 bytes
+nestbench\make_cases.py | 1722 bytes
+nestbench\markernest_adapter.py | 2717 bytes
+nestbench\README.md | 2618 bytes
+nestbench\reference_engine.py | 1309 bytes
+nestbench\test_validator.py | 2081 bytes
+nestbench\validate.py | 4114 bytes
+nestbench\cases\01_exact_fit.json | 177 bytes
+nestbench\cases\02_spacing.json | 176 bytes
+nestbench\cases\03_shirt_synthetic.json | 1454 bytes
+nestbench\cases\04_one_way_fabric.json | 1434 bytes
+nestbench\cases\05_too_wide_piece.json | 305 bytes
+nestbench\cases\06_load_240_pieces.json | 1459 bytes
+tests\fake_shapely.py | 2815 bytes
+tests\test_logic.py | 15237 bytes
+tests\test_manual_nesting.py | 9989 bytes
+
+SPD SOURCE MODIFIED: NO
+SOURCE FOLDER MODIFIED: NO
+INTEGRATION STATUS: PENDING SOURCE REVIEW
