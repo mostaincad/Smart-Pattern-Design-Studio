@@ -281,6 +281,26 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                 QGraphicsEllipseItem(dh.x - r, dh.y - r, r * 2, r * 2, self).setPen(dh_pen)
         # Render all Internal Lines (Parallel lines, Symmetry fold lines, Darts, Pleats, Drawn lines)
         for idx_il, il in enumerate(getattr(self.piece, "internal_lines", list())):
+            if getattr(il, "ctrl_x", None) is not None and getattr(il, "ctrl_y", None) is not None:
+                c1x, c1y = float(il.ctrl_x), float(il.ctrl_y)
+                c2x = float(il.ctrl2_x) if getattr(il, "ctrl2_x", None) is not None else c1x
+                c2y = float(il.ctrl2_y) if getattr(il, "ctrl2_y", None) is not None else c1y
+                cpath = _QPP(QPointF(il.x1, il.y1))
+                cpath.cubicTo(QPointF(c1x, c1y), QPointF(c2x, c2y), QPointF(il.x2, il.y2))
+                citem = _QGPI(cpath, self)
+                ipen = QPen(QColor("#0F766E"), 1.45)
+                ipen.setCosmetic(True)
+                citem.setPen(ipen)
+                if getattr(self, "show_handles", True):
+                    tp = QPen(QColor("#1D4ED8"), 1.2, Qt.PenStyle.DashLine); tp.setCosmetic(True)
+                    QGraphicsLineItem(il.x1, il.y1, c1x, c1y, self).setPen(tp)
+                    QGraphicsLineItem(il.x2, il.y2, c2x, c2y, self).setPen(tp)
+                    for hx, hy in ((c1x, c1y), (c2x, c2y)):
+                        hd = QGraphicsEllipseItem(-4.5, -4.5, 9.0, 9.0, self)
+                        hd.setFlag(QGraphicsEllipseItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+                        hd.setPos(hx, hy); hd.setBrush(QBrush(QColor("#1D4ED8")))
+                        hp = QPen(QColor("#FFFFFF"), 1.3); hp.setCosmetic(True); hd.setPen(hp); hd.setZValue(60.0)
+                continue
             ltype = getattr(il, "line_type", "internal")
             is_il_sel = (idx_il == getattr(self, 'selected_il_idx', getattr(self, 'sel_il', -1)))
             if is_il_sel:

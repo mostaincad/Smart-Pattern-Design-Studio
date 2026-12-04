@@ -376,6 +376,13 @@ class GeometryEditingViewportFilter(QObject):
         self._rb_rect = None
         self._active_handle_drag = None
         self.canvas.viewport().installEventFilter(self)
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(400, self._reinstall_topmost)
+        QTimer.singleShot(1200, self._reinstall_topmost)
+
+    def _reinstall_topmost(self):
+        self.canvas.viewport().removeEventFilter(self)
+        self.canvas.viewport().installEventFilter(self)
 
     def _clear_rb_rect(self):
         if self._rb_rect is not None:
@@ -420,15 +427,16 @@ class GeometryEditingViewportFilter(QObject):
 
         # Function 1: Universal Box-Drag Multi-Point Selection on ANY Pattern
         if self._active_handle_drag is not None:
-            pc, seg_idx, h_num = self._active_handle_drag
+            pc, target_obj, h_num = self._active_handle_drag
             if etype == QEvent.Type.MouseMove:
                 pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
                 sc = self.canvas.mapToScene(pos)
                 px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
                 lx, ly = round(float(sc.x()) - float(px), 2), round(float(sc.y()) - float(py), 2)
-                pt = pc.points[seg_idx]
-                if h_num == 1: pt.ctrl_x, pt.ctrl_y = lx, ly
-                else: pt.ctrl2_x, pt.ctrl2_y = lx, ly
+                if h_num == 1:
+                    target_obj.ctrl_x, target_obj.ctrl_y = lx, ly
+                else:
+                    target_obj.ctrl2_x, target_obj.ctrl2_y = lx, ly
                 self.canvas.render_project(self.mw.project)
                 return True
             elif etype == QEvent.Type.MouseButtonRelease:
@@ -437,19 +445,20 @@ class GeometryEditingViewportFilter(QObject):
                 self.canvas.render_project(self.mw.project)
                 return True
 
-        if is_point_mode and etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+        if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
             sc = self.canvas.mapToScene(pos)
             for pc in getattr(self.mw.project, "pieces", list()):
                 px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
                 lx, ly = float(sc.x()) - float(px), float(sc.y()) - float(py)
-                for idx, pt in enumerate(pc.points):
-                    for hn, (hx, hy) in ((1, (pt.ctrl_x, pt.ctrl_y)), (2, (pt.ctrl2_x, pt.ctrl2_y))):
-                        if hx is not None and hy is not None and math.hypot(float(hx) - lx, float(hy) - ly) < 15.0:
+                all_curve_carriers = list(getattr(pc, "points", list())) + list(getattr(pc, "internal_lines", list()))
+                for carrier in all_curve_carriers:
+                    for hn, (hx, hy) in ((1, (getattr(carrier, "ctrl_x", None), getattr(carrier, "ctrl_y", None))), (2, (getattr(carrier, "ctrl2_x", None), getattr(carrier, "ctrl2_y", None)))):
+                        if hx is not None and hy is not None and math.hypot(float(hx) - lx, float(hy) - ly) < 20.0:
                             self.mw.selected_piece = pc
                             self.canvas.selected_piece_id = pc.id
                             self.mw.undo_stack.push_state("Adjust Curve Handle", self.mw.project)
-                            self._active_handle_drag = (pc, idx, hn)
+                            self._active_handle_drag = (pc, carrier, hn)
                             self.canvas.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
                             return True
 
@@ -553,6 +562,18 @@ class GeometryEditingViewportFilter(QObject):
                         return True
                 return False
 
+            if cmd in ("Convert Curve to Line", "Curve to Line"):
+                from core.shape_ops import project_point_on_segment
+                for pc in getattr(self.mw.project, "pieces", list()):
+                    px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+                    lx, ly = float(sc_pt.x()) - float(px), float(sc_pt.y()) - float(py)
+                    for il_i, il in enumerate(getattr(pc, "internal_lines", list())):
+                        if getattr(il, "ctrl_x", None) is not None:
+                            _, d_il = project_point_on_segment((lx, ly), (il.x1, il.y1), (il.x2, il.y2))
+                            d_ctrl = min(math.hypot(lx - float(il.ctrl_x), ly - float(il.ctrl_y)), math.hypot(lx - float(il.ctrl2_x or il.ctrl_x), ly - float(il.ctrl2_y or il.ctrl_y)))
+                            if min(d_il, d_ctrl) < 28.0:
+                                self.mw._execute_geom_edge_action(cmd, pc, ("IL", il_i), 0.0)
+                                return True
             hit_edge = self._find_nearest_piece_edge(sc_pt)
             if hit_edge is not None:
                 pc, e_idx, d_start = hit_edge
@@ -1279,8 +1300,12 @@ class MainWindow(QMainWindow):
         elif cmd in ("Convert Curve to Line", "Curve to Line"):
             from Tools.Geometry_Editing.gemini_15_geometry_engine import convert_segment_to_straight_line
             self.undo_stack.push_state("Convert Curve to Line", self.project)
-            convert_segment_to_straight_line(pc, e_idx)
-            self.canvas.selected_seg_idx = e_idx
+            if isinstance(e_idx, tuple) and e_idx[0] == "IL":
+                il = pc.internal_lines[e_idx[1]]
+                il.ctrl_x = il.ctrl_y = il.ctrl2_x = il.ctrl2_y = None
+            else:
+                convert_segment_to_straight_line(pc, e_idx)
+                self.canvas.selected_seg_idx = e_idx
             self.canvas.set_mode("POINT_EDIT")
             self.canvas.render_project(self.project)
             self.statusBar().showMessage("Curve converted to straight line.", 3500)

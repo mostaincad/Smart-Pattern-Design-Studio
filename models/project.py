@@ -50,6 +50,10 @@ class InternalLine:
     x2: float
     y2: float
     line_type: str = "internal"
+    ctrl_x: float | None = None
+    ctrl_y: float | None = None
+    ctrl2_x: float | None = None
+    ctrl2_y: float | None = None
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
 
 @dataclass

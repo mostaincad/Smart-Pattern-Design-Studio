@@ -619,58 +619,45 @@ class ShapeGenBlockBuildController(QObject):
         # --- TOOL C: INTERACTIVE LINE TO CURVE ---
         elif self.active_tool == "CURVE_DRAG":
             if et == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                for pt in getattr(pc, "points", list()):
+                    for hx, hy in ((getattr(pt, "ctrl_x", None), getattr(pt, "ctrl_y", None)), (getattr(pt, "ctrl2_x", None), getattr(pt, "ctrl2_y", None))):
+                        if hx is not None and hy is not None and math.hypot(float(hx) - loc[0], float(hy) - loc[1]) < 15.0:
+                            return False
+                for il in getattr(pc, "internal_lines", list()):
+                    for hx, hy in ((getattr(il, "ctrl_x", None), getattr(il, "ctrl_y", None)), (getattr(il, "ctrl2_x", None), getattr(il, "ctrl2_y", None))):
+                        if hx is not None and hy is not None and math.hypot(float(hx) - loc[0], float(hy) - loc[1]) < 15.0:
+                            return False
                 il_i = self._find_nearest_internal_line_idx(pc, loc, 14.0)
                 if il_i >= 0:
+                    self.mw.undo_stack.push_state("Drag Line to Curve", self.mw.project)
                     self._curve_target = ("IL", pc, il_i)
                     return True
                 from core.shape_ops import find_nearest_edge_info
                 e_idx, dist, _, _ = find_nearest_edge_info(pc.points, loc)
                 if e_idx >= 0 and dist <= 16.0:
+                    self.mw.undo_stack.push_state("Drag Line to Curve", self.mw.project)
                     self._curve_target = ("EDGE", pc, e_idx)
                     return True
             elif et == QEvent.Type.MouseMove and self._curve_target is not None:
-                self.clear_previews(clear_multi=False)
                 kind, t_pc, idx = self._curve_target
-                if kind == "IL":
-                    il = t_pc.internal_lines[idx]
-                    ax, ay, bx, by = il.x1, il.y1, il.x2, il.y2
-                else:
-                    a, b = t_pc.points[idx], t_pc.points[(idx + 1) % len(t_pc.points)]
-                    ax, ay, bx, by = a.x, a.y, b.x, b.y
-                cx = round(2.0 * loc.__getitem__(0) - 0.5 * (ax + bx), 3)
-                cy = round(2.0 * loc.__getitem__(1) - 0.5 * (ay + by), 3)
-                path = QPainterPath(QPointF(ax + px, ay + py))
-                path.quadTo(QPointF(cx + px, cy + py), QPointF(bx + px, by + py))
-                pen = QPen(QColor("#2563EB"), 2.0, Qt.PenStyle.DashLine); pen.setCosmetic(True)
-                pit = self.cv.scene.addPath(path, pen)
-                pit.setZValue(99990)
-                self._preview_items.append(pit)
-                return True
-            elif et == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton and self._curve_target is not None:
-                self.clear_previews(clear_multi=False)
-                kind, t_pc, idx = self._curve_target
-                self._curve_target = None
-                self.mw.undo_stack.push_state("Line to Curve", self.mw.project)
                 if kind == "EDGE":
                     a, b = t_pc.points[idx], t_pc.points[(idx + 1) % len(t_pc.points)]
-                    cx = round(2.0 * loc.__getitem__(0) - 0.5 * (a.x + b.x), 3)
-                    cy = round(2.0 * loc.__getitem__(1) - 0.5 * (a.y + b.y), 3)
-                    a.ctrl_x, a.ctrl_y = cx, cy
-                    a.ctrl2_x, a.ctrl2_y = cx, cy
+                    ax, ay, bx, by = float(a.x), float(a.y), float(b.x), float(b.y)
+                    cx, cy = 2.0 * float(loc[0]) - 0.5 * (ax + bx), 2.0 * float(loc[1]) - 0.5 * (ay + by)
+                    a.ctrl_x, a.ctrl_y = round(ax + (2.0/3.0)*(cx - ax), 2), round(ay + (2.0/3.0)*(cy - ay), 2)
+                    a.ctrl2_x, a.ctrl2_y = round(bx + (2.0/3.0)*(cx - bx), 2), round(by + (2.0/3.0)*(cy - by), 2)
                 else:
-                    il = t_pc.internal_lines.pop(idx)
-                    ax, ay, bx, by = il.x1, il.y1, il.x2, il.y2
-                    cx = round(2.0 * loc.__getitem__(0) - 0.5 * (ax + bx), 3)
-                    cy = round(2.0 * loc.__getitem__(1) - 0.5 * (ay + by), 3)
-                    steps = 12
-                    prev = (ax, ay)
-                    for s in range(1, steps + 1):
-                        t = s / float(steps)
-                        mt = 1.0 - t
-                        qx = round(mt * mt * ax + 2 * mt * t * cx + t * t * bx, 3)
-                        qy = round(mt * mt * ay + 2 * mt * t * cy + t * t * by, 3)
-                        t_pc.internal_lines.append(InternalLine(x1=prev.__getitem__(0), y1=prev.__getitem__(1), x2=qx, y2=qy))
-                        prev = (qx, qy)
+                    il = t_pc.internal_lines[idx]
+                    ax, ay, bx, by = float(il.x1), float(il.y1), float(il.x2), float(il.y2)
+                    cx, cy = 2.0 * float(loc[0]) - 0.5 * (ax + bx), 2.0 * float(loc[1]) - 0.5 * (ay + by)
+                    il.ctrl_x, il.ctrl_y = round(ax + (2.0/3.0)*(cx - ax), 2), round(ay + (2.0/3.0)*(cy - ay), 2)
+                    il.ctrl2_x, il.ctrl2_y = round(bx + (2.0/3.0)*(cx - bx), 2), round(by + (2.0/3.0)*(cy - by), 2)
+                self.cv.show_handles = True
+                self.cv.render_project(self.mw.project)
+                return True
+            elif et == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton and self._curve_target is not None:
+                self._curve_target = None
+                self.cv.show_handles = True
                 self.cv.render_project(self.mw.project)
                 return True
 
