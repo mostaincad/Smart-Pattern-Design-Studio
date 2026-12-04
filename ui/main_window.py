@@ -1344,7 +1344,7 @@ class MainWindow(QMainWindow):
         )
         u = self.current_unit.value
         pts = pc.points
-        if not (0 <= e_idx < len(pts)):
+        if not isinstance(e_idx, tuple) and not (0 <= e_idx < len(pts)):
             return
         if cmd in ("Add New Point", "Add Point on Edge"):
             dlg = PrecisionAddPointDialog(self, f"{from_mm(d_start, self.current_unit):.2f}", u)

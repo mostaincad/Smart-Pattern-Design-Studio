@@ -247,7 +247,6 @@ def attach_dynamic_cursor_2026(main_win):
         if s_ctrl:
             if name == "Add Point on Edge": s_ctrl.start_add_point(); return True
             if name in ("Line -> Curve", "Line to Curve"): s_ctrl.do_line_to_curve(); return True
-            if name in ("Curve -> Line", "Curve to Line"): s_ctrl.do_curve_to_line(); return True
             if name == "Divide Segment": s_ctrl.do_divide_segment(); return True
         return False
 

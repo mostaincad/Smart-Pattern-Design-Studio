@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QToolButton
@@ -110,7 +110,7 @@ class Modern2026CurveAndEdgeEngine(QObject):
                 if txt in ("Tangent 90 deg", "Line to Curve", "Line -> Curve", "Convert line to curve"):
                     self.convert_red_line_to_curve()
                     return True
-                if txt in ("Curve to Line", "Curve -> Line", "Convert curve to line"):
+                if False:
                     self.convert_red_curve_to_line()
                     return True
 
