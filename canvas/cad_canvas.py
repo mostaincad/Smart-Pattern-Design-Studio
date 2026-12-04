@@ -27,7 +27,7 @@ class CurveControlHandle(QGraphicsEllipseItem):
         self.piece, self.seg_idx, self.handle_num, self.on_curve_moved = piece, seg_idx, handle_num, on_curve_moved
         self.tangent_line = tangent_line
         self.setPos(pt.ctrl_x if handle_num == 1 else pt.ctrl2_x, pt.ctrl_y if handle_num == 1 else pt.ctrl2_y)
-        self.setBrush(QBrush(QColor("#1D4ED8" if handle_num == 1 else "#DC2626")))
+        self.setBrush(QBrush(QColor("#1D4ED8")))
         pen = QPen(QColor("#FFFFFF"), 1.3); pen.setCosmetic(True); self.setPen(pen)
         self.setZValue(60.0)
         self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
@@ -200,7 +200,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                     l1.setPen(t_pen1)
                     CurveControlHandle(self.piece, idx, 1, self, self.on_pt_edit_cb, tangent_line=l1)
                     if pt.ctrl2_x is not None and pt.ctrl2_y is not None:
-                        t_pen2 = QPen(QColor("#DC2626"), 1.2, Qt.PenStyle.DashLine); t_pen2.setCosmetic(True)
+                        t_pen2 = QPen(QColor("#1D4ED8"), 1.2, Qt.PenStyle.DashLine); t_pen2.setCosmetic(True)
                         l2 = QGraphicsLineItem(nxt.x, nxt.y, pt.ctrl2_x, pt.ctrl2_y, self)
                         l2.setPen(t_pen2)
                         CurveControlHandle(self.piece, idx, 2, self, self.on_pt_edit_cb, tangent_line=l2)
