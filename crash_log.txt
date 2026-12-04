@@ -52686,3 +52686,355 @@ Traceback (most recent call last):
     if not (0 <= e_idx < len(pts)):
             ^^^^^^^^^^^^^^^^^^^^^
 TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 424, in extract_current_selection
+    self._merge_and_extract_faces(pc, list(self._multi_faces))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 481, in _merge_and_extract_faces
+    if filtered_face and math.hypot(p_cur[0] - filtered_face[-1][0], p_cur[1] - filtered_face[-1][1]) < 1.8:
+                                    ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for -: 'float' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 633, in eventFilter
+    self._merge_and_extract_faces(pc, all_faces)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 481, in _merge_and_extract_faces
+    if filtered_face and math.hypot(p_cur[0] - filtered_face[-1][0], p_cur[1] - filtered_face[-1][1]) < 1.8:
+                                    ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for -: 'float' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 424, in extract_current_selection
+    self._merge_and_extract_faces(pc, list(self._multi_faces))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 481, in _merge_and_extract_faces
+    if filtered_face and math.hypot(p_cur[0] - filtered_face[-1][0], p_cur[1] - filtered_face[-1][1]) < 1.8:
+                                    ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for -: 'float' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 629, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 618, in eventFilter
+    is_shift = bool((event.modifiers() | QApplication.keyboardModifiers()) & Qt.KeyboardModifier.ShiftModifier)
+                                         ^^^^^^^^^^^^
+NameError: name 'QApplication' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 630, in eventFilter
+    self.cv.scene.removeItem(self._multi_items.pop(dup_idx))
+RuntimeError: libshiboken: Internal C++ object (PySide6.QtWidgets.QGraphicsPolygonItem) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 224
+    mw._run_cmd = _wrap; return ctrl
+                         ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 224
+    mw._run_cmd = _wrap; return ctrl
+                         ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 224
+    mw._run_cmd = _wrap; return ctrl
+                         ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 224
+    mw._run_cmd = _wrap; return ctrl
+                         ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 224
+    mw._run_cmd = _wrap; return ctrl
+                         ^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 226
+    return mw._sg26
+    ^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 226
+    return mw._sg26
+    ^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 178, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 810, in _update_toolbar
+    for _sb in self.findChildren((QToolButton, QPushButton)):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'PySide6.QtCore.QObject.findChildren' called with wrong argument types:
+  PySide6.QtCore.QObject.findChildren(tuple)
+Supported signatures:
+  PySide6.QtCore.QObject.findChildren(type: Type[~PlaceholderType], /, name: str = {}, options: PySide6.QtCore.Qt.FindChildOption = Instance(Qt.FindChildrenRecursively))
+  PySide6.QtCore.QObject.findChildren(type: Type[~PlaceholderType], pattern: PySide6.QtCore.QRegularExpression | str, /, options: PySide6.QtCore.Qt.FindChildOption = Instance(Qt.FindChildrenRecursively))

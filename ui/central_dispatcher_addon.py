@@ -22,6 +22,13 @@ def install_central_dispatcher(w):
             if hasattr(w, "_highlight_ribbon_tool"):
                 w._highlight_ribbon_tool(name)
             cmd_name = (name or "").strip()
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+            _sg = attach_shapegen_2026_studio(w)
+            if cmd_name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"):
+                _sg._sg_direct_dispatch(cmd_name)
+                return True
+            elif getattr(_sg, "active_tool", ""):
+                _sg.set_tool("")
             print(f"[Central_Dispatcher] Executing CAD Command: '{cmd_name}'")
 
             # 1. Seam Walk

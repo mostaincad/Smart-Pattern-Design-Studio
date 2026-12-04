@@ -76,10 +76,7 @@ def main():
     except Exception:
         traceback.print_exc()
     try:
-        from Tools.Shape_Generator.sub_tools.Pro_Block_Drafting_And_Build_Suite.module import (
-            attach_pro_block_drafting_and_build_suite,
-        )
-        attach_pro_block_drafting_and_build_suite(w)
+        pass
     except Exception:
         traceback.print_exc()
     from ui.drafting_right_click_addon import attach_drafting_right_click_menu
@@ -88,6 +85,11 @@ def main():
         attach_piece_gui_integration,
     )
     attach_piece_gui_integration(w)
+    try:
+        from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+        attach_shapegen_2026_studio(w)
+    except Exception:
+        pass
     w.show()
     def _open_cli_spd_or_dxf():
         import sys

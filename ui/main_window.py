@@ -891,6 +891,16 @@ class MainWindow(QMainWindow):
             self.canvas.render_project(self.project)
             return
 
+        if name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"):
+            self.active_command = name
+            for t_name, act in getattr(self, "sub_actions", {}).items():
+                is_act = (t_name == name)
+                act.setChecked(is_act)
+                act.setIcon(make_cad_icon(t_name, active=is_act, size=16))
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
+            attach_shapegen_2026_studio(self)._sg_direct_dispatch(name)
+            return
+
         _alias_map = {
             
             "Convert Line to Curve": "Line to Curve",
