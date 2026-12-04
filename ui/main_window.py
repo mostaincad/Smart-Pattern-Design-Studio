@@ -423,7 +423,7 @@ class GeometryEditingViewportFilter(QObject):
         cmd = getattr(self.mw, "active_command", "") or ""
         etype = event.type()
         grp = getattr(self.mw, "_active_tool_group", "") or ""
-        is_point_mode = (cmd == "Select & Drag Point") or (grp == "Geometry Editing" and getattr(self.canvas, "interaction_mode", "") == "POINT_EDIT")
+        is_point_mode = (cmd not in self.INTERACTIVE_GEOM_TOOLS) and ((cmd == "Select & Drag Point") or (grp == "Geometry Editing" and getattr(self.canvas, "interaction_mode", "") == "POINT_EDIT"))
 
         # Function 1: Universal Box-Drag Multi-Point Selection on ANY Pattern
         if self._active_handle_drag is not None:
@@ -445,9 +445,25 @@ class GeometryEditingViewportFilter(QObject):
                 self.canvas.render_project(self.mw.project)
                 return True
 
-        if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+        if grp in ("Geometry Editing", "Shape Generator") and etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
             sc = self.canvas.mapToScene(pos)
+            # Record nearest curved internal line if clicked
+            for pc_chk in getattr(self.mw.project, "pieces", list()):
+                px_c, py_c = getattr(pc_chk, "position", (0.0, 0.0)) or (0.0, 0.0)
+                lx_c, ly_c = float(sc.x()) - float(px_c), float(sc.y()) - float(py_c)
+                for ii, il_c in enumerate(getattr(pc_chk, "internal_lines", list())):
+                    if getattr(il_c, "ctrl_x", None) is not None:
+                        c1x, c1y = float(il_c.ctrl_x), float(il_c.ctrl_y)
+                        c2x = float(il_c.ctrl2_x) if getattr(il_c, "ctrl2_x", None) is not None else c1x
+                        c2y = float(il_c.ctrl2_y) if getattr(il_c, "ctrl2_y", None) is not None else c1y
+                        if self.mw._dist_to_cubic_curve(lx_c, ly_c, il_c.x1, il_c.y1, c1x, c1y, c2x, c2y, il_c.x2, il_c.y2) < 35.0:
+                            self.mw.selected_piece = pc_chk
+                            self.canvas.selected_piece_id = pc_chk.id
+                            self.canvas.selected_il_idx = ii
+                            if cmd in ("Convert Curve to Line", "Curve to Line"):
+                                self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+                                return True
             for pc in getattr(self.mw.project, "pieces", list()):
                 px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
                 lx, ly = float(sc.x()) - float(px), float(sc.y()) - float(py)
@@ -563,16 +579,27 @@ class GeometryEditingViewportFilter(QObject):
                 return False
 
             if cmd in ("Convert Curve to Line", "Curve to Line"):
-                from core.shape_ops import project_point_on_segment
                 for pc in getattr(self.mw.project, "pieces", list()):
                     px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
                     lx, ly = float(sc_pt.x()) - float(px), float(sc_pt.y()) - float(py)
                     for il_i, il in enumerate(getattr(pc, "internal_lines", list())):
                         if getattr(il, "ctrl_x", None) is not None:
-                            _, d_il = project_point_on_segment((lx, ly), (il.x1, il.y1), (il.x2, il.y2))
-                            d_ctrl = min(math.hypot(lx - float(il.ctrl_x), ly - float(il.ctrl_y)), math.hypot(lx - float(il.ctrl2_x or il.ctrl_x), ly - float(il.ctrl2_y or il.ctrl_y)))
-                            if min(d_il, d_ctrl) < 28.0:
+                            c1x, c1y = float(il.ctrl_x), float(il.ctrl_y)
+                            c2x = float(il.ctrl2_x) if getattr(il, "ctrl2_x", None) is not None else c1x
+                            c2y = float(il.ctrl2_y) if getattr(il, "ctrl2_y", None) is not None else c1y
+                            if self.mw._dist_to_cubic_curve(lx, ly, il.x1, il.y1, c1x, c1y, c2x, c2y, il.x2, il.y2) < 48.0:
                                 self.mw._execute_geom_edge_action(cmd, pc, ("IL", il_i), 0.0)
+                                return True
+                    pts = getattr(pc, "points", list())
+                    n_p = len(pts)
+                    for e_i in range(n_p):
+                        pa, pb = pts[e_i], pts[(e_i + 1) % n_p]
+                        if getattr(pa, "ctrl_x", None) is not None and getattr(pa, "ctrl_y", None) is not None:
+                            c1x, c1y = float(pa.ctrl_x), float(pa.ctrl_y)
+                            c2x = float(pa.ctrl2_x) if getattr(pa, "ctrl2_x", None) is not None else c1x
+                            c2y = float(pa.ctrl2_y) if getattr(pa, "ctrl2_y", None) is not None else c1y
+                            if self.mw._dist_to_cubic_curve(lx, ly, pa.x, pa.y, c1x, c1y, c2x, c2y, pb.x, pb.y) < 48.0:
+                                self.mw._execute_geom_edge_action(cmd, pc, e_i, 0.0)
                                 return True
             hit_edge = self._find_nearest_piece_edge(sc_pt)
             if hit_edge is not None:
@@ -591,7 +618,7 @@ class MainWindow(QMainWindow):
         self.resize(1380, 840)
         self.project = create_default_sample_project(); self.current_file_path = None; self.selected_piece = None
         self.active_command = "Select Pattern"; self.current_unit = LengthUnit.CM; self.measure_pts = list(); self.meas_table = None
-        self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+        self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self.canvas._handles_tab_ok = False; self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
 
         # Application-wide F4/F5 shortcuts work while focus is on canvas, toolbar or dock widgets.
         self._spd_f4_shortcut = QShortcut(QKeySequence("F4"), self)
@@ -777,6 +804,15 @@ class MainWindow(QMainWindow):
         u = self.current_unit.value; self.lbl_coords.setText(f"X: {from_mm(x_mm, self.current_unit):.2f} {u}  Y: {from_mm(y_mm, self.current_unit):.2f} {u}")
     def _update_toolbar(self, grp: str):
         self._active_tool_group = grp
+        allow_h = (grp in ("Geometry Editing", "Shape Generator"))
+        if hasattr(self, "canvas"):
+            self.canvas._handles_tab_ok = allow_h
+            if not allow_h and hasattr(self.canvas, "scene"):
+                for it in list(self.canvas.scene.items()):
+                    if type(it).__name__ in ("CurveControlHandle", "SmoothHandleItem"):
+                        self.canvas.scene.removeItem(it)
+        if hasattr(self, "canvas") and hasattr(self, "project"):
+            self.canvas.render_project(self.project)
         from ui.subtool_temp_props import reset_all_active_subtools
         reset_all_active_subtools(self, keep_group=grp)
         self.ctx_tb.clear(); self.ctx_tb2.clear(); self.sub_actions = {}; self.lbl_tool.setText(f"Group: {grp}")
@@ -992,17 +1028,39 @@ class MainWindow(QMainWindow):
             self.canvas.set_mode("CLICK_ACTION")
             self.statusBar().showMessage("Convert Line to Curve: Click any straight edge to apply 90° curve at one click.", 5000)
             return
-        elif name in ("Curve to Line", "Convert Curve to Line", "Convert curve to line") and self._require_piece():
+        elif name in ("Curve to Line", "Convert Curve to Line", "Convert curve to line"):
+            if self.selected_piece is None and getattr(self.project, "pieces", None):
+                self.selected_piece = next(iter(self.project.pieces))
+                self.canvas.selected_piece_id = self.selected_piece.id
+            if not self._require_piece():
+                return
+            self.active_command = "Convert Curve to Line"
+            il_i = int(getattr(self.canvas, "selected_il_idx", -1))
+            ils = getattr(self.selected_piece, "internal_lines", list())
+            if 0 <= il_i < len(ils) and getattr(ils[il_i], "ctrl_x", None) is not None:
+                self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+                return
             seg_i = int(getattr(self.canvas, "selected_seg_idx", -1))
             if seg_i < 0:
                 sel_pts = sorted(getattr(self.canvas, "selected_pt_indices", None) or set())
                 if len(sel_pts) >= 2:
                     seg_i = sel_pts[0]
             if 0 <= seg_i < len(self.selected_piece.points):
-                self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, seg_i)
+                pt_a = self.selected_piece.points[seg_i]
+                if getattr(pt_a, "ctrl_x", None) is not None or getattr(pt_a, "point_type", "") == "curve":
+                    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, seg_i)
+                    return
+            # Check if piece has an active/only curved internal line or curved boundary edge
+            curved_ils = [i for i, il in enumerate(ils) if getattr(il, "ctrl_x", None) is not None]
+            curved_edges = [i for i, pt in enumerate(self.selected_piece.points) if getattr(pt, "ctrl_x", None) is not None]
+            if len(curved_ils) == 1 and not curved_edges:
+                self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", curved_ils[0]))
+                return
+            if len(curved_edges) == 1 and not curved_ils:
+                self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, curved_edges[0])
                 return
             self.canvas.set_mode("CLICK_ACTION")
-            self.statusBar().showMessage("Convert Curve to Line: Click any curved edge to straighten at one click.", 5000)
+            self.statusBar().showMessage("Convert Curve to Line: Click any boundary or internal curve to straighten at one click.", 5000)
             return
         elif name == "Modify Curve Length" and self._require_piece():
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
@@ -1236,6 +1294,21 @@ class MainWindow(QMainWindow):
         elif name == "Validate Geometry":
             errs = [f"{p.name}: {msg}" for p in self.project.pieces for _, ok, msg in [p.get_cut_coords()] if not ok]; QMessageBox.information(self, "Validation", "\n".join(errs) if errs else "All contours valid!")
 
+
+
+    def _dist_to_cubic_curve(self, lx: float, ly: float, x0: float, y0: float, c1x: float, c1y: float, c2x: float, c2y: float, x3: float, y3: float) -> float:
+        best = float("inf")
+        px_prev, py_prev = float(x0), float(y0)
+        for s in range(1, 21):
+            t = s / 20.0
+            mt = 1.0 - t
+            qx = (mt**3)*x0 + 3*(mt**2)*t*c1x + 3*mt*(t**2)*c2x + (t**3)*x3
+            qy = (mt**3)*y0 + 3*(mt**2)*t*c1y + 3*mt*(t**2)*c2y + (t**3)*y3
+            _, d = project_point_on_segment((lx, ly), (px_prev, py_prev), (qx, qy))
+            if d < best:
+                best = d
+            px_prev, py_prev = qx, qy
+        return best
 
     def _execute_geom_point_action(self, cmd: str, pc, p_idx: int):
         from Tools.Geometry_Editing.gemini_15_geometry_engine import set_point_shape_mode
@@ -1564,6 +1637,8 @@ class MainWindow(QMainWindow):
 
     _orig_run_cmd = _run_cmd
     def _run_cmd(self, name: str):
+        if hasattr(self, '_highlight_ribbon_tool'):
+            self._highlight_ribbon_tool(name)
         if self._run_grading_or_grain(name): return
         if name == "Draw Rectangle":
             self.active_command = name

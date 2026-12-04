@@ -193,7 +193,8 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                             cdot.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
                             cdot.setZValue(9.0)
                     continue
-                if pt.ctrl_x is not None and pt.ctrl_y is not None and self.point_edit_mode and self.show_handles:
+                is_curve_tab = getattr(self, "_handles_tab_ok", True)
+                if pt.ctrl_x is not None and pt.ctrl_y is not None and self.point_edit_mode and self.show_handles and is_curve_tab:
                     nxt = self.piece.points[(idx + 1) % n]
                     t_pen1 = QPen(QColor("#1D4ED8"), 1.2, Qt.PenStyle.DashLine); t_pen1.setCosmetic(True)
                     l1 = QGraphicsLineItem(pt.x, pt.y, pt.ctrl_x, pt.ctrl_y, self)
@@ -291,7 +292,10 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                 ipen = QPen(QColor("#0F766E"), 1.45)
                 ipen.setCosmetic(True)
                 citem.setPen(ipen)
-                if getattr(self, "show_handles", True):
+                from PySide6.QtWidgets import QApplication
+                _win = QApplication.activeWindow()
+                _tab_ok = (getattr(_win, "_active_tool_group", "Geometry Editing") in ("Geometry Editing", "Shape Generator")) if _win is not None else False
+                if getattr(self, "show_handles", True) and _tab_ok:
                     tp = QPen(QColor("#1D4ED8"), 1.2, Qt.PenStyle.DashLine); tp.setCosmetic(True)
                     QGraphicsLineItem(il.x1, il.y1, c1x, c1y, self).setPen(tp)
                     QGraphicsLineItem(il.x2, il.y2, c2x, c2y, self).setPen(tp)
@@ -592,7 +596,7 @@ class CADCanvas(QGraphicsView):
         for piece in project.pieces:
             sel_set = self.selected_pt_indices if piece.id == self.selected_piece_id else set()
             sel_sg = self.selected_seg_idx if piece.id == self.selected_piece_id else -1; sel_il = self.selected_il_idx if piece.id == self.selected_piece_id else -1
-            self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit))
+            pgi = PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit); pgi._handles_tab_ok = getattr(self, "_handles_tab_ok", True); pgi.rebuild_geometry(); self.scene.addItem(pgi)
         if len(self.temp_points) >= 1:
             pen = QPen(QColor("#D32F2F"), 1.5, Qt.PenStyle.DashLine); pen.setCosmetic(True)
             for i in range(len(self.temp_points) - 1):

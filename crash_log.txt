@@ -50521,3 +50521,1846 @@ Traceback (most recent call last):
     tb = QToolButton()
          ^^^^^^^^^^^
 NameError: name 'QToolButton' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 813, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 884, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1607, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1010, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1307, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 813, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 884, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1607, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1010, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1307, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 813, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 884, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1607, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1010, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1307, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 813, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 884, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1607, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1010, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1307, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 813, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 884, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1607, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1010, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1307, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1067, in _run_cmd
+    dlg = ModifyCurveLengthDialog(self, cur_u, u, _apply_mcl)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 290, in __init__
+    tb = QToolButton()
+         ^^^^^^^^^^^
+NameError: name 'QToolButton' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1638, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1067, in _run_cmd
+    dlg = ModifyCurveLengthDialog(self, cur_u, u, _apply_mcl)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 290, in __init__
+    tb = QToolButton()
+         ^^^^^^^^^^^
+NameError: name 'QToolButton' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 829, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 900, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1640, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1032, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1338, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 176, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    self.canvas.render_project(self.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 596, in render_project
+    self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 140, in __init__
+    self.rebuild_geometry()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 196, in rebuild_geometry
+    is_curve_tab = (getattr(self.scene.views()[0].window(), "_active_tool_group", "") in ("Geometry Editing", "Shape Generator")) if self.scene and self.scene.views() else False
+                                                                                                                                                    ^^^^^^^^^^^^^^^^
+AttributeError: 'builtin_function_or_method' object has no attribute 'views'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 176, in <module>
+    main()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 32, in main
+    w = MainWindow()
+        ^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 621, in __init__
+    self.undo_stack = UndoStack(max_history=99); self._build_ui(); self._spd_install_management_shortcuts(); self._update_toolbar("Pattern Management"); self.canvas.render_project(self.project)
+                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 808, in _update_toolbar
+    self.canvas.render_project(self.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 596, in render_project
+    self.scene.addItem(PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 140, in __init__
+    self.rebuild_geometry()
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 196, in rebuild_geometry
+    is_curve_tab = (getattr(self.scene.views()[0].window(), "_active_tool_group", "") in ("Geometry Editing", "Shape Generator")) if self.scene and self.scene.views() else False
+                                                                                                                                                    ^^^^^^^^^^^^^^^^
+AttributeError: 'builtin_function_or_method' object has no attribute 'views'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 500, in eventFilter
+    pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
+          ^^^^
+NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 838, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 909, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1649, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1041, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 465, in eventFilter
+    self.mw._execute_geom_edge_action("Convert Curve to Line", pc_chk, ("IL", ii), 0.0)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 838, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 909, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1649, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1041, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 838, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 786, in _auto_reset_on_subtool_switch
+    return orig_sub(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 520, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 909, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\Pro_Block_Drafting_And_Build_Suite\module.py", line 712, in _wrapped_run_cmd
+    return orig_run(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 525, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1649, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1041, in _run_cmd
+    self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, ("IL", il_i))
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1347, in _execute_geom_edge_action
+    if not (0 <= e_idx < len(pts)):
+            ^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<=' not supported between instances of 'int' and 'tuple'

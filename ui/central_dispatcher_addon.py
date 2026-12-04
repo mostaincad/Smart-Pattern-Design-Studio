@@ -1,4 +1,5 @@
-﻿"""
+from PySide6.QtCore import Qt
+"""
 Smart Pattern Design Studio - Central Command Dispatcher Addon
 Developer: Md. Mostain Billah | Apparels Village Limited
 Hooks directly into w._run_cmd to guarantee execution across ALL modes.
@@ -18,6 +19,17 @@ def install_central_dispatcher(w):
         orig_run_cmd = getattr(w, '_run_cmd', None)
 
         def master_run_cmd(name: str):
+            if hasattr(w, "_highlight_ribbon_tool"):
+                w._highlight_ribbon_tool(name)
+            if name in ("Convert Curve to Line", "Curve to Line"):
+                if getattr(w, "selected_piece", None) is None and getattr(w.project, "pieces", None):
+                    w.selected_piece = next(iter(w.project.pieces))
+                    w.canvas.selected_piece_id = w.selected_piece.id
+                w.active_command = "Convert Curve to Line"
+                w.canvas.set_mode("CLICK_ACTION")
+                w.canvas.viewport().setCursor(Qt.CursorShape.CrossCursor)
+                w.statusBar().showMessage("Convert Curve to Line [ACTIVE - BLUE]: Click any boundary or internal curve to straighten at one click.", 6000)
+                return
             cmd_name = (name or "").strip()
             print(f"[Central_Dispatcher] Executing CAD Command: '{cmd_name}'")
 
