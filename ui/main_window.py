@@ -374,6 +374,7 @@ class GeometryEditingViewportFilter(QObject):
         self.canvas = mw.canvas
         self._drag_start_sc = None
         self._rb_rect = None
+        self._active_handle_drag = None
         self.canvas.viewport().installEventFilter(self)
 
     def _clear_rb_rect(self):
@@ -418,10 +419,48 @@ class GeometryEditingViewportFilter(QObject):
         is_point_mode = (cmd == "Select & Drag Point") or (grp == "Geometry Editing" and getattr(self.canvas, "interaction_mode", "") == "POINT_EDIT")
 
         # Function 1: Universal Box-Drag Multi-Point Selection on ANY Pattern
+        if self._active_handle_drag is not None:
+            pc, seg_idx, h_num = self._active_handle_drag
+            if etype == QEvent.Type.MouseMove:
+                pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+                sc = self.canvas.mapToScene(pos)
+                px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+                lx, ly = round(float(sc.x()) - float(px), 2), round(float(sc.y()) - float(py), 2)
+                pt = pc.points[seg_idx]
+                if h_num == 1: pt.ctrl_x, pt.ctrl_y = lx, ly
+                else: pt.ctrl2_x, pt.ctrl2_y = lx, ly
+                self.canvas.render_project(self.mw.project)
+                return True
+            elif etype == QEvent.Type.MouseButtonRelease:
+                self._active_handle_drag = None
+                self.canvas.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+                self.canvas.render_project(self.mw.project)
+                return True
+
+        if is_point_mode and etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
+            sc = self.canvas.mapToScene(pos)
+            for pc in getattr(self.mw.project, "pieces", list()):
+                px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+                lx, ly = float(sc.x()) - float(px), float(sc.y()) - float(py)
+                for idx, pt in enumerate(pc.points):
+                    for hn, (hx, hy) in ((1, (pt.ctrl_x, pt.ctrl_y)), (2, (pt.ctrl2_x, pt.ctrl2_y))):
+                        if hx is not None and hy is not None and math.hypot(float(hx) - lx, float(hy) - ly) < 15.0:
+                            self.mw.selected_piece = pc
+                            self.canvas.selected_piece_id = pc.id
+                            self.mw.undo_stack.push_state("Adjust Curve Handle", self.mw.project)
+                            self._active_handle_drag = (pc, idx, hn)
+                            self.canvas.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
+                            return True
+
         if is_point_mode:
             if etype == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
                 sc_pt = self.canvas.mapToScene(pos)
+                # Let CurveControlHandle & DraggablePointHandle receive native Qt mouse drag events!
+                for g_it in self.canvas.scene.items(sc_pt):
+                    if type(g_it).__name__ in ("CurveControlHandle", "DraggablePointHandle"):
+                        return False
                 if self._find_nearest_piece_point(sc_pt) is None:
                     self._drag_start_sc = sc_pt
                     self._clear_rb_rect()
@@ -497,6 +536,21 @@ class GeometryEditingViewportFilter(QObject):
                     self.canvas.selected_pt_indices = {p_idx}
                     self.mw._execute_geom_point_action(cmd, pc, p_idx)
                     return True
+                if cmd in ("Cusp Point", "Smooth Point (R)", "90° Defined Cusp (V)"):
+                    hit_edge = self._find_nearest_piece_edge(sc_pt)
+                    if hit_edge is not None:
+                        pc, e_idx, _ = hit_edge
+                        self.mw.selected_piece = pc
+                        self.canvas.selected_piece_id = pc.id
+                        self.canvas.selected_seg_idx = e_idx
+                        if cmd == "90° Defined Cusp (V)":
+                            self.mw._execute_geom_edge_action("Convert Line to Curve", pc, e_idx, 0.0)
+                        elif cmd == "Smooth Point (R)":
+                            self.mw._execute_geom_point_action(cmd, pc, e_idx)
+                            self.mw._execute_geom_point_action(cmd, pc, (e_idx + 1) % len(pc.points))
+                        else:
+                            self.mw._execute_geom_point_action(cmd, pc, e_idx)
+                        return True
                 return False
 
             hit_edge = self._find_nearest_piece_edge(sc_pt)
@@ -734,8 +788,9 @@ class MainWindow(QMainWindow):
             p = getattr(self, "selected_piece", None)
             if p is not None:
                 idxs = sorted(getattr(self.canvas, "selected_pt_indices", None) or ({self.canvas.selected_pt_idx} if getattr(self.canvas, "selected_pt_idx", -1) >= 0 else set()))
-                if name == "Curve Bulge" and getattr(self.canvas, "selected_seg_idx", -1) >= 0:
-                    self._execute_geom_edge_action(name, p, int(self.canvas.selected_seg_idx))
+                if name in ("Curve Bulge", "90° Defined Cusp (V)") and getattr(self.canvas, "selected_seg_idx", -1) >= 0:
+                    act_cmd = "Convert Line to Curve" if name == "90° Defined Cusp (V)" else name
+                    self._execute_geom_edge_action(act_cmd, p, int(self.canvas.selected_seg_idx))
                     return
                 elif name != "Curve Bulge" and idxs:
                     for pi in idxs:
@@ -905,23 +960,29 @@ class MainWindow(QMainWindow):
             new_u, ok = QInputDialog.getDouble(self, "Set Segment Length", f"Target Length ({u}):", round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2), 0.05, 5000.0, 2)
             if ok: self.undo_stack.push_state("Set Segment Length", self.project); set_segment_length(self.selected_piece.points, idx, to_mm(new_u, self.current_unit)); self.canvas.render_project(self.project)
         elif name in ("Line to Curve", "Convert Line to Curve", "Convert line to curve") and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
-            from Tools.Geometry_Editing.gemini_15_geometry_engine import convert_segment_to_curve
-            self.undo_stack.push_state("Convert Line to Curve", self.project)
-            convert_segment_to_curve(self.selected_piece, idx, 18.0)
-            self.canvas.selected_seg_idx = idx
-            self.canvas.set_mode("POINT_EDIT")
-            self.canvas.render_project(self.project)
+            seg_i = int(getattr(self.canvas, "selected_seg_idx", -1))
+            if seg_i < 0:
+                sel_pts = sorted(getattr(self.canvas, "selected_pt_indices", None) or set())
+                if len(sel_pts) >= 2:
+                    seg_i = sel_pts[0]
+            if 0 <= seg_i < len(self.selected_piece.points):
+                self._execute_geom_edge_action("Convert Line to Curve", self.selected_piece, seg_i)
+                return
+            self.canvas.set_mode("CLICK_ACTION")
+            self.statusBar().showMessage("Convert Line to Curve: Click any straight edge to apply 90° curve at one click.", 5000)
+            return
         elif name in ("Curve to Line", "Convert Curve to Line", "Convert curve to line") and self._require_piece():
-            idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
-            pts = self.selected_piece.points
-            if 0 <= idx < len(pts):
-                self.undo_stack.push_state("Convert Curve to Line", self.project)
-                pts[idx].out_handle = None
-                pts[(idx + 1) % len(pts)].in_handle = None
-                pts[idx].point_type = "corner"
-                self.canvas.set_mode("POINT_EDIT")
-                self.canvas.render_project(self.project)
+            seg_i = int(getattr(self.canvas, "selected_seg_idx", -1))
+            if seg_i < 0:
+                sel_pts = sorted(getattr(self.canvas, "selected_pt_indices", None) or set())
+                if len(sel_pts) >= 2:
+                    seg_i = sel_pts[0]
+            if 0 <= seg_i < len(self.selected_piece.points):
+                self._execute_geom_edge_action("Convert Curve to Line", self.selected_piece, seg_i)
+                return
+            self.canvas.set_mode("CLICK_ACTION")
+            self.statusBar().showMessage("Convert Curve to Line: Click any curved edge to straighten at one click.", 5000)
+            return
         elif name == "Modify Curve Length" and self._require_piece():
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
             pts = self.selected_piece.points
@@ -1207,17 +1268,22 @@ class MainWindow(QMainWindow):
                 self.canvas.viewport().update()
                 self.statusBar().showMessage(f"Added {len(new_indices)} Grade Point(s) (*).", 4000)
         elif cmd in ("Convert Line to Curve", "Line to Curve"):
-            self.undo_stack.push_state("Convert Line to Curve", self.project)
-            convert_segment_to_curve(pc, e_idx, 18.0)
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import convert_segment_to_90deg_curve
+            self.undo_stack.push_state("Convert Line to Curve (90°)", self.project)
+            convert_segment_to_90deg_curve(pc, e_idx, 0.36)
+            self.canvas.show_handles = True
+            self.canvas.selected_seg_idx = e_idx
             self.canvas.set_mode("POINT_EDIT")
             self.canvas.render_project(self.project)
+            self.statusBar().showMessage("Line converted to 90° tangent curve (handles active).", 3500)
         elif cmd in ("Convert Curve to Line", "Curve to Line"):
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import convert_segment_to_straight_line
             self.undo_stack.push_state("Convert Curve to Line", self.project)
-            pts[e_idx].out_handle = None
-            pts[(e_idx + 1) % len(pts)].in_handle = None
-            pts[e_idx].point_type = "corner"
+            convert_segment_to_straight_line(pc, e_idx)
+            self.canvas.selected_seg_idx = e_idx
             self.canvas.set_mode("POINT_EDIT")
             self.canvas.render_project(self.project)
+            self.statusBar().showMessage("Curve converted to straight line.", 3500)
         elif cmd == "Curve Bulge":
             b_val, ok = QInputDialog.getDouble(self, "Curve Bulge / Fullness", f"Bulge height ({u}):", round(from_mm(15.0, self.current_unit), 2), -300.0, 300.0, 2)
             if ok:

@@ -251,3 +251,79 @@ def set_point_shape_mode(piece: PatternPiece, pt_idx: int, shape_mode: str) -> b
         pt.in_handle = (round(pt.x + (p_prev.x - pt.x) * 0.25, 2), round(pt.y + (p_prev.y - pt.y) * 0.25, 2))
         pt.out_handle = (round(pt.x + (p_next.x - pt.x) * 0.25, 2), round(pt.y + (p_next.y - pt.y) * 0.25, 2))
     return True
+
+# FP04 Upgrade: Convert Line to Smooth 90-Degree Tangent Curve at One Click
+# FP04 Upgrade: Convert Line to Smooth 90-Degree Tangent Curve at One Click (Visible Bezier + Contour Curve)
+# FP04 Upgrade: Convert Line to 90° Curve Directly via Two Endpoint Bezier Handles (No Extra Point Inserted)
+# FP04 Upgrade: Convert Line to 90° Cubic Bezier Curve via Native ctrl_x/ctrl_y & ctrl2_x/ctrl2_y (Two Visible Handles, Zero Extra Points)
+def convert_segment_to_90deg_curve(piece: PatternPiece, seg_idx: int, ratio: float = 0.42) -> bool:
+    pts = getattr(piece, "points", None)
+    if pts is None:
+        return False
+    n = len(pts)
+    if not (0 <= seg_idx < n) or n < 3:
+        return False
+    a = pts[seg_idx]
+    b = pts[(seg_idx + 1) % n]
+    ax, ay = float(a.x), float(a.y)
+    bx, by = float(b.x), float(b.y)
+    dx, dy = bx - ax, by - ay
+    ln = math.hypot(dx, dy)
+    if ln < 2.0:
+        return False
+
+    ux, uy = dx / ln, dy / ln
+    area = sum(float(pts[i].x) * float(pts[(i + 1) % n].y) - float(pts[(i + 1) % n].x) * float(pts[i].y) for i in range(n))
+    sign = 1.0 if area > 0.0 else -1.0
+    nx, ny = -uy * sign, ux * sign
+
+    p_prev = pts[(seg_idx - 1) % n]
+    p_next = pts[(seg_idx + 2) % n]
+    e1x, e1y = ax - float(p_prev.x), ay - float(p_prev.y)
+    l1 = math.hypot(e1x, e1y)
+    if l1 > 1e-6:
+        u1x, u1y = e1x / l1, e1y / l1
+        pa1, pb1 = (-u1y, u1x), (u1y, -u1x)
+        t1x, t1y = pa1 if (pa1[0] * dx + pa1[1] * dy) >= (pb1[0] * dx + pb1[1] * dy) else pb1
+    else:
+        t1x, t1y = (ux + nx) * 0.7071, (uy + ny) * 0.7071
+
+    v2x, v2y = float(p_next.x) - bx, float(p_next.y) - by
+    l2 = math.hypot(v2x, v2y)
+    if l2 > 1e-6:
+        u2x, u2y = v2x / l2, v2y / l2
+        pa2, pb2 = (-u2y, u2x), (u2y, -u2x)
+        t2x, t2y = pa2 if (pa2[0] * (-dx) + pa2[1] * (-dy)) >= (pb2[0] * (-dx) + pb2[1] * (-dy)) else pb2
+    else:
+        t2x, t2y = (-ux + nx) * 0.7071, (-uy + ny) * 0.7071
+
+    arm = ln * float(ratio)
+    c1x, c1y = round(ax + t1x * arm, 2), round(ay + t1y * arm, 2)
+    c2x, c2y = round(bx + t2x * arm, 2), round(by + t2y * arm, 2)
+
+    # Populate native PatternPoint Bezier control handles (ctrl_x/y & ctrl2_x/y)
+    a.ctrl_x, a.ctrl_y = c1x, c1y
+    a.ctrl2_x, a.ctrl2_y = c2x, c2y
+    a.out_handle = (c1x, c1y)
+    b.in_handle = (c2x, c2y)
+    return True
+
+# FP05 Upgrade: Convert Curve Back to Straight Line at One Click (Clears ctrl_x/y & ctrl2_x/y)
+def convert_segment_to_straight_line(piece: PatternPiece, seg_idx: int) -> bool:
+    pts = getattr(piece, "points", None)
+    if pts is None:
+        return False
+    n = len(pts)
+    if not (0 <= seg_idx < n) or n < 3:
+        return False
+    a = pts[seg_idx]
+    b = pts[(seg_idx + 1) % n]
+    a.ctrl_x = None
+    a.ctrl_y = None
+    a.ctrl2_x = None
+    a.ctrl2_y = None
+    a.out_handle = None
+    b.in_handle = None
+    if getattr(a, "point_type", "") == "curve":
+        a.point_type = "corner"
+    return True

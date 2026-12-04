@@ -20,16 +20,33 @@ from models.project import PatternPiece, SPDProject
 
 
 class CurveControlHandle(QGraphicsEllipseItem):
-    def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved):
+    def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved, tangent_line=None):
         pt = piece.points[seg_idx]
-        super().__init__(-3.5, -3.5, 7.0, 7.0, parent_item)
+        super().__init__(-4.5, -4.5, 9.0, 9.0, parent_item)
         self.setFlag(QGraphicsEllipseItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
         self.piece, self.seg_idx, self.handle_num, self.on_curve_moved = piece, seg_idx, handle_num, on_curve_moved
+        self.tangent_line = tangent_line
         self.setPos(pt.ctrl_x if handle_num == 1 else pt.ctrl2_x, pt.ctrl_y if handle_num == 1 else pt.ctrl2_y)
-        self.setBrush(QBrush(QColor("#2563EB" if handle_num == 1 else "#0D9488")))
-        pen = QPen(QColor("#FFFFFF"), 1.0); pen.setCosmetic(True); self.setPen(pen)
+        self.setBrush(QBrush(QColor("#1D4ED8" if handle_num == 1 else "#DC2626")))
+        pen = QPen(QColor("#FFFFFF"), 1.3); pen.setCosmetic(True); self.setPen(pen)
+        self.setZValue(60.0)
         self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+        pos = self.pos()
+        if self.handle_num == 1:
+            self.piece.points[self.seg_idx].ctrl_x, self.piece.points[self.seg_idx].ctrl_y = round(pos.x(), 2), round(pos.y(), 2)
+            if self.tangent_line is not None:
+                a = self.piece.points[self.seg_idx]
+                self.tangent_line.setLine(a.x, a.y, pos.x(), pos.y())
+        else:
+            self.piece.points[self.seg_idx].ctrl2_x, self.piece.points[self.seg_idx].ctrl2_y = round(pos.x(), 2), round(pos.y(), 2)
+            if self.tangent_line is not None:
+                n = len(self.piece.points)
+                b = self.piece.points[(self.seg_idx + 1) % n]
+                self.tangent_line.setLine(b.x, b.y, pos.x(), pos.y())
 
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
@@ -178,15 +195,15 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                     continue
                 if pt.ctrl_x is not None and pt.ctrl_y is not None and self.point_edit_mode and self.show_handles:
                     nxt = self.piece.points[(idx + 1) % n]
-                    t_pen = QPen(QColor("#2563EB"), 1.0, Qt.PenStyle.DotLine); t_pen.setCosmetic(True)
-                    QGraphicsLineItem(pt.x, pt.y, pt.ctrl_x, pt.ctrl_y, self).setPen(t_pen)
-                    CurveControlHandle(self.piece, idx, 1, self, self.on_pt_edit_cb)
+                    t_pen1 = QPen(QColor("#1D4ED8"), 1.2, Qt.PenStyle.DashLine); t_pen1.setCosmetic(True)
+                    l1 = QGraphicsLineItem(pt.x, pt.y, pt.ctrl_x, pt.ctrl_y, self)
+                    l1.setPen(t_pen1)
+                    CurveControlHandle(self.piece, idx, 1, self, self.on_pt_edit_cb, tangent_line=l1)
                     if pt.ctrl2_x is not None and pt.ctrl2_y is not None:
-                        QGraphicsLineItem(pt.ctrl_x, pt.ctrl_y, pt.ctrl2_x, pt.ctrl2_y, self).setPen(t_pen)
-                        QGraphicsLineItem(pt.ctrl2_x, pt.ctrl2_y, nxt.x, nxt.y, self).setPen(t_pen)
-                        CurveControlHandle(self.piece, idx, 2, self, self.on_pt_edit_cb)
-                    else:
-                        QGraphicsLineItem(pt.ctrl_x, pt.ctrl_y, nxt.x, nxt.y, self).setPen(t_pen)
+                        t_pen2 = QPen(QColor("#DC2626"), 1.2, Qt.PenStyle.DashLine); t_pen2.setCosmetic(True)
+                        l2 = QGraphicsLineItem(nxt.x, nxt.y, pt.ctrl2_x, pt.ctrl2_y, self)
+                        l2.setPen(t_pen2)
+                        CurveControlHandle(self.piece, idx, 2, self, self.on_pt_edit_cb, tangent_line=l2)
                 if self.point_edit_mode:
                     DraggablePointHandle(self.piece, idx, idx in self.selected_pts, self.selected_pts, self, self.on_pt_select_cb, self.on_pt_edit_cb)
                 star_p = _QPP()
