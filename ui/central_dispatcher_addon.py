@@ -22,13 +22,28 @@ def install_central_dispatcher(w):
             if hasattr(w, "_highlight_ribbon_tool"):
                 w._highlight_ribbon_tool(name)
             cmd_name = (name or "").strip()
-            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
-            _sg = attach_shapegen_2026_studio(w)
-            if cmd_name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"):
-                _sg._sg_direct_dispatch(cmd_name)
+            if cmd_name == "Edit Grade Table":
+                try:
+                    from Tools.Grading.sub_tools.Gemini_X9_Exact_Grading.module import install_gemini_x9_grading
+                    g_ctrl = install_gemini_x9_grading(w)
+                    if hasattr(g_ctrl, "open_grade_table_dialog"):
+                        g_ctrl.open_grade_table_dialog()
+                    elif hasattr(w, "right_panel") and hasattr(w.right_panel, "show_grading_mode"):
+                        w.right_panel.show_grading_mode(True)
+                    w.statusBar().showMessage("Edit Grade Table [ACTIVE]: Select a Grade Point (*) to edit X/Y increments.", 5000)
+                except Exception as ex:
+                    w.statusBar().showMessage(f"Edit Grade Table: {ex}", 4000)
                 return True
-            elif getattr(_sg, "active_tool", ""):
-                _sg.set_tool("")
+            if cmd_name == "Show/Hide Graded Sizes":
+                w.canvas.show_graded_sizes = not bool(getattr(w.canvas, "show_graded_sizes", True))
+                w.canvas.render_project(w.project)
+                state_lbl = "SHOWN" if w.canvas.show_graded_sizes else "HIDDEN"
+                w.statusBar().showMessage(f"Graded Sizes Nest: {state_lbl}", 4000)
+                return True
+            if cmd_name in ("Arrange Patterns", "Arrange"):
+                from Tools.Pattern_Management.sub_tools.Arrange_And_4Zoom_Pro.module import install_arrange_and_4zoom
+                install_arrange_and_4zoom(w).arrange_all_pieces_j()
+                return True
             print(f"[Central_Dispatcher] Executing CAD Command: '{cmd_name}'")
 
             # 1. Seam Walk
@@ -52,6 +67,10 @@ def install_central_dispatcher(w):
 
             # 4. Symmetry Fold / Unfold
             if "Symmetric Piece (Fold)" in cmd_name or "Unfold Symmetric" in cmd_name or cmd_name == "Unfold":
+                from Tools.Garment_Construction.sub_tools.Clean_Symmetry_2026.module import clean_fold_or_unfold
+                clean_fold_or_unfold(w, force_mode="FOLD" if "Fold" in cmd_name else "UNFOLD")
+                return True
+            if False and ("Symmetric Piece (Fold)" in cmd_name):
                 sym_suite.toggle_unfold_fold(w)
                 return True
 

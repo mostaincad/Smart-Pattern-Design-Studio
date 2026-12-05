@@ -803,6 +803,12 @@ class MainWindow(QMainWindow):
     def _on_cursor_moved(self, x_mm: float, y_mm: float):
         u = self.current_unit.value; self.lbl_coords.setText(f"X: {from_mm(x_mm, self.current_unit):.2f} {u}  Y: {from_mm(y_mm, self.current_unit):.2f} {u}")
     def _update_toolbar(self, grp: str):
+        if getattr(self, "_in_update_toolbar", False): return
+        self._in_update_toolbar = True
+        try: self._update_toolbar_impl(grp)
+        finally: self._in_update_toolbar = False
+
+    def _update_toolbar_impl(self, grp: str):
         self._active_tool_group = grp
         allow_h = (grp in ("Geometry Editing", "Shape Generator"))
         if hasattr(self, "canvas"):
@@ -897,10 +903,18 @@ class MainWindow(QMainWindow):
                 is_act = (t_name == name)
                 act.setChecked(is_act)
                 act.setIcon(make_cad_icon(t_name, active=is_act, size=16))
-            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
-            attach_shapegen_2026_studio(self)._sg_direct_dispatch(name)
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import run_shapegen_2026_command
+            run_shapegen_2026_command(self, name)
             return
 
+        if name == "Arrange Patterns":
+            from Tools.Pattern_Management.sub_tools.Arrange_And_4Zoom_Pro.module import install_arrange_and_4zoom
+            install_arrange_and_4zoom(self).arrange_all_pieces_j()
+            return
+        if name == "Zoom Selected":
+            from Tools.Pattern_Management.sub_tools.Arrange_And_4Zoom_Pro.module import install_arrange_and_4zoom
+            install_arrange_and_4zoom(self).zoom_selected_piece()
+            return
         _alias_map = {
             
             "Convert Line to Curve": "Line to Curve",

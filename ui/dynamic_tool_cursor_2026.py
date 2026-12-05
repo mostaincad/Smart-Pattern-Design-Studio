@@ -258,4 +258,4 @@ def attach_dynamic_cursor_2026(main_win):
     def wrapped_cat(cat_name: str):
         keeper.apply_uniform(cat_name if cat_name == "Geometry Editing" else "")
         return orig_cat(cat_name)
-    main_win._update_toolbar = wrapped_cat
+    pass

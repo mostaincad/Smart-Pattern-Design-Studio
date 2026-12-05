@@ -1,4 +1,4 @@
-﻿import re
+import re
 from datetime import datetime
 
 import ezdxf
@@ -95,4 +95,4 @@ def attach_export_aama_dxf(main_win):
                 a_tb.triggered.connect(lambda: run_export_aama_dxf(main_win))
                 tb.addAction(a_tb)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch

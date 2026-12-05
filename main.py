@@ -90,6 +90,11 @@ def main():
         attach_shapegen_2026_studio(w)
     except Exception:
         pass
+    try:
+        from Tools.Pattern_Management.sub_tools.Arrange_And_4Zoom_Pro.module import install_arrange_and_4zoom
+        install_arrange_and_4zoom(w)
+    except Exception:
+        pass
     w.show()
     def _open_cli_spd_or_dxf():
         import sys

@@ -90,7 +90,7 @@ def detect_region(pc, loc):
                 cu, cv = cv, bn; g += 1
             if len(face) >= 3 and cu == u and cv == v:
                 a2 = sum(face[k][0]*face[(k+1)%len(face)][1] - face[(k+1)%len(face)][0]*face[k][1] for k in range(len(face)))
-                if a2 > 25.0: faces.append((a2*0.5, face))
+                if abs(a2) > 25.0: faces.append((abs(a2)*0.5, face))
     px, py = loc; enc = []
     for area, fp in faces:
         ins = False
@@ -158,82 +158,171 @@ class ShapeGen2026Controller(QObject):
 
     def _build_piece(self, pc, flist):
         if not flist: return
-        px, py = pc.position; target, shared = flist[0], []
-        if len(flist) > 1:
-            directed = {}
-            for fp in flist:
-                a2 = sum(fp[i][0]*fp[(i+1)%len(fp)][1] - fp[(i+1)%len(fp)][0]*fp[i][1] for i in range(len(fp)))
-                seq = list(fp) if a2 > 0 else list(reversed(fp))
-                for k in range(len(seq)):
-                    u, v = (round(seq[k][0], 2), round(seq[k][1], 2)), (round(seq[(k+1)%len(seq)][0], 2), round(seq[(k+1)%len(seq)][1], 2))
-                    if (v, u) in directed: directed.pop((v, u)); shared.append((u, v))
-                    else: directed[(u, v)] = True
-            nxt = {}
-            for u, v in directed: nxt.setdefault(u, []).append(v)
-            if nxt:
-                sv = min(nxt.keys()); m = [sv]; cv = nxt[sv].pop(0); g = 0
-                while cv != sv and g < 4000:
-                    m.append(cv); r = nxt.get(cv, [])
-                    if not r: break
-                    cv = r.pop(0); g += 1
-                if len(m) >= 3: target = m
-        self.clear_prev(True)
-        dname = "Back" if len(self.mw.project.pieces) == 1 else ("Front" if len(self.mw.project.pieces) == 2 else f"Piece_{len(self.mw.project.pieces)+1}")
-        pname, ok = QInputDialog.getText(self.mw, "Build Piece 2026 — New Pattern Name", "Enter Pattern Piece Name:", text=dname)
-        if not ok or not pname.strip(): self.set_tool(""); return
-        xs, ys = [p[0] for p in target], [p[1] for p in target]
-        min_x, min_y, max_x, max_y = min(xs), min(ys), max(xs), max(ys)
-        filt = []
-        for i, cur in enumerate(target):
-            prv, nxt_p = target[(i-1)%len(target)], target[(i+1)%len(target)]
-            if filt and math.hypot(cur[0]-filt[-1][0][0], cur[1]-filt[-1][0][1]) < 1.8: continue
-            v1x, v1y, v2x, v2y = cur[0]-prv[0], cur[1]-prv[1], nxt_p[0]-cur[0], nxt_p[1]-cur[1]
-            l1, l2 = math.hypot(v1x, v1y), math.hypot(v2x, v2y)
-            ang = math.degrees(math.acos(max(-1.0, min(1.0, (v1x*v2x+v1y*v2y)/(l1*l2))))) if l1 > 1e-4 and l2 > 1e-4 else 0.0
-            if ang >= 2.0 or i == 0: filt.append((cur, ang >= 28.0 or i == 0))
-        if len(filt) < 3: filt = [(p, True) for p in target]
-        new_pts = [PatternPoint(round(p[0]-min_x, 2), round(p[1]-min_y, 2), "corner" if st else "curve", bool(st)) for p, st in filt]
-        def in_poly(xv, yv):
-            ins = False
-            for k in range(len(target)):
-                x1, y1 = target[k]; x2, y2 = target[(k+1)%len(target)]; dx, dy = x2-x1, y2-y1; l2 = dx*dx+dy*dy
-                t = 0.0 if l2 <= 1e-8 else max(0.0, min(1.0, ((xv-x1)*dx+(yv-y1)*dy)/l2))
-                if math.hypot(xv-(x1+t*dx), yv-(y1+t*dy)) <= 3.0: return True
-                if ((y1 > yv) != (y2 > yv)) and (xv < (x2-x1)*(yv-y1)/((y2-y1) or 1e-9)+x1): ins = not ins
-            return ins
-        ext_ils = []
-        for il in getattr(pc, "internal_lines", []):
-            mx, my = (il.x1+il.x2)*0.5, (il.y1+il.y2)*0.5
-            if (in_poly(il.x1, il.y1) and in_poly(il.x2, il.y2)) or (in_poly(mx, my) and (in_poly(il.x1, il.y1) or in_poly(il.x2, il.y2))):
-                ext_ils.append(InternalLine(round(il.x1-min_x, 2), round(il.y1-min_y, 2), round(il.x2-min_x, 2), round(il.y2-min_y, 2), getattr(il, "line_type", "internal"), round(il.ctrl_x-min_x, 2) if il.ctrl_x is not None else None, round(il.ctrl_y-min_y, 2) if il.ctrl_y is not None else None, round(il.ctrl2_x-min_x, 2) if il.ctrl2_x is not None else None, round(il.ctrl2_y-min_y, 2) if il.ctrl2_y is not None else None))
-        for u, v in shared:
-            if math.hypot(v[0]-u[0], v[1]-u[1]) > 5.0:
-                ext_ils.append(InternalLine(round(u[0]-min_x, 2), round(u[1]-min_y, 2), round(v[0]-min_x, 2), round(v[1]-min_y, 2), "internal"))
-        wb, hb = max_x - min_x, max_y - min_y
-        npc = PatternPiece(id=f"pc_{uuid.uuid4().hex[:8]}", name=pname.strip(), code=f"PC-{len(self.mw.project.pieces)+1:02d}", points=new_pts, internal_lines=ext_ils, seam_allowance_mm=float(getattr(pc, "seam_allowance_mm", 10.0) or 10.0), position=(round(px+min_x, 2), round(py+max_y+45.0, 2)), grainline=((round(wb*0.2, 2), round(hb*0.5, 2)), (round(wb*0.8, 2), round(hb*0.5, 2))))
-        self.mw.undo_stack.push_state(f"Build Piece {npc.name}", self.mw.project)
-        self.mw.project.pieces.append(npc); self.mw.selected_piece = npc; self.cv.selected_piece_id = npc.id; self.cv.render_project(self.mw.project); self.set_tool("")
-        self.mw.statusBar().showMessage(f"Build Piece 2026: Created '{npc.name}' with {len(ext_ils)} internal line(s)!", 5000)
-        tmap = {"Draft Line (dX/dY)": "DRAFT_LINE", "Drag Line to Curve": "CURVE_DRAG", "Trim Line": "TRIM_LINE", "Extend to Line": "EXTEND_LINE", "Build Piece (Extract)": "BUILD_PIECE"}
-        if name in tmap:
-            ctrl.set_tool(tmap[name])
-            mw.statusBar().showMessage(f"{name} [ACTIVE]: Left/Shift+Click parts to select/remove, then Right-Click to name & create pattern!", 6000)
-            return
-        if ctrl.active_tool: ctrl.set_tool("")
-        return orig(name)
+    def _build_piece(self, pc, flist):
+        if not flist: return
+        try:
+            px, py = getattr(pc, "position", (0.0, 0.0))
+            target, shared = flist[0], []
+            if len(flist) > 1:
+                directed = {}
+                for fp in flist:
+                    a2 = sum(fp[i][0]*fp[(i+1)%len(fp)][1] - fp[(i+1)%len(fp)][0]*fp[i][1] for i in range(len(fp)))
+                    seq = list(fp) if a2 > 0 else list(reversed(fp))
+                    for k in range(len(seq)):
+                        u = (round(seq[k][0], 2), round(seq[k][1], 2))
+                        v = (round(seq[(k+1)%len(seq)][0], 2), round(seq[(k+1)%len(seq)][1], 2))
+                        if (v, u) in directed: directed.pop((v, u)); shared.append((u, v))
+                        else: directed[(u, v)] = True
+                nxt = {}
+                for u, v in directed: nxt.setdefault(u, []).append(v)
+                if nxt:
+                    sv = min(nxt.keys()); m = [sv]; cv = nxt[sv].pop(0); g = 0
+                    while cv != sv and g < 4000:
+                        m.append(cv); r = nxt.get(cv, [])
+                        if not r: break
+                        cv = r.pop(0); g += 1
+                    if len(m) >= 3: target = m
+            self.clear_prev(True)
+            pcs_list = getattr(self.mw.project, "pieces", [])
+            n_pcs = len(pcs_list)
+            dname = "Back" if n_pcs == 1 else ("Front" if n_pcs == 2 else f"Piece_{n_pcs + 1}")
+            pname, ok = QInputDialog.getText(self.mw, "Build Piece 2026 — New Pattern Name", "Enter Pattern Piece Name:", text=dname)
+            if not ok or not pname.strip(): self.set_tool(""); return
+            pname = pname.strip()
+            xs, ys = [p[0] for p in target], [p[1] for p in target]
+            min_x, min_y, max_x, max_y = min(xs), min(ys), max(xs), max(ys)
+            filt = []
+            for i, cur in enumerate(target):
+                prv, nxt_p = target[(i-1)%len(target)], target[(i+1)%len(target)]
+                if filt and math.hypot(cur[0]-filt[-1][0][0], cur[1]-filt[-1][0][1]) < 1.8: continue
+                v1x, v1y = cur[0]-prv[0], cur[1]-prv[1]
+                v2x, v2y = nxt_p[0]-cur[0], nxt_p[1]-cur[1]
+                l1, l2 = math.hypot(v1x, v1y), math.hypot(v2x, v2y)
+                ang = math.degrees(math.acos(max(-1.0, min(1.0, (v1x*v2x+v1y*v2y)/(l1*l2))))) if l1 > 1e-4 and l2 > 1e-4 else 0.0
+                if ang >= 2.0 or i == 0: filt.append((cur, ang >= 28.0 or i == 0))
+            if len(filt) < 3: filt = [(p, True) for p in target]
+            new_pts = [PatternPoint(round(p[0]-min_x, 2), round(p[1]-min_y, 2), "corner" if st else "curve", bool(st)) for p, st in filt]
+            def in_poly(xv, yv):
+                ins = False
+                for k in range(len(target)):
+                    x1, y1 = target[k]; x2, y2 = target[(k+1)%len(target)]
+                    dx, dy = x2-x1, y2-y1; l2 = dx*dx+dy*dy
+                    t = 0.0 if l2 <= 1e-8 else max(0.0, min(1.0, ((xv-x1)*dx+(yv-y1)*dy)/l2))
+                    if math.hypot(xv-(x1+t*dx), yv-(y1+t*dy)) <= 1.0: return True
+                    if ((y1 > yv) != (y2 > yv)) and (xv < (x2-x1)*(yv-y1)/((y2-y1) or 1e-9)+x1): ins = not ins
+                return ins
+            ext_ils = []
+            for il in getattr(pc, "internal_lines", []):
+                # Only keep internal lines strictly inside the extracted piece
+                if not (in_poly(il.x1, il.y1) and in_poly(il.x2, il.y2)): continue
+                mx, my = (il.x1+il.x2)*0.5, (il.y1+il.y2)*0.5
+                if not in_poly(mx, my): continue
+                # Skip if this line is part of the outer boundary itself to avoid duplicate curves!
+                is_bnd = False
+                for k in range(len(target)):
+                    bx1, by1 = target[k]; bx2, by2 = target[(k+1)%len(target)]
+                    bdx, bdy = bx2-bx1, by2-by1; bl2 = bdx*bdx + bdy*bdy
+                    if bl2 > 1e-8:
+                        t = max(0.0, min(1.0, ((mx-bx1)*bdx + (my-by1)*bdy)/bl2))
+                        if math.hypot(mx-(bx1+t*bdx), my-(by1+t*bdy)) < 1.0: is_bnd = True; break
+                if is_bnd: continue
+                c1x, c1y = getattr(il, "ctrl_x", None), getattr(il, "ctrl_y", None)
+                c2x, c2y = getattr(il, "ctrl2_x", None), getattr(il, "ctrl2_y", None)
+                try:
+                    ext_ils.append(InternalLine(round(il.x1-min_x, 2), round(il.y1-min_y, 2), round(il.x2-min_x, 2), round(il.y2-min_y, 2), getattr(il, "line_type", "internal"), round(c1x-min_x, 2) if c1x is not None else None, round(c1y-min_y, 2) if c1y is not None else None, round(c2x-min_x, 2) if c2x is not None else None, round(c2y-min_y, 2) if c2y is not None else None))
+                except Exception:
+                    ext_ils.append(InternalLine(round(il.x1-min_x, 2), round(il.y1-min_y, 2), round(il.x2-min_x, 2), round(il.y2-min_y, 2), "internal"))
+            wb, hb = max_x - min_x, max_y - min_y
+            sa = float(getattr(pc, "seam_allowance_mm", 10.0) or 10.0)
+            p_pos = (round(px + min_x, 2), round(py + max_y + 45.0, 2))
+            p_code = f"PC-{n_pcs + 1:02d}"
+            gline = ((round(wb*0.2, 2), round(hb*0.5, 2)), (round(wb*0.8, 2), round(hb*0.5, 2)))
+            try:
+                npc = PatternPiece(id=f"pc_{uuid.uuid4().hex[:8]}", name=pname, code=p_code, points=new_pts, internal_lines=ext_ils, seam_allowance_mm=sa, position=p_pos, grainline=gline)
+            except Exception:
+                npc = PatternPiece(id=f"pc_{uuid.uuid4().hex[:8]}", name=pname, code=p_code, points=new_pts, position=p_pos)
+                if hasattr(npc, "internal_lines"): npc.internal_lines = ext_ils
+                if hasattr(npc, "seam_allowance_mm"): npc.seam_allowance_mm = sa
+            if hasattr(self.mw, "undo_stack") and hasattr(self.mw.undo_stack, "push_state"):
+                self.mw.undo_stack.push_state(f"Build Piece {npc.name}", self.mw.project)
+            self.mw.project.pieces.append(npc)
+            self.mw.selected_piece = npc
+            self.cv.selected_piece_id = npc.id
+            if hasattr(self.cv, "render_project"): self.cv.render_project(self.mw.project)
+            for fn in ["update_ui", "refresh_all", "_update_piece_list", "update_piece_ui"]:
+                if hasattr(self.mw, fn): getattr(self.mw, fn)()
+            if hasattr(self.cv, "update"): self.cv.update()
+            self.set_tool("")
+            self.mw.statusBar().showMessage(f"Build Piece 2026: Created {npc.name} successfully below block!", 6000)
+        except Exception as e:
+            import traceback; traceback.print_exc()
+            self.mw.statusBar().showMessage(f"Build Piece Error: {e}", 7000)
+
+    def eventFilter(self, w, ev):
+        if not self.active_tool or w != self.cv.viewport(): return False
+        t = ev.type()
+        if self.active_tool == "BUILD_PIECE":
+            pc = self._pc()
+            if not pc: return False
+            px, py = getattr(pc, "position", (0.0, 0.0))
+            is_mouse = hasattr(ev, "pos") and callable(ev.pos)
+            loc = (0.0, 0.0)
+            if is_mouse:
+                sc = self.cv.mapToScene(ev.pos())
+                loc = (sc.x() - px, sc.y() - py)
+            if t == QEvent.Type.MouseMove and is_mouse:
+                face = detect_region(pc, loc)
+                self.clear_prev(multi=False)
+                if face and face not in self._faces:
+                    poly = QPolygonF([QPointF(x + px, y + py) for x, y in face])
+                    it = self.cv.scene.addPolygon(poly, QPen(QColor(14, 116, 144, 220), 1.5, Qt.PenStyle.DashLine), QBrush(QColor(56, 189, 248, 105)))
+                    it.setZValue(999); self._prev.append(it)
+                return False
+            if t == QEvent.Type.MouseButtonPress and is_mouse:
+                if ev.button() == Qt.MouseButton.LeftButton:
+                    face = detect_region(pc, loc)
+                    if face:
+                        if face in self._faces:
+                            idx = self._faces.index(face); self._faces.pop(idx)
+                            it = self._fitems.pop(idx)
+                            if it in self.cv.scene.items(): self.cv.scene.removeItem(it)
+                        else:
+                            self._faces.append(face)
+                            poly = QPolygonF([QPointF(x + px, y + py) for x, y in face])
+                            pen_white = QPen(QColor(14, 116, 144, 255), 2.5, Qt.PenStyle.SolidLine)
+                            brush_white = QBrush(QColor(255, 255, 255, 220))
+                            it = self.cv.scene.addPolygon(poly, pen_white, brush_white)
+                            it.setZValue(990); self._fitems.append(it)
+                        self.clear_prev(multi=False); return True
+            is_create = False
+            if t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and hasattr(ev, "button"):
+                if ev.button() == Qt.MouseButton.RightButton: is_create = True
+            elif t == QEvent.Type.MouseButtonDblClick:
+                is_create = True
+            elif t == QEvent.Type.ContextMenu:
+                is_create = True
+            elif t == QEvent.Type.KeyPress and hasattr(ev, "key"):
+                if ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter): is_create = True
+                elif ev.key() == Qt.Key.Key_Escape: self.set_tool(""); return True
+            if is_create:
+                flist = list(self._faces) if self._faces else ([detect_region(pc, loc)] if (is_mouse and detect_region(pc, loc)) else [])
+                if flist: self._build_piece(pc, flist); return True
+        return False
 
 def attach_shapegen_2026_studio(mw):
-    if getattr(mw, "_sg26", None):
-        return mw._sg26
+    if getattr(mw, "_sg26", None): return mw._sg26
     ctrl = ShapeGen2026Controller(mw)
     mw._sg26 = ctrl
     orig = mw._run_cmd
     def _wrap(name):
         if name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"):
-            ctrl._sg_direct_dispatch(name)
-            return
-        if ctrl.active_tool:
-            ctrl.set_tool("")
+            ctrl._sg_direct_dispatch(name); return
+        if ctrl.active_tool: ctrl.set_tool("")
         return orig(name)
     mw._run_cmd = _wrap
+    return ctrl
+
+def run_shapegen_2026_command(mw=None, name="", *args, **kwargs):
+    ctrl = attach_shapegen_2026_studio(mw)
+    if name: ctrl._sg_direct_dispatch(name)
     return ctrl

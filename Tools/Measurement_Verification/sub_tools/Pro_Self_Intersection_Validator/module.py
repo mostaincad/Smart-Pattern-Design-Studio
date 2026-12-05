@@ -1,4 +1,4 @@
-﻿from PySide6.QtCore import QPointF, QTimer
+from PySide6.QtCore import QPointF, QTimer
 from PySide6.QtGui import QAction, QColor, QPainterPath, QPen
 from PySide6.QtWidgets import QGraphicsPathItem, QMessageBox, QToolBar
 
@@ -94,5 +94,5 @@ def attach_pro_self_intersection_validator(main_win):
         if cat_name == "Measurement Verification":
             QTimer.singleShot(25, _inject_btn)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch
     QTimer.singleShot(250, _inject_btn)

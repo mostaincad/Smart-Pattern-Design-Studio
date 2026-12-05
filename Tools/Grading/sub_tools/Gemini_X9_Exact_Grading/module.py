@@ -1668,7 +1668,7 @@ def attach_gemini_x9_exact_grading(main_win):
             props_dock.refresh_panel()
             QTimer.singleShot(15, sync_tb)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch
 
 
 

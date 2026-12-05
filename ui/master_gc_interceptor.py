@@ -456,16 +456,27 @@ class SelfContainedGCAndCursorEngine(QObject):
                                 p1x, p1y = getattr(self, "_sym_p1_local", (0.0, 0.0))
                                 p2x, p2y = round(snap_pt.x() - px, 2), round(snap_pt.y() - py, 2)
                                 v1 = getattr(self, "_sym_v1", -1)
+                                n_pts = len(it.piece.points)
+                                edge_idx = -1
                                 if v1 >= 0 and snap_vi >= 0 and v1 != snap_vi:
-                                    from Tools.Geometry_Editing.sub_tools.Segment_Curve_Point_Suite.module import (
-                                        symmetrize_piece_by_two_points,
-                                    )
-                                    symmetrize_piece_by_two_points(it.piece, v1, snap_vi)
-                                else:
-                                    it.piece.internal_lines = [il for il in getattr(it.piece, "internal_lines", list()) if getattr(il, "line_type", "") != "symmetry_fold"]
-                                    fl = InternalLine(p1x, p1y, p2x, p2y, "symmetry_fold")
-                                    fl.label = "SYMMETRY AXIS"
-                                    it.piece.internal_lines.append(fl)
+                                    if (v1 + 1) % n_pts == snap_vi: edge_idx = v1
+                                    elif (snap_vi + 1) % n_pts == v1: edge_idx = snap_vi
+                                    else:
+                                        best_e, best_d = -1, 999.0
+                                        for ei in range(n_pts):
+                                            ep1, ep2 = it.piece.points[ei], it.piece.points[(ei + 1) % n_pts]
+                                            d = min(math.hypot(ep1.x - p1x, ep1.y - p1y) + math.hypot(ep2.x - p2x, ep2.y - p2y), math.hypot(ep1.x - p2x, ep1.y - p2y) + math.hypot(ep2.x - p1x, ep2.y - p1y))
+                                            if d < best_d: best_d, best_e = d, ei
+                                        if best_d < 25.0: edge_idx = best_e
+                                try:
+                                    from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis
+                                    define_symmetry_axis(it.piece, edge_idx)
+                                except Exception: pass
+                                it.piece.internal_lines = [il for il in getattr(it.piece, "internal_lines", list()) if getattr(il, "line_type", "") != "symmetry_fold"]
+                                fl = InternalLine(p1x, p1y, p2x, p2y, "symmetry_fold")
+                                fl.label = "SYMMETRY AXIS"
+                                it.piece.internal_lines.append(fl)
+                                it.piece.is_symmetrical_fold = True
                                 self.pts.clear()
                                 self._clear_rb()
                                 self.canvas.render_project(self.mw.project)

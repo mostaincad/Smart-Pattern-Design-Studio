@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import zipfile
 from datetime import datetime
@@ -389,4 +389,4 @@ def attach_spd_tech_container_suite(main_win):
                 a_tb.triggered.connect(lambda: open_technical_sheet_dialog(main_win))
                 tb.addAction(a_tb)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch

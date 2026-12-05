@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QBrush, QColor, QPen, QPolygonF
@@ -154,5 +154,5 @@ def attach_gemini_extract_tools(win):
                     a2 = tb.addAction("Extract Piece")
                     a2.triggered.connect(ext_flt.activate)
                     break
-    win._update_toolbar = wrapped_tb
+    pass  # stabilized toolbar switch
     wrapped_tb(getattr(win, "current_category", "Pattern Management"))

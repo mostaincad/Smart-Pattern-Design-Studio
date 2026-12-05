@@ -1414,7 +1414,7 @@ def attach_pro_industrial_pattern_print_system(main_win):
         if cat_name == "Pattern Management":
             QTimer.singleShot(25, _wire_subtoolbar_and_import_menu)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch
     QTimer.singleShot(250, _wire_subtoolbar_and_import_menu)
 
 attach_industrial_pattern_print_system = attach_pro_industrial_pattern_print_system

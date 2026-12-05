@@ -108,6 +108,25 @@ class DraggablePointHandle(QGraphicsRectItem):
                 painter.drawEllipse(QPointF(0.0, 0.0), 2.0, 2.0)
 
     def mousePressEvent(self, event):
+        try:
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import _GLOBAL_TOOL as _bp_t
+            if _bp_t is not None and getattr(_bp_t, "is_active", False):
+                sc = self.mapToScene(event.position().toPoint() if hasattr(event, "position") else event.pos())
+                if event.button() == Qt.MouseButton.RightButton:
+                    event.accept()
+                    if not _bp_t.selected_face_indices and _bp_t.planar_graph:
+                        fi = _bp_t.planar_graph.find_face_under_point((sc.x(), sc.y()))
+                        if fi is not None:
+                            _bp_t.selected_face_indices.append(fi)
+                    if _bp_t.selected_face_indices:
+                        _bp_t.confirm_build()
+                    return
+                elif event.button() == Qt.MouseButton.LeftButton:
+                    event.accept()
+                    _bp_t.on_mouse_press((sc.x(), sc.y()), Qt.MouseButton.LeftButton, event.modifiers())
+                    return
+        except Exception:
+            pass
         self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
         super().mousePressEvent(event)
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)

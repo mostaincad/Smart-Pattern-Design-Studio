@@ -1,4 +1,4 @@
-﻿import math
+import math
 from datetime import datetime
 
 from PySide6.QtCore import QMarginsF, QPointF, QRectF, Qt
@@ -285,6 +285,6 @@ def attach_export_1to1_pdf(main_win):
                 a_tb.triggered.connect(lambda: run_export_1to1_pdf(main_win))
                 tb.addAction(a_tb)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch
 
 

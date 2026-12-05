@@ -1,4 +1,4 @@
-﻿import copy
+import copy
 import math
 
 from PySide6.QtCore import Qt, QTimer
@@ -447,5 +447,5 @@ def attach_grading_rules_and_alignment(main_win):
         if cat_name == "Pattern Grading":
             QTimer.singleShot(35, _inject_step2_buttons)
         return res
-    main_win._update_toolbar = wrapped_cat
+    pass  # stabilized toolbar switch
 
