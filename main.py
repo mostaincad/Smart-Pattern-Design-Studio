@@ -95,6 +95,42 @@ def main():
         install_arrange_and_4zoom(w)
     except Exception:
         pass
+    try:
+        from PySide6.QtGui import QAction
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        def _open_gem_import():
+            import os
+            fn, _ = QFileDialog.getOpenFileName(w, "Import Gemini CAD File (.gem / .gemx)", "", "Gemini CAD Files (*.gem *.gemx);;All Files (*.*)")
+            if not fn: return
+            try:
+                from ui.gemini_import_preview_dialog import GeminiImportPreviewDialog
+                dlg = GeminiImportPreviewDialog(w, fn)
+                if dlg.exec() == dlg.DialogCode.Accepted:
+                    pcs = dlg.get_selected_pieces()
+                    if pcs:
+                        w.undo_stack.push_state("Import Gemini CAD (.gem/.gemx)", w.project)
+                        w.project.pieces.extend(pcs)
+                        w.selected_piece = pcs[0]
+                        w.canvas.selected_piece_id = pcs[0].id
+                        w.canvas.render_project(w.project)
+                        if hasattr(w, "_arrange_4zoom"):
+                            w._arrange_4zoom.arrange_all_pieces_j()
+                        w.statusBar().showMessage(f"Imported {len(pcs)} piece(s) from '{os.path.basename(fn)}'!", 6000)
+            except Exception as ex:
+                QMessageBox.warning(w, "Gemini CAD Import", f"Could not read file: {ex}")
+
+        for act in w.menuBar().actions():
+            if "File" in act.text() and act.menu():
+                for sub in act.menu().actions():
+                    if "Import" in sub.text() and sub.menu():
+                        im = sub.menu()
+                        if not any(".gem" in a.text() for a in im.actions()):
+                            ga = QAction("Gemini CAD Files (*.gem, *.gemx)...", w)
+                            ga.triggered.connect(_open_gem_import)
+                            first = im.actions()[0] if im.actions() else None
+                            im.insertAction(first, ga)
+    except Exception:
+        pass
     w.show()
     def _open_cli_spd_or_dxf():
         import sys
