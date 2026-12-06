@@ -458,6 +458,8 @@ class SelfContainedGCAndCursorEngine(QObject):
                                 v1 = getattr(self, "_sym_v1", -1)
                                 n_pts = len(it.piece.points)
                                 edge_idx = -1
+                                n_pts = len(it.piece.points)
+                                edge_idx = -1
                                 if v1 >= 0 and snap_vi >= 0 and v1 != snap_vi:
                                     if (v1 + 1) % n_pts == snap_vi: edge_idx = v1
                                     elif (snap_vi + 1) % n_pts == v1: edge_idx = snap_vi

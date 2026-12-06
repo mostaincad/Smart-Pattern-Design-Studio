@@ -327,7 +327,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             ltype = getattr(il, "line_type", "internal")
             is_il_sel = (idx_il == getattr(self, 'selected_il_idx', getattr(self, 'sel_il', -1)))
             if is_il_sel:
-                il_pen = QPen(QColor("#DC2626"), 2.0, Qt.PenStyle.SolidLine)
+                il_pen = QPen(QColor("#16A34A"), 2.0, Qt.PenStyle.SolidLine)
             elif ltype == "symmetry_fold":
                 il_pen = QPen(QColor("#2563EB"), 1.5, Qt.PenStyle.DashLine)
             elif ltype == "parallel":
@@ -652,10 +652,10 @@ class CADCanvas(QGraphicsView):
             pt = self.mapToScene(event.position().toPoint())
             if self.interaction_mode == "DRAW_POLY":
                 self.temp_points.append((round(pt.x(), 2), round(pt.y(), 2)))
-                self.scene.addEllipse(pt.x() - 3, pt.y() - 3, 6, 6, QPen(QColor("#DC2626")), QBrush(QColor("#DC2626")))
+                self.scene.addEllipse(pt.x() - 3, pt.y() - 3, 6, 6, QPen(QColor("#16A34A")), QBrush(QColor("#16A34A")))
                 if len(self.temp_points) >= 2:
                     (x1, y1), (x2, y2) = self.temp_points[-2], self.temp_points[-1]
-                    self.scene.addLine(x1, y1, x2, y2, QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine))
+                    self.scene.addLine(x1, y1, x2, y2, QPen(QColor("#16A34A"), 1.6, Qt.PenStyle.DashLine))
                 self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
             elif self.interaction_mode == "PARALLEL_DRAG":
                 from core.shape_ops import project_point_on_segment
@@ -671,9 +671,9 @@ class CADCanvas(QGraphicsView):
                             _, d = project_point_on_segment((lx, ly), (il.x1, il.y1), (il.x2, il.y2))
                             if d < best_d: best_d, best_seg = d, ((il.x1 + px, il.y1 + py), (il.x2 + px, il.y2 + py))
                         if best_seg is not None:
-                            self._par_ref = (p_obj, best_seg[0], best_seg[1]); p_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); p_pen.setCosmetic(True); self._par_preview_line = self.scene.addLine(best_seg[0][0], best_seg[0][1], best_seg[1][0], best_seg[1][1], p_pen)
+                            self._par_ref = (p_obj, best_seg[0], best_seg[1]); p_pen = QPen(QColor("#16A34A"), 1.6, Qt.PenStyle.DashLine); p_pen.setCosmetic(True); self._par_preview_line = self.scene.addLine(best_seg[0][0], best_seg[0][1], best_seg[1][0], best_seg[1][1], p_pen)
                             self._par_preview_txt = self.scene.addSimpleText("0.00", QFont("Segoe UI", 9, QFont.Weight.Bold))
-                            self._par_preview_txt.setBrush(QBrush(QColor("#DC2626"))); self._par_preview_txt.setPos(pt.x() + 8, pt.y() - 18)
+                            self._par_preview_txt.setBrush(QBrush(QColor("#16A34A"))); self._par_preview_txt.setPos(pt.x() + 8, pt.y() - 18)
                             event.accept(); return
             elif self.interaction_mode == "CLICK_ACTION":
                 self.canvas_clicked.emit(pt.x(), pt.y()); event.accept(); return
@@ -722,7 +722,7 @@ class CADCanvas(QGraphicsView):
                 self._rb_line = None
             if len(self.temp_points) >= 1:
                 lx, ly = self.temp_points[-1]
-                rp = QPen(QColor("#DC2626"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
+                rp = QPen(QColor("#16A34A"), 1.8, Qt.PenStyle.DashLine); rp.setCosmetic(True)
                 self._rb_line = self.scene.addLine(lx, ly, sx, sy, rp)
                 self._rb_line.setZValue(9998)
         if self.interaction_mode == "DRAW_POLY":
@@ -732,7 +732,7 @@ class CADCanvas(QGraphicsView):
                 except Exception: pass
                 self._snap_vis = None
             if snapped:
-                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#DC2626"), 1.8), QBrush(QColor(34, 197, 94, 90)))
+                sv = self.scene.addRect(-5.5, -5.5, 11.0, 11.0, QPen(QColor("#16A34A"), 1.8), QBrush(QColor(34, 197, 94, 90)))
                 sv.setPos(sx, sy); sv.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
                 self._snap_vis = sv
             if getattr(self, "_rb_line", None) is not None:
@@ -741,7 +741,7 @@ class CADCanvas(QGraphicsView):
                 self._rb_line = None
             if len(self.temp_points) >= 1:
                 lx, ly = self.temp_points[-1]
-                r_pen = QPen(QColor("#DC2626"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
+                r_pen = QPen(QColor("#16A34A"), 1.6, Qt.PenStyle.DashLine); r_pen.setCosmetic(True)
                 self._rb_line = self.scene.addLine(lx, ly, sx, sy, r_pen)
         if self.interaction_mode == "PARALLEL_DRAG" and self._par_ref is not None and self._par_preview_line is not None:
             _, (x1, y1), (x2, y2) = self._par_ref; dx, dy = x2 - x1, y2 - y1; ln = max(1e-6, math.hypot(dx, dy)); nx, ny = -dy / ln, dx / ln

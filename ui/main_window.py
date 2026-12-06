@@ -122,7 +122,7 @@ SUBTOOLS = {
         "Basic Shape Generator", "Geometric Shape Generator", "Garment Shape Generator",
         "Measurement-Based Shape Generator", "Curve & Contour Generator", "Custom Shape Generator",
         "Shape Library", "Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve",
-        "Trim Line", "Extend to Line", "Build Piece (Extract)"
+        "Trim Line", "Extend to Line", "Build Piece (Extract)", "Line Symmetry", "Delete Shape / Line"
     ],
 }
 
@@ -897,7 +897,7 @@ class MainWindow(QMainWindow):
             self.canvas.render_project(self.project)
             return
 
-        if name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Build Piece (Extract)"):
+        if name in ("Draft Block (Rect)", "Draft Line (dX/dY)", "Drag Line to Curve", "Trim Line", "Extend to Line", "Seam Line (Extract)"):
             self.active_command = name
             for t_name, act in getattr(self, "sub_actions", {}).items():
                 is_act = (t_name == name)
@@ -1444,6 +1444,14 @@ class MainWindow(QMainWindow):
                 self._on_multi_points_selected(pc, [new_i])
 
     def _on_canvas_clicked(self, x: float, y: float):
+        if getattr(self, "_active_tool", "") == "Line Symmetry":
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import handle_line_symmetry_click
+            if handle_line_symmetry_click(self, getattr(self, "selected_piece", None), x, y):
+                return
+        if getattr(self, "_active_tool", "") == "Line Symmetry":
+            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import create_seam_line_on_closed_zone
+            if create_seam_line_on_closed_zone(self, getattr(self, "selected_piece", None), x, y):
+                return
         u = self.current_unit.value
         if self.active_command in ("Draw Line / Polygon", "Draw Smooth Curve"): return
         if self.active_command in ("Add New Point", "Add Point on Edge"):

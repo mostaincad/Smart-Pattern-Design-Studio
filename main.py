@@ -131,6 +131,16 @@ def main():
                             im.insertAction(first, ga)
     except Exception:
         pass
+    try:
+        from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import sync_live_line_symmetries
+        _orig_rp = w.canvas.render_project
+        def _rp_with_live_line_sym(proj, *a, **kw):
+            for _pc in getattr(proj, "pieces", []):
+                sync_live_line_symmetries(_pc)
+            return _orig_rp(proj, *a, **kw)
+        w.canvas.render_project = _rp_with_live_line_sym
+    except Exception:
+        pass
     w.show()
     def _open_cli_spd_or_dxf():
         import sys

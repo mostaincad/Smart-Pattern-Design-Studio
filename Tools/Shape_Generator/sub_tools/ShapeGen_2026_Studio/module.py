@@ -191,17 +191,66 @@ class ShapeGen2026Controller(QObject):
             pname = pname.strip()
             xs, ys = [p[0] for p in target], [p[1] for p in target]
             min_x, min_y, max_x, max_y = min(xs), min(ys), max(xs), max(ys)
-            filt = []
-            for i, cur in enumerate(target):
-                prv, nxt_p = target[(i-1)%len(target)], target[(i+1)%len(target)]
-                if filt and math.hypot(cur[0]-filt[-1][0][0], cur[1]-filt[-1][0][1]) < 1.8: continue
-                v1x, v1y = cur[0]-prv[0], cur[1]-prv[1]
-                v2x, v2y = nxt_p[0]-cur[0], nxt_p[1]-cur[1]
+            # Collect source Bezier curves from pc
+            curves = []
+            for il in getattr(pc, "internal_lines", []):
+                if getattr(il, "ctrl_x", None) is not None and getattr(il, "ctrl_y", None) is not None:
+                    c1x, c1y = float(il.ctrl_x), float(il.ctrl_y)
+                    c2x = float(il.ctrl2_x) if getattr(il, "ctrl2_x", None) is not None else c1x
+                    c2y = float(il.ctrl2_y) if getattr(il, "ctrl2_y", None) is not None else c1y
+                    curves.append(((round(float(il.x1), 2), round(float(il.y1), 2)), (round(float(il.x2), 2), round(float(il.y2), 2)), (c1x, c1y), (c2x, c2y)))
+            pts_src = list(getattr(pc, "points", []))
+            for i, a in enumerate(pts_src):
+                b = pts_src[(i + 1) % len(pts_src)]
+                if getattr(a, "ctrl_x", None) is not None and getattr(a, "ctrl_y", None) is not None:
+                    c1x, c1y = float(a.ctrl_x), float(a.ctrl_y)
+                    c2x = float(a.ctrl2_x) if getattr(a, "ctrl2_x", None) is not None else c1x
+                    c2y = float(a.ctrl2_y) if getattr(a, "ctrl2_y", None) is not None else c1y
+                    curves.append(((round(float(a.x), 2), round(float(a.y), 2)), (round(float(b.x), 2), round(float(b.y), 2)), (c1x, c1y), (c2x, c2y)))
+            # Map curves to target contour to eliminate chord points
+            m_cnt = len(target)
+            spans = []
+            for p1, p2, c1, c2 in curves:
+                idx1, idx2 = -1, -1
+                for k, tp in enumerate(target):
+                    if idx1 == -1 and math.hypot(tp[0] - p1[0], tp[1] - p1[1]) < 2.0: idx1 = k
+                    if idx2 == -1 and math.hypot(tp[0] - p2[0], tp[1] - p2[1]) < 2.0: idx2 = k
+                if idx1 != -1 and idx2 != -1 and idx1 != idx2:
+                    fwd = (idx2 - idx1) % m_cnt
+                    rev = (idx1 - idx2) % m_cnt
+                    if 2 <= fwd <= 35: spans.append((idx1, idx2, c1, c2))
+                    elif 2 <= rev <= 35: spans.append((idx2, idx1, c2, c1))
+            to_remove = set()
+            handles = {}
+            for s_idx, e_idx, c1, c2 in spans:
+                curr = (s_idx + 1) % m_cnt
+                while curr != e_idx:
+                    to_remove.add(curr)
+                    curr = (curr + 1) % m_cnt
+                handles[s_idx] = (c1, c2)
+            # Build Gemini CAD clean points (Only corner points, zero blue dots on curve!)
+            new_pts = []
+            for k in range(m_cnt):
+                if k in to_remove: continue
+                tp = target[k]
+                prv = target[(k - 1) % m_cnt]
+                nxt = target[(k + 1) % m_cnt]
+                v1x, v1y = tp[0] - prv[0], tp[1] - prv[1]
+                v2x, v2y = nxt[0] - tp[0], nxt[1] - tp[1]
                 l1, l2 = math.hypot(v1x, v1y), math.hypot(v2x, v2y)
-                ang = math.degrees(math.acos(max(-1.0, min(1.0, (v1x*v2x+v1y*v2y)/(l1*l2))))) if l1 > 1e-4 and l2 > 1e-4 else 0.0
-                if ang >= 2.0 or i == 0: filt.append((cur, ang >= 28.0 or i == 0))
-            if len(filt) < 3: filt = [(p, True) for p in target]
-            new_pts = [PatternPoint(round(p[0]-min_x, 2), round(p[1]-min_y, 2), "corner" if st else "curve", bool(st)) for p, st in filt]
+                ang = math.degrees(math.acos(max(-1.0, min(1.0, (v1x * v2x + v1y * v2y) / (l1 * l2))))) if l1 > 1e-4 and l2 > 1e-4 else 0.0
+                is_crv = k in handles
+                is_corner = is_crv or ang >= 28.0 or l1 > 12.0
+                pt_obj = PatternPoint(round(tp[0] - min_x, 2), round(tp[1] - min_y, 2), "corner", True)
+                if is_crv:
+                    c1, c2 = handles[k]
+                    pt_obj.ctrl_x = round(c1[0] - min_x, 2)
+                    pt_obj.ctrl_y = round(c1[1] - min_y, 2)
+                    pt_obj.ctrl2_x = round(c2[0] - min_x, 2)
+                    pt_obj.ctrl2_y = round(c2[1] - min_y, 2)
+                new_pts.append(pt_obj)
+            if len(new_pts) < 3:
+                new_pts = [PatternPoint(round(p[0] - min_x, 2), round(p[1] - min_y, 2), "corner", True) for p in target]
             def in_poly(xv, yv):
                 ins = False
                 for k in range(len(target)):
@@ -213,11 +262,10 @@ class ShapeGen2026Controller(QObject):
                 return ins
             ext_ils = []
             for il in getattr(pc, "internal_lines", []):
-                # Only keep internal lines strictly inside the extracted piece
                 if not (in_poly(il.x1, il.y1) and in_poly(il.x2, il.y2)): continue
                 mx, my = (il.x1+il.x2)*0.5, (il.y1+il.y2)*0.5
                 if not in_poly(mx, my): continue
-                # Skip if this line is part of the outer boundary itself to avoid duplicate curves!
+                # Filter boundary duplicate lines
                 is_bnd = False
                 for k in range(len(target)):
                     bx1, by1 = target[k]; bx2, by2 = target[(k+1)%len(target)]
