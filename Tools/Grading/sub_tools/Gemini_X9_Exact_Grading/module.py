@@ -1668,7 +1668,20 @@ def attach_gemini_x9_exact_grading(main_win):
             props_dock.refresh_panel()
             QTimer.singleShot(15, sync_tb)
         return res
-    pass  # stabilized toolbar switch
+    _orig_upd = main_win._update_toolbar
+    def _x9_upd(cat):
+        r = _orig_upd(cat)
+        if cat == 'Pattern Grading':
+            sync_tb()
+            props_dock.refresh_panel()
+            props_dock.show()
+            table_dock.refresh_from_selection()
+            table_dock.show()
+        else:
+            props_dock.hide()
+            table_dock.hide()
+        return r
+    main_win._update_toolbar = _x9_upd
 
 
 

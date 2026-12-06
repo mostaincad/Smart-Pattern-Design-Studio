@@ -1,12 +1,11 @@
+# -*- coding: utf-8 -*-
 import re
 from datetime import datetime
-
 import ezdxf
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
-
-def _tessellate_piece_outline_mm(piece, steps_per_curve: int = 16) -> list:
+def _eval_curve_points_mm(piece, steps_per_curve: int = 32) -> list:
     pts = list(piece.points)
     n = len(pts)
     if n < 3:
@@ -18,31 +17,36 @@ def _tessellate_piece_outline_mm(piece, steps_per_curve: int = 16) -> list:
         c1x = getattr(a, "ctrl_x", None)
         c1y = getattr(a, "ctrl_y", None)
         if c1x is not None and c1y is not None:
-            c2x = getattr(a, "ctrl2_x", None) or c1x
-            c2y = getattr(a, "ctrl2_y", None) or c1y
+            c2x = getattr(a, "ctrl2_x", None)
+            c2y = getattr(a, "ctrl2_y", None)
+            if c2x is None or c2y is None:
+                c2x = b.x + (2.0 / 3.0) * (float(c1x) - b.x)
+                c2y = b.y + (2.0 / 3.0) * (float(c1y) - b.y)
+                c1x = a.x + (2.0 / 3.0) * (float(c1x) - a.x)
+                c1y = a.y + (2.0 / 3.0) * (float(c1y) - a.y)
             for s in range(steps_per_curve):
                 t = s / float(steps_per_curve)
                 mt = 1.0 - t
-                qx = (mt**3)*a.x + 3*(mt**2)*t*c1x + 3*mt*(t**2)*c2x + (t**3)*b.x
-                qy = (mt**3)*a.y + 3*(mt**2)*t*c1y + 3*mt*(t**2)*c2y + (t**3)*b.y
-                out.append((round(qx, 3), round(-qy, 3), 0.0))
+                qx = (mt**3)*a.x + 3*(mt**2)*t*float(c1x) + 3*mt*(t**2)*float(c2x) + (t**3)*b.x
+                qy = (mt**3)*a.y + 3*(mt**2)*t*float(c1y) + 3*mt*(t**2)*float(c2y) + (t**3)*b.y
+                out.append((round(qx, 4), round(-qy, 4)))
         else:
-            out.append((round(a.x, 3), round(-a.y, 3), 0.0))
+            out.append((round(a.x, 4), round(-a.y, 4)))
     return out
 
 def _sanitize_block_name(raw: str, idx: int) -> str:
-    clean = re.sub(r'[^A-Za-z0-9_-]', '_', (raw or f"PIECE_{idx}").strip()).upper()
+    clean = re.sub(r"[^A-Za-z0-9_-]", "_", (raw or f"PIECE_{idx}").strip()).upper()
     return (clean or f"PIECE_{idx}")[:24]
 
 def export_project_to_aama_dxf(project, dxf_path: str) -> int:
-    doc = ezdxf.new("R12")
+    doc = ezdxf.new("R2010")
     doc.header["$INSUNITS"] = 4
     for lname, col in [("1", 7), ("2", 3), ("3", 4), ("4", 1), ("6", 6), ("7", 3), ("8", 5), ("11", 1), ("13", 6), ("14", 2)]:
         if lname not in doc.layers:
             doc.layers.add(lname, color=col)
 
     msp = doc.modelspace()
-    msp.add_text("Author: Smart Pattern Design Studio", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 40.0)})
+    msp.add_text("Author: GEMINI CAD SYSTEMS", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 40.0)})
     msp.add_text(f"Creation Date: {datetime.now().strftime('%Y-%m-%d')}", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 28.0)})
     msp.add_text("Units: METRIC", dxfattribs={"layer": "8", "height": 5.0, "insert": (0.0, 16.0)})
 
@@ -50,24 +54,27 @@ def export_project_to_aama_dxf(project, dxf_path: str) -> int:
     for idx, p in enumerate(pieces, 1):
         bname = _sanitize_block_name(f"{p.name}_{idx}", idx)
         blk = doc.blocks.new(name=bname)
-        poly_pts = _tessellate_piece_outline_mm(p, 16)
+        poly_pts = _eval_curve_points_mm(p, 32)
         if len(poly_pts) >= 3:
-            blk.add_polyline2d(poly_pts, close=True, dxfattribs={"layer": "1"})
+            blk.add_lwpolyline(poly_pts, close=True, dxfattribs={"layer": "1"})
+        for pt in getattr(p, "points", list()):
+            if getattr(pt, "is_grade_point", True):
+                blk.add_point((round(pt.x, 4), round(-pt.y, 4)), dxfattribs={"layer": "2"})
         g1, g2 = p.grainline
         gx1, gy1 = g1; gx2, gy2 = g2
-        blk.add_line((round(gx1, 3), round(-gy1, 3)), (round(gx2, 3), round(-gy2, 3)), dxfattribs={"layer": "7"})
+        blk.add_line((round(gx1, 4), round(-gy1, 4)), (round(gx2, 4), round(-gy2, 4)), dxfattribs={"layer": "7"})
         for nt in getattr(p, "notches", list()):
             d = float(getattr(nt, "depth_mm", 5.0) or 5.0)
-            blk.add_line((round(nt.x, 3), round(-nt.y, 3)), (round(nt.x, 3), round(-(nt.y + d), 3)), dxfattribs={"layer": "4"})
+            blk.add_line((round(nt.x, 4), round(-nt.y, 4)), (round(nt.x, 4), round(-(nt.y + d), 4)), dxfattribs={"layer": "4"})
         for dh in getattr(p, "drill_holes", list()):
-            blk.add_point((round(dh.x, 3), round(-dh.y, 3)), dxfattribs={"layer": "13"})
+            blk.add_point((round(dh.x, 4), round(-dh.y, 4)), dxfattribs={"layer": "13"})
         for il in getattr(p, "internal_lines", list()):
             l_num = "6" if getattr(il, "line_type", "") == "symmetry_fold" else "8"
-            blk.add_line((round(il.x1, 3), round(-il.y1, 3)), (round(il.x2, 3), round(-il.y2, 3)), dxfattribs={"layer": l_num})
-        cx, cy = round((gx1 + gx2) / 2.0, 3), round(-(gy1 + gy2) / 2.0, 3)
+            blk.add_line((round(il.x1, 4), round(-il.y1, 4)), (round(il.x2, 4), round(-il.y2, 4)), dxfattribs={"layer": l_num})
+        cx, cy = round((gx1 + gx2) / 2.0, 4), round(-(gy1 + gy2) / 2.0, 4)
         blk.add_text(f"Piece Name: {p.name}", dxfattribs={"layer": "8", "height": 8.0, "insert": (cx, cy)})
         px, py = p.position
-        msp.add_blockref(bname, (round(px, 3), round(-py, 3)), dxfattribs={"layer": "1"})
+        msp.add_blockref(bname, (round(px, 4), round(-py, 4)), dxfattribs={"layer": "1"})
 
     doc.saveas(dxf_path)
     return len(pieces)
@@ -82,7 +89,8 @@ def run_export_aama_dxf(main_win):
     if not path.lower().endswith(".dxf"):
         path += ".dxf"
     cnt = export_project_to_aama_dxf(main_win.project, path)
-    QMessageBox.information(main_win, "Export DXF / AAMA", f"Exported {cnt} piece(s) successfully:\n{path}")
+    nl = chr(10)
+    QMessageBox.information(main_win, "Export DXF / AAMA", f"Exported {cnt} piece(s) successfully:{nl}{path}")
 
 def attach_export_aama_dxf(main_win):
     orig_cat = main_win._update_toolbar
@@ -95,4 +103,4 @@ def attach_export_aama_dxf(main_win):
                 a_tb.triggered.connect(lambda: run_export_aama_dxf(main_win))
                 tb.addAction(a_tb)
         return res
-    pass  # stabilized toolbar switch
+    pass

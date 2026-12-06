@@ -447,5 +447,6 @@ def attach_grading_rules_and_alignment(main_win):
         if cat_name == "Pattern Grading":
             QTimer.singleShot(35, _inject_step2_buttons)
         return res
-    pass  # stabilized toolbar switch
+    main_win._update_toolbar = wrapped_cat
+    QTimer.singleShot(80, _inject_step2_buttons)
 
