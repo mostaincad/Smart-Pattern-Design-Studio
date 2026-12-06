@@ -17,29 +17,11 @@ def rotate_piece_so_grain_aligns(piece: PatternPiece, target_mode: str = "H") ->
     angle_map = {"H": 0.0, "H_INV": 180.0, "V": 90.0, "V_INV": -90.0}
     rotate_piece_to_target_grain_angle(piece, angle_map.get(target_mode, 0.0))
 
-def fold_or_unfold_symmetry(piece: PatternPiece) -> bool:
-    ils = getattr(piece, "internal_lines", list())
-    sym_il = None
-    for il in ils:
-        if getattr(il, "line_type", "") == "symmetry_fold":
-            sym_il = il
-            break
-    # Strictly ignore pieces that do NOT have a defined Symmetry Axis line!
-    if sym_il is None:
-        return False
-
-    if getattr(piece, "_is_unfolded", False) and getattr(piece, "_saved_half_points", None):
-        # Fold back to exact original half-piece without losing any curve or point!
-        piece._saved_full_points = list(piece.points)
-        piece.points = list(piece._saved_half_points)
-        piece._is_unfolded = False
+def fold_or_unfold_symmetry(piece) -> bool:
+    from Tools.Garment_Construction.symmetry_fold_engine import fold_symmetric_piece, unfold_symmetric_piece
+    if fold_symmetric_piece(piece):
         return True
-    elif not getattr(piece, "_is_unfolded", False) and getattr(piece, "_saved_full_points", None):
-        # Unfold back to full symmetric piece
-        piece.points = list(piece._saved_full_points)
-        piece._is_unfolded = True
-        return True
-    return False
+    return unfold_symmetric_piece(piece)
 class GeminiExact2026Controller(QObject):
     def __init__(self, main_win):
         super().__init__(main_win)
@@ -172,3 +154,14 @@ def attach_gemini_exact_2026(main_win):
 
 
 from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite.module import fold_or_unfold_symmetry  # noqa: E402,F401
+
+
+def fold_or_unfold_symmetry(piece) -> bool:
+    if piece is None: return False
+    from Tools.Garment_Construction.symmetry_fold_engine import get_symmetry_axis_points, unfold_symmetric_piece, fold_symmetric_piece
+    _, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
+    dx, dy = bx - ax, by - ay
+    sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in getattr(piece, "points", [])]
+    if any(s > 3.0 for s in sides) and any(s < -3.0 for s in sides):
+        return fold_symmetric_piece(piece)
+    return unfold_symmetric_piece(piece)

@@ -1,129 +1,199 @@
-"""
-Full-Precision Garment Symmetry, Fold & Unfold Engine (Gemini CAD Precision Standard).
-"""
+# -*- coding: utf-8 -*-
 import math, copy
-from models.project import PatternPoint, Notch, DrillHole, InternalLine
+from models.project import PatternPoint, InternalLine
 
 def _reflect_point(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> tuple[float, float]:
     dx, dy = bx - ax, by - ay
-    len_sq = dx * dx + dy * dy
-    if len_sq < 1e-12: return (px, py)
-    t = ((px - ax) * dx + (py - ay) * dy) / len_sq
-    proj_x = ax + t * dx
-    proj_y = ay + t * dy
-    return (2.0 * proj_x - px, 2.0 * proj_y - py)
+    d2 = dx * dx + dy * dy
+    if d2 < 1e-12:
+        return (float(px), float(py))
+    t = ((px - ax) * dx + (py - ay) * dy) / d2
+    return (round(2.0 * (ax + t * dx) - px, 4), round(2.0 * (ay + t * dy) - py, 4))
+
+def _on_line(px: float, py: float, ax: float, ay: float, bx: float, by: float, tol: float = 1.5) -> bool:
+    dx, dy = bx - ax, by - ay
+    d = math.hypot(dx, dy)
+    if d < 1e-9:
+        return math.hypot(px - ax, py - ay) <= tol
+    return abs(dx * (py - ay) - dy * (px - ax)) / d <= tol
 
 def get_symmetry_axis_points(piece) -> tuple[int, tuple[float, float], tuple[float, float]]:
-    pts = list(getattr(piece, "points", None) or list())
+    pts = list(getattr(piece, "points", None) or [])
     n = len(pts)
-    if n < 2: return -1, (0.0, 0.0), (0.0, 0.0)
+    if n < 2:
+        return -1, (0.0, 0.0), (0.0, 0.0)
 
-    # Priority 1: User defined symmetry_fold internal line
-    for il in getattr(piece, "internal_lines", []):
-        if getattr(il, "line_type", "") in ("symmetry_fold", "fold") or getattr(il, "label", "") in ("SYMMETRY AXIS", "ON FOLD"):
-            for i in range(n):
-                p1, p2 = pts[i], pts[(i + 1) % n]
-                d1 = math.hypot(p1.x - il.x1, p1.y - il.y1) + math.hypot(p2.x - il.x2, p2.y - il.y2)
-                d2 = math.hypot(p1.x - il.x2, p1.y - il.y2) + math.hypot(p2.x - il.x1, p2.y - il.y1)
-                if d1 < 8.0 or d2 < 8.0:
-                    return i, (float(p1.x), float(p1.y)), (float(p2.x), float(p2.y))
-            return -1, (float(il.x1), float(il.y1)), (float(il.x2), float(il.y2))
+    for il in reversed(getattr(piece, "internal_lines", None) or []):
+        lt = str(getattr(il, "line_type", "")).lower()
+        lbl = str(getattr(il, "label", "")).upper()
+        if any(k in lt for k in ("sym", "fold")) or any(k in lbl for k in ("SYM", "FOLD")):
+            ax, ay, bx, by = float(il.x1), float(il.y1), float(il.x2), float(il.y2)
+            if math.hypot(bx - ax, by - ay) >= 1e-4:
+                return -1, (ax, ay), (bx, by)
 
-    # Priority 2: fold_edge_idx if set
-    f_idx = int(getattr(piece, "fold_edge_idx", -1))
-    if 0 <= f_idx < n:
-        p1 = pts[f_idx]; p2 = pts[(f_idx + 1) % n]
-        return f_idx, (float(p1.x), float(p1.y)), (float(p2.x), float(p2.y))
+    ap = getattr(piece, "symmetry_axis_pts", None)
+    if ap and len(ap) == 2:
+        (ax, ay), (bx, by) = ap
+        if math.hypot(bx - ax, by - ay) >= 1e-4:
+            return -1, (float(ax), float(ay)), (float(bx), float(by))
 
-    # Priority 3: Vertical edge (Center line), NEVER diagonal shoulder!
-    best_i = 0
-    min_ratio = 999.0
+    for attr in ("symmetry_edge_idx", "fold_edge_idx"):
+        raw = getattr(piece, attr, None)
+        if raw is not None and 0 <= int(raw) < n:
+            i = int(raw)
+            return i, (float(pts[i].x), float(pts[i].y)), (float(pts[(i + 1) % n].x), float(pts[(i + 1) % n].y))
+
+    best_i, best_len = 0, -1.0
     for i in range(n):
         p1, p2 = pts[i], pts[(i + 1) % n]
-        dx, dy = abs(p2.x - p1.x), abs(p2.y - p1.y)
-        if math.hypot(dx, dy) > 15.0:
-            ratio = dx / (dy + 1e-5)
-            if ratio < min_ratio:
-                min_ratio = ratio
-                best_i = i
+        if getattr(p1, "ctrl_x", None) is None and getattr(p1, "ctrl2_x", None) is None:
+            seg_len = math.hypot(p2.x - p1.x, p2.y - p1.y)
+            if seg_len > best_len:
+                best_len, best_i = seg_len, i
+    return best_i, (float(pts[best_i].x), float(pts[best_i].y)), (float(pts[(best_i + 1) % n].x), float(pts[(best_i + 1) % n].y))
 
-    p1, p2 = pts[best_i], pts[(best_i + 1) % n]
-    return best_i, (float(p1.x), float(p1.y)), (float(p2.x), float(p2.y))
-
-def define_symmetry_axis(piece, edge_idx: int = -1) -> bool:
-    pts = list(getattr(piece, "points", None) or list())
-    if len(pts) < 3: return False
-    f_idx = int(edge_idx) if 0 <= edge_idx < len(pts) else get_symmetry_axis_points(piece)[0]
+def define_symmetry_axis(piece, edge_idx: int = -1, p1=None, p2=None) -> bool:
+    pts = list(getattr(piece, "points", None) or [])
+    if len(pts) < 3:
+        return False
+    if p1 and p2:
+        piece.symmetry_axis_pts = ((float(p1[0]), float(p1[1])), (float(p2[0]), float(p2[1])))
+    f_idx = int(edge_idx) if 0 <= int(edge_idx) < len(pts) else get_symmetry_axis_points(piece)[0]
     piece.fold_edge_idx = f_idx
+    piece.symmetry_edge_idx = f_idx
     piece.is_symmetrical_fold = True
-    piece.mirror_pair = False
     return True
 
-def unfold_symmetric_piece(piece) -> bool:
-    pts = list(getattr(piece, "points", None) or list())
+def _extract_half_with_collinear_axis(pts: list, ax: float, ay: float, bx: float, by: float):
     n = len(pts)
-    if n < 3: return False
-    f_idx, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
-    if f_idx < 0 and math.hypot(bx - ax, by - ay) < 1e-4: return False
+    dx, dy = bx - ax, by - ay
+    on = [_on_line(p.x, p.y, ax, ay, bx, by, 1.5) for p in pts]
+    sd = [dx * (p.y - ay) - dy * (p.x - ax) for p in pts]
 
-    ordered = [pts[(f_idx + 1 + k) % n] for k in range(n)] if f_idx >= 0 else list(pts)
-    interior = ordered[1:-1] if f_idx >= 0 else ordered
-    reflected = list()
+    pos = [i for i in range(n) if not on[i] and sd[i] > 0]
+    neg = [i for i in range(n) if not on[i] and sd[i] < 0]
+    if not pos and not neg:
+        return None
+    pc = sum(1 for i in pos if getattr(pts[i], "ctrl_x", None) is not None)
+    nc = sum(1 for i in neg if getattr(pts[i], "ctrl_x", None) is not None)
+    want = 1.0 if (pos and not neg) or (pc > nc) or (pc == nc and len(pos) >= len(neg)) else -1.0
 
-    # Gemini CAD Standard: Strictly reflect control handles without creating intermediate points!
-    for pt in reversed(interior):
-        rx, ry = _reflect_point(pt.x, pt.y, ax, ay, bx, by)
-        new_pt = copy.deepcopy(pt)
-        new_pt.x = rx; new_pt.y = ry
+    # Find first vertex on axis whose NEXT vertex leaves the axis into the active half
+    # (Even if 1, 2, or 10 collinear points exist along the axis before it!)
+    start_idx = None
+    for i in range(n):
+        nxt = (i + 1) % n
+        if on[i] and not on[nxt] and (sd[nxt] * want > 0):
+            start_idx = i
+            break
+    if start_idx is None:
+        return None
 
-        c1x = getattr(new_pt, "ctrl_x", None)
-        c1y = getattr(new_pt, "ctrl_y", None)
-        c2x = getattr(new_pt, "ctrl2_x", None)
-        c2y = getattr(new_pt, "ctrl2_y", None)
+    chain = [copy.deepcopy(pts[start_idx])]
+    cur = (start_idx + 1) % n
+    for _ in range(n):
+        chain.append(copy.deepcopy(pts[cur]))
+        if on[cur] and cur != start_idx:
+            break
+        cur = (cur + 1) % n
 
-        rc1x, rc1y = (_reflect_point(float(c1x), float(c1y), ax, ay, bx, by) if c1x is not None and c1y is not None else (None, None))
-        rc2x, rc2y = (_reflect_point(float(c2x), float(c2y), ax, ay, bx, by) if c2x is not None and c2y is not None else (None, None))
+    if len(chain) < 3:
+        return None
+    for ep in (chain[0], chain[-1]):
+        rx, ry = _reflect_point(ep.x, ep.y, ax, ay, bx, by)
+        ep.x, ep.y = round(0.5 * (ep.x + rx), 4), round(0.5 * (ep.y + ry), 4)
+    chain[-1].ctrl_x = chain[-1].ctrl_y = None
+    if hasattr(chain[-1], "ctrl2_x"):
+        chain[-1].ctrl2_x = chain[-1].ctrl2_y = None
+    return chain
 
-        # Reverse traversal order: C1 and C2 are swapped
-        if rc2x is not None:
-            new_pt.ctrl_x, new_pt.ctrl_y = rc2x, rc2y
-            new_pt.ctrl2_x, new_pt.ctrl2_y = rc1x, rc1y
-        elif rc1x is not None:
-            new_pt.ctrl_x, new_pt.ctrl_y = rc1x, rc1y
+def unfold_symmetric_piece(piece) -> bool:
+    pts = list(getattr(piece, "points", None) or [])
+    n = len(pts)
+    if n < 3:
+        return False
+    _, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
+    dx, dy = bx - ax, by - ay
+    if math.hypot(dx, dy) < 1e-4:
+        return False
 
-        reflected.append(new_pt)
+    sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in pts if not _on_line(pt.x, pt.y, ax, ay, bx, by, 1.5)]
+    if any(s > 0 for s in sides) and any(s < 0 for s in sides):
+        return False
 
-    full_pts = ordered + reflected if f_idx >= 0 else ordered
-    cleaned = list()
-    for pt in full_pts:
-        if not cleaned or math.hypot(pt.x - cleaned[-1].x, pt.y - cleaned[-1].y) > 0.05:
+    chain = _extract_half_with_collinear_axis(pts, ax, ay, bx, by)
+    if not chain:
+        return False
+
+    m = len(chain) - 1
+    mir = [
+        PatternPoint(chain[k].x, chain[k].y, getattr(chain[k], "point_type", "corner"), getattr(chain[k], "is_grade_point", True))
+        if k in (0, m) else
+        PatternPoint(*_reflect_point(chain[k].x, chain[k].y, ax, ay, bx, by), getattr(chain[k], "point_type", "corner"), getattr(chain[k], "is_grade_point", True))
+        for k in range(m + 1)
+    ]
+
+    full = [copy.deepcopy(chain[k]) for k in range(m)]
+    for k in range(m - 1, -1, -1):
+        src, dst = chain[k], mir[k + 1]
+        c1x, c1y = getattr(src, "ctrl_x", None), getattr(src, "ctrl_y", None)
+        c2x, c2y = getattr(src, "ctrl2_x", None), getattr(src, "ctrl2_y", None)
+        if c1x is not None and c1y is not None and c2x is not None and c2y is not None:
+            dst.ctrl_x, dst.ctrl_y = _reflect_point(float(c2x), float(c2y), ax, ay, bx, by)
+            if hasattr(dst, "ctrl2_x"):
+                dst.ctrl2_x, dst.ctrl2_y = _reflect_point(float(c1x), float(c1y), ax, ay, bx, by)
+        elif c1x is not None and c1y is not None:
+            dst.ctrl_x, dst.ctrl_y = _reflect_point(float(c1x), float(c1y), ax, ay, bx, by)
+        full.append(dst)
+
+    cleaned = []
+    for pt in full:
+        if cleaned and math.hypot(pt.x - cleaned[-1].x, pt.y - cleaned[-1].y) <= 0.05:
+            if getattr(pt, "ctrl_x", None) is not None:
+                cleaned[-1].ctrl_x, cleaned[-1].ctrl_y = pt.ctrl_x, pt.ctrl_y
+                if hasattr(pt, "ctrl2_x"):
+                    cleaned[-1].ctrl2_x, cleaned[-1].ctrl2_y = pt.ctrl2_x, pt.ctrl2_y
+        else:
             cleaned.append(pt)
     if len(cleaned) >= 2 and math.hypot(cleaned[0].x - cleaned[-1].x, cleaned[0].y - cleaned[-1].y) <= 0.05:
         cleaned.pop()
 
-    new_ilines = list()
-    for il in list(getattr(piece, "internal_lines", None) or list()):
-        if getattr(il, "line_type", "") in ("symmetry_fold", "fold"): continue
-        new_ilines.append(il)
-        rx1, ry1 = _reflect_point(il.x1, il.y1, ax, ay, bx, by)
-        rx2, ry2 = _reflect_point(il.x2, il.y2, ax, ay, bx, by)
-        il_cp = copy.deepcopy(il)
-        il_cp.x1, il_cp.y1, il_cp.x2, il_cp.y2 = rx1, ry1, rx2, ry2
-
-        c1x = getattr(il, "ctrl_x", None)
-        c1y = getattr(il, "ctrl_y", None)
-        c2x = getattr(il, "ctrl2_x", None)
-        c2y = getattr(il, "ctrl2_y", None)
-        if c1x is not None and c1y is not None:
-            il_cp.ctrl_x, il_cp.ctrl_y = _reflect_point(float(c1x), float(c1y), ax, ay, bx, by)
-        if c2x is not None and c2y is not None:
-            il_cp.ctrl2_x, il_cp.ctrl2_y = _reflect_point(float(c2x), float(c2y), ax, ay, bx, by)
-        new_ilines.append(il_cp)
-
-    new_ilines.append(InternalLine(ax, ay, bx, by, "fold"))
-
+    # Keep symmetry axis line spanning the full outer endpoints (chain[0] -> chain[m])
+    ax_full, ay_full = float(chain[0].x), float(chain[0].y)
+    bx_full, by_full = float(chain[-1].x), float(chain[-1].y)
     piece.points = cleaned
-    piece.internal_lines = new_ilines
+    piece.internal_lines = [
+        il for il in getattr(piece, "internal_lines", [])
+        if not any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))
+    ]
+    fl = InternalLine(ax_full, ay_full, bx_full, by_full, "symmetry_fold")
+    fl.label = "SYMMETRY AXIS"
+    fl.color = "#16A34A"
+    piece.internal_lines.append(fl)
+    piece.symmetry_axis_pts = ((ax_full, ay_full), (bx_full, by_full))
     piece.is_symmetrical_fold = False
-    piece.fold_edge_idx = -1
+    piece.fold_edge_idx = piece.symmetry_edge_idx = -1
+    return True
+
+def fold_symmetric_piece(piece) -> bool:
+    pts = list(getattr(piece, "points", None) or [])
+    n = len(pts)
+    if n < 4:
+        return False
+    _, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
+    dx, dy = bx - ax, by - ay
+    if math.hypot(dx, dy) < 1e-4:
+        return False
+
+    sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in pts if not _on_line(pt.x, pt.y, ax, ay, bx, by, 1.5)]
+    if not (any(s > 0 for s in sides) and any(s < 0 for s in sides)):
+        return False
+
+    chain = _extract_half_with_collinear_axis(pts, ax, ay, bx, by)
+    if not chain:
+        return False
+
+    piece.points = chain
+    piece.is_symmetrical_fold = True
+    piece.fold_edge_idx = piece.symmetry_edge_idx = len(chain) - 1
     return True

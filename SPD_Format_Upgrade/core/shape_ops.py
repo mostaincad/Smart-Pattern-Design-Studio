@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from shapely.geometry import Polygon
 
@@ -201,25 +201,61 @@ def compute_segment_arc_length_mm(a: PatternPoint, b: PatternPoint, steps: int =
         px, py = qx, qy
     return total
 
-def mirror_piece_across_segment(points: list[PatternPoint], seg_idx: int) -> list[PatternPoint]:
+def mirror_piece_across_segment(points, seg_idx: int):
+    import copy, math
+    from models.project import PatternPoint
     n = len(points)
-    if n < 3 or seg_idx < 0 or seg_idx >= n:
+    if n < 3:
         return points
-    a, b = points[seg_idx], points[(seg_idx + 1) % n]
-    dx, dy = b.x - a.x, b.y - a.y
-    l2 = dx * dx + dy * dy
-    if l2 < 1e-8:
+    i1 = seg_idx % n
+    i2 = (seg_idx + 1) % n
+    ax1, ay1 = float(points[i1].x), float(points[i1].y)
+    ax2, ay2 = float(points[i2].x), float(points[i2].y)
+    dx, dy = ax2 - ax1, ay2 - ay1
+    d2 = dx * dx + dy * dy
+    if d2 < 1e-9:
         return points
-    def refl(px: float, py: float) -> tuple[float, float]:
-        t = ((px - a.x) * dx + (py - a.y) * dy) / l2
-        projx, projy = a.x + t * dx, a.y + t * dy
-        return round(2 * projx - px, 2), round(2 * projy - py, 2)
-    ordered = [points[(seg_idx + 1 + k) % n] for k in range(n)]
-    mirrored: list[PatternPoint] = list()
-    for orig in reversed(ordered[1:-1]):
-        rx, ry = refl(orig.x, orig.y)
-        mirrored.append(PatternPoint(rx, ry, orig.point_type, orig.is_grade_point))
-    return ordered + mirrored
+
+    def refl(x, y):
+        t = ((x - ax1) * dx + (y - ay1) * dy) / d2
+        px, py = ax1 + t * dx, ay1 + t * dy
+        return round(2.0 * px - x, 2), round(2.0 * py - y, 2)
+
+    # Walk around original half-piece starting at axis end i2 -> ... -> axis start i1
+    chain = [copy.deepcopy(points[(i2 + k) % n]) for k in range(n)]
+    mirrored = []
+    # Reverse chain (excluding endpoints i1, i2 which lie on axis) and attach mirrored Bezier handles
+    # Walk backward along segments chain[k] -> chain[k+1]; the reversed segment starts at Mirror(chain[k+1])
+    for k in range(len(chain) - 2, 0, -1):
+        src = chain[k]
+        nx, ny = refl(src.x, src.y)
+        mp = PatternPoint(nx, ny, "corner", src.is_grade_point)
+        # Attach mirrored handle of chain[k]->chain[k+1] onto the PREVIOUS mirrored point (which is Mirror(chain[k+1]))!
+        seg_owner = chain[k]
+        target_pt = mirrored[-1] if mirrored else chain[0]
+        if getattr(seg_owner, "ctrl_x", None) is not None and getattr(seg_owner, "ctrl_y", None) is not None:
+            if getattr(seg_owner, "ctrl2_x", None) is not None and getattr(seg_owner, "ctrl2_y", None) is not None:
+                target_pt.ctrl_x, target_pt.ctrl_y = refl(seg_owner.ctrl2_x, seg_owner.ctrl2_y)
+                target_pt.ctrl2_x, target_pt.ctrl2_y = refl(seg_owner.ctrl_x, seg_owner.ctrl_y)
+            else:
+                target_pt.ctrl_x, target_pt.ctrl_y = refl(seg_owner.ctrl_x, seg_owner.ctrl_y)
+        mirrored.append(mp)
+
+    # Also check first segment chain[0] -> chain[1] handle onto last mirrored point -> chain[0]
+    if mirrored and getattr(chain[0], "ctrl_x", None) is not None and getattr(chain[0], "ctrl_y", None) is not None:
+        if getattr(chain[0], "ctrl2_x", None) is not None and getattr(chain[0], "ctrl2_y", None) is not None:
+            mirrored[-1].ctrl_x, mirrored[-1].ctrl_y = refl(chain[0].ctrl2_x, chain[0].ctrl2_y)
+            mirrored[-1].ctrl2_x, mirrored[-1].ctrl2_y = refl(chain[0].ctrl_x, chain[0].ctrl_y)
+        else:
+            mirrored[-1].ctrl_x, mirrored[-1].ctrl_y = refl(chain[0].ctrl_x, chain[0].ctrl_y)
+
+    out = []
+    for pt in chain + mirrored:
+        if not out or math.hypot(pt.x - out[-1].x, pt.y - out[-1].y) > 0.25:
+            out.append(pt)
+    if len(out) > 2 and math.hypot(out[0].x - out[-1].x, out[0].y - out[-1].y) <= 0.25:
+        out.pop()
+    return out
 
 def apply_shrinkage_to_points(points: list[PatternPoint], shrink_x_pct: float, shrink_y_pct: float) -> None:
     sx = 1.0 + (shrink_x_pct / 100.0)

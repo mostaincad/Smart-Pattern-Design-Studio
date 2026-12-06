@@ -88,7 +88,7 @@ from ui.properties_panel import RightPropertiesPanel
 SUBTOOLS = {
     "Pattern Management": [
         "Select Pattern", "Duplicate Piece", "Rotate Piece (deg)", "Flip Horizontal", "Flip Vertical",
-        "Symmetric Piece (Fold)", "Piece Shrinkage (%)", "Extract Seam Line", "Uniform Seam Allowance",
+        "Piece Shrinkage (%)", "Extract Seam Line", "Uniform Seam Allowance",
         "Align Pieces (Top)", "Arrange Patterns", "Piece Properties Table", "Delete Piece"
     ],
     "Geometry Editing": [
@@ -104,7 +104,7 @@ SUBTOOLS = {
         "Draw Smooth Curve", "Trace Intersection Contour", "Finish Drawing"
     ],
     "Garment Construction": [
-        "Create Grain Axis", "Align Grain H", "Align Grain V",
+        "Create Grain Axis", "Create Grain Axis to All", "Align Grain H", "Align Grain V",
         "Define Symmetry Axis", "Unfold Symmetric Piece", "Set Fold Line",
         "Create Dart", "Slash & Spread", "Add Pleat (Knife/Box)",
         "Create Distance Notch", "Create Percent Notch", "Intersection Notch",
@@ -1011,6 +1011,9 @@ class MainWindow(QMainWindow):
         elif name == "Rotate Piece (deg)" and self._require_piece():
             ang, ok = QInputDialog.getDouble(self, "Rotate Piece", "Rotation Angle (degrees):", self.selected_piece.rotation_deg, -360.0, 360.0, 1)
             if ok: self.undo_stack.push_state("Rotate Piece", self.project); self.selected_piece.rotation_deg = ang; self.right_panel.set_piece(self.selected_piece); self.canvas.render_project(self.project)
+        elif name == "Create Grain Axis to All":
+            from ui.master_gc_interceptor import open_grainline_to_all_dialog
+            open_grainline_to_all_dialog(self, default_all=True)
         elif name == "Symmetric Piece (Fold)" and self._require_piece():
             idx = max(self.canvas.selected_seg_idx, 0); self.undo_stack.push_state("Symmetric Piece", self.project); self.selected_piece.points = mirror_piece_across_segment(self.selected_piece.points, idx); self.canvas.render_project(self.project)
         elif name == "Piece Shrinkage (%)" and self._require_piece():

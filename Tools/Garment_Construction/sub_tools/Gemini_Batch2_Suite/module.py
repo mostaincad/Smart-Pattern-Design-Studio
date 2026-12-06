@@ -1,4 +1,4 @@
-﻿import math
+import math
 
 from PySide6.QtWidgets import (
     QComboBox,
@@ -180,7 +180,7 @@ def attach_gemini_batch2(main_win):
             if fold_or_unfold_symmetry(main_win.selected_piece):
                 main_win.canvas.render_project(main_win.project)
             else:
-                QMessageBox.information(main_win, "Symmetry", "Click 'Define Symmetry Axis' and click 2 axis endpoints (or an edge) first.")
+                from Tools.Garment_Construction.symmetry_fold_engine import unfold_symmetric_piece as _u, fold_symmetric_piece as _f; (_f(main_win.selected_piece) or _u(main_win.selected_piece)) and main_win.canvas.render_project(main_win.project)
             return
         if name == "Align Grain H":
             if not _ensure_selected_piece(main_win): return

@@ -374,3 +374,52 @@ def run_shapegen_2026_command(mw=None, name="", *args, **kwargs):
     ctrl = attach_shapegen_2026_studio(mw)
     if name: ctrl._sg_direct_dispatch(name)
     return ctrl
+
+
+# === LECTRA MODARIS SYM2 LIVE LINE SYMMETRY ===
+import copy as _s2_copy, math as _s2_math
+
+def _s2_ref(px, py, ax1, ay1, ax2, ay2):
+    dx, dy = ax2 - ax1, ay2 - ay1
+    d2 = dx * dx + dy * dy
+    if d2 < 1e-12: return px, py
+    t = ((px - ax1) * dx + (py - ay1) * dy) / d2
+    return round(2.0 * (ax1 + t * dx) - px, 4), round(2.0 * (ay1 + t * dy) - py, 4)
+
+def sync_live_line_symmetries(piece):
+    lines = getattr(piece, "internal_lines", None) or []
+    by_id = {getattr(il, "id", i): il for i, il in enumerate(lines)}
+    for il in lines:
+        src, ax = by_id.get(getattr(il, "sym_source_id", None)), by_id.get(getattr(il, "sym_axis_id", None))
+        if src and ax:
+            il.x1, il.y1 = _s2_ref(src.x1, src.y1, ax.x1, ax.y1, ax.x2, ax.y2)
+            il.x2, il.y2 = _s2_ref(src.x2, src.y2, ax.x1, ax.y1, ax.x2, ax.y2)
+            if getattr(src, "ctrl_x", None) is not None:
+                il.ctrl_x, il.ctrl_y = _s2_ref(src.ctrl_x, src.ctrl_y, ax.x1, ax.y1, ax.x2, ax.y2)
+            if getattr(src, "ctrl2_x", None) is not None:
+                il.ctrl2_x, il.ctrl2_y = _s2_ref(src.ctrl2_x, src.ctrl2_y, ax.x1, ax.y1, ax.x2, ax.y2)
+
+def handle_line_symmetry_click(piece, cx, cy, state, tol=8.0):
+    lines = getattr(piece, "internal_lines", None) or []
+    best_i, best_d = -1, tol
+    for i, il in enumerate(lines):
+        dx, dy = il.x2 - il.x1, il.y2 - il.y1
+        d2 = dx * dx + dy * dy
+        t = 0.0 if d2 < 1e-12 else max(0.0, min(1.0, ((cx - il.x1) * dx + (cy - il.y1) * dy) / d2))
+        d = _s2_math.hypot(cx - (il.x1 + t * dx), cy - (il.y1 + t * dy))
+        if d <= best_d: best_d, best_i = d, i
+    if best_i < 0: return "Click on an internal line."
+    if state.get("sym2_src") is None:
+        state["sym2_src"] = best_i
+        return "Click 2: Select symmetry axis line."
+    si = state.pop("sym2_src")
+    if si == best_i or si >= len(lines): return "Pick a different axis line."
+    src, ax = lines[si], lines[best_i]
+    if not getattr(src, "id", None): src.id = f"il_{id(src)}"
+    if not getattr(ax, "id", None): ax.id = f"il_{id(ax)}"
+    m = _s2_copy.deepcopy(src)
+    m.id = f"il_sym_{id(m)}"
+    m.sym_source_id, m.sym_axis_id = src.id, ax.id
+    lines.append(m)
+    sync_live_line_symmetries(piece)
+    return "Sym2 line created."

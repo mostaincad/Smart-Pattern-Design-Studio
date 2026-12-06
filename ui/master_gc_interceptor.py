@@ -236,17 +236,27 @@ class SelfContainedGCAndCursorEngine(QObject):
                     self.mw.statusBar().showMessage("Fold / Symmetry Axis Created", 3000)
             return
 
-        if name in ("Unfold Symmetric Piece", "Symmetric Piece (Fold)", "Symmetric Piece Fold"):
+        if name in ("Unfold Symmetric Piece", "Symmetric Piece (Fold)", "Symmetric Piece Fold", "Fold / Unfold"):
             p = self._ensure_piece()
-            if not p: return
-            from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite.module import (
-                fold_or_unfold_symmetry,
+            if not p:
+                return
+            from Tools.Garment_Construction.symmetry_fold_engine import (
+                get_symmetry_axis_points as _g_axis,
+                unfold_symmetric_piece as _u_sym,
+                fold_symmetric_piece as _f_sym,
             )
-            self.mw.undo_stack.push_state("Unfold Symmetric Piece", self.mw.project)
+            def fold_or_unfold_symmetry(pc):
+                _, (ax, ay), (bx, by) = _g_axis(pc)
+                dx, dy = bx - ax, by - ay
+                sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in getattr(pc, "points", [])]
+                is_unfolded = any(s > 3.0 for s in sides) and any(s < -3.0 for s in sides)
+                return _f_sym(pc) if is_unfolded else _u_sym(pc)
+            self.mw.undo_stack.push_state("Fold / Unfold Symmetry", self.mw.project)
             if fold_or_unfold_symmetry(p):
+                self.mw.right_panel.set_piece(p)
                 self.canvas.render_project(self.mw.project)
-            else:
-                QMessageBox.information(self.mw, "Symmetry Fold / Unfold", "Define a Symmetry Axis on this piece first using Define Symmetry Axis.")
+                if hasattr(self.mw, "statusBar"):
+                    self.mw.statusBar().showMessage("Symmetry Fold / Unfold Applied (Curves Preserved)!", 4000)
             return
 
     def eventFilter(self, obj, event):
@@ -472,7 +482,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                                         if best_d < 25.0: edge_idx = best_e
                                 try:
                                     from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis
-                                    define_symmetry_axis(it.piece, edge_idx)
+                                    define_symmetry_axis(it.piece, edge_idx, p1=(p1x, p1y), p2=(p2x, p2y))
                                 except Exception: pass
                                 it.piece.internal_lines = [il for il in getattr(it.piece, "internal_lines", list()) if getattr(il, "line_type", "") != "symmetry_fold"]
                                 fl = InternalLine(p1x, p1y, p2x, p2y, "symmetry_fold")
@@ -538,3 +548,66 @@ def attach_master_interceptor(main_win):
             return orig_run(self, name)
         cls._on_subtool_triggered = safe_sub
         cls._run_cmd = safe_run
+
+
+# === NON-BLOCKING GRAINLINE TO ALL PATTERNS ===
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QRadioButton, QCheckBox, QButtonGroup
+
+class GrainlineDirectionDialog(QDialog):
+    def __init__(self, parent=None, default_all=True):
+        super().__init__(parent)
+        self.setWindowTitle("Grainline")
+        self.setModal(False)
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel("<b>Please select direction</b>"))
+        self.grp = QButtonGroup(self)
+        for i, txt in enumerate(["0? (Horizontal)", "90? (Vertical)", "45? (Bias)", "135? (Cross Bias)"]):
+            rb = QRadioButton(txt)
+            if i == 0: rb.setChecked(True)
+            self.grp.addButton(rb, i)
+            lay.addWidget(rb)
+        self.chk_all = QCheckBox("Check to all pieces")
+        self.chk_all.setChecked(bool(default_all))
+        lay.addWidget(self.chk_all)
+        row = QHBoxLayout()
+        btn = QPushButton("Finish")
+        btn.clicked.connect(self.accept)
+        row.addStretch(1); row.addWidget(btn)
+        lay.addLayout(row)
+
+def apply_grainline_to_all_patterns(host, angle_deg=0.0, to_all=True):
+    proj = getattr(host, "project", None)
+    pieces = list(getattr(proj, "pieces", None) or [])
+    if not pieces: return False
+    sel = getattr(host, "selected_piece", None)
+    targets = pieces if to_all else ([sel] if sel else [pieces[0]])
+    if hasattr(host, "undo_stack") and hasattr(host.undo_stack, "push_state"):
+        host.undo_stack.push_state("Create Grain Axis to All", proj)
+    ux, uy = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+    sz = str(getattr(proj, "base_size", None) or getattr(proj, "active_size", None) or "XL")
+    for p in targets:
+        pts = list(getattr(p, "points", None) or [])
+        if not pts: continue
+        xs, ys = [pt.x for pt in pts], [pt.y for pt in pts]
+        cx, cy = 0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))
+        sp = max(24.0, 0.30 * max(max(xs) - min(xs), max(ys) - min(ys)))
+        x1, y1 = round(cx - 0.5 * sp * ux, 2), round(cy - 0.5 * sp * uy, 2)
+        x2, y2 = round(cx + 0.5 * sp * ux, 2), round(cy + 0.5 * sp * uy, 2)
+        p.grainline = ((x1, y1), (x2, y2))
+        p.size_label = sz
+        ils = [il for il in getattr(p, "internal_lines", []) if getattr(il, "line_type", "") != "grainline"]
+        gl = InternalLine(x1, y1, x2, y2, "grainline")
+        gl.label = sz
+        ils.append(gl)
+        p.internal_lines = ils
+    if hasattr(host, "canvas") and hasattr(host.canvas, "render_project"):
+        host.canvas.render_project(proj)
+    return True
+
+def open_grainline_to_all_dialog(host, default_all=True):
+    dlg = GrainlineDirectionDialog(host, default_all=default_all)
+    angles = {0: 0.0, 1: 90.0, 2: 45.0, 3: 135.0}
+    dlg.accepted.connect(lambda: apply_grainline_to_all_patterns(host, angles.get(dlg.grp.checkedId(), 0.0), dlg.chk_all.isChecked()))
+    dlg.show()
+    host._grainline_dir_dlg = dlg
+    return dlg
