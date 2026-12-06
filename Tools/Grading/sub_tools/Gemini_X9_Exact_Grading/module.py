@@ -1545,6 +1545,29 @@ def attach_gemini_x9_exact_grading(main_win):
     # Stack Grading Table ABOVE Grading Properties on the Right Dock Area!
     main_win.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, table_dock)
     main_win.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, props_dock)
+    # Compact 1.75-inch (168px) width + 4-row button grid for Grading Properties
+    try:
+        from PySide6.QtWidgets import QGridLayout, QPushButton
+        props_dock.setMinimumWidth(168)
+        props_dock.setMaximumWidth(174)
+        w_in = props_dock.widget()
+        if w_in is not None:
+            w_in.setMinimumWidth(164)
+            w_in.setMaximumWidth(170)
+            btns = [b for b in w_in.findChildren(QPushButton) if b.text().strip() != "Set"]
+            if len(btns) >= 6 and w_in.layout() is not None:
+                for b in btns:
+                    b.setStyleSheet("padding: 2px 3px; font-size: 10px;")
+                    if b.parentWidget() and b.parentWidget().layout():
+                        b.parentWidget().layout().removeWidget(b)
+                g4 = QGridLayout()
+                g4.setSpacing(3)
+                g4.setContentsMargins(0, 2, 0, 2)
+                for idx, b in enumerate(btns):
+                    g4.addWidget(b, idx // 2, idx % 2)
+                w_in.layout().addLayout(g4)
+    except Exception:
+        pass
     table_dock.setFloating(True)
     table_dock.hide()
     props_dock.hide()
@@ -1673,6 +1696,7 @@ def attach_gemini_x9_exact_grading(main_win):
         r = _orig_upd(cat)
         if cat == 'Pattern Grading':
             sync_tb()
+            if hasattr(main_win, "right_panel"): main_win.right_panel.hide()
             props_dock.refresh_panel()
             props_dock.show()
             table_dock.refresh_from_selection()
@@ -1680,6 +1704,7 @@ def attach_gemini_x9_exact_grading(main_win):
         else:
             props_dock.hide()
             table_dock.hide()
+            if hasattr(main_win, "right_panel"): main_win.right_panel.show()
         return r
     main_win._update_toolbar = _x9_upd
 
