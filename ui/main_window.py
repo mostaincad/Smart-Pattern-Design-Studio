@@ -950,7 +950,16 @@ class MainWindow(QMainWindow):
         for p in self.project.pieces:
             self.canvas.ghost_map[p.id] = list(p.get_seam_coords())
         self.canvas.render_project(self.project)
-    def _on_select(self, p): self.selected_piece = p; self.right_panel.set_piece(p); self.lbl_sel.setText(f"Selected: {p.name}")
+    def _on_select(self, p):
+        self.selected_piece = p
+        self.right_panel.set_piece(p)
+        self.lbl_sel.setText(f"Selected: {p.name}")
+        if hasattr(self, "il_box") and p:
+            sym_idx = next((i for i, il in enumerate(getattr(p, "internal_lines", [])) if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))), -1)
+            if sym_idx >= 0:
+                self.il_box.show_line(sym_idx)
+            elif self.il_box.isVisible():
+                self.il_box.hide_and_restore()
     def _on_move(self, p, pos):
         self._ensure_ghost(p); self.undo_stack.push_state(f"Move {p.name}", self.project); p.position = pos
     def _select_all_geom(self):

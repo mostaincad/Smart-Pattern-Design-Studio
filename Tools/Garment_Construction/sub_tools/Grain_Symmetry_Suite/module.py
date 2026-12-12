@@ -501,3 +501,14 @@ def attach_grain_symmetry_2026(main_win):
             ctrl._do_unfold(); return
         return orig_run(name)
     main_win._run_cmd = wrapped_run
+
+def fold_or_unfold_symmetry(piece) -> bool:
+    if piece is None: return False
+    import math
+    from Tools.Garment_Construction.symmetry_fold_engine import get_symmetry_axis_points, fold_symmetric_piece, unfold_symmetric_piece
+    _, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
+    dx, dy = bx - ax, by - ay
+    sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in getattr(piece, "points", [])]
+    if any(s > 3.0 for s in sides) and any(s < -3.0 for s in sides):
+        return fold_symmetric_piece(piece)
+    return unfold_symmetric_piece(piece)

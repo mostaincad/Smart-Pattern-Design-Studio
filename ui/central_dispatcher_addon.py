@@ -1,3 +1,41 @@
+
+def _run_unified_symmetry(mw, force_mode=None):
+    p = getattr(mw, "selected_piece", None)
+    if not p and getattr(mw, "project", None) and mw.project.pieces:
+        p = next(iter(mw.project.pieces))
+        mw.selected_piece = p
+    if not p:
+        return False
+    from Tools.Garment_Construction.symmetry_fold_engine import (
+        get_symmetry_axis_points, fold_symmetric_piece, unfold_symmetric_piece
+    )
+    import math
+    _, (ax, ay), (bx, by) = get_symmetry_axis_points(p)
+    dx, dy = bx - ax, by - ay
+    if math.hypot(dx, dy) < 1e-4:
+        return False
+    mw.undo_stack.push_state("Symmetry Fold / Unfold", mw.project)
+    sides = [dx * (pt.y - ay) - dy * (pt.x - ax) for pt in getattr(p, "points", [])]
+    is_unfolded = any(s > 3.0 for s in sides) and any(s < -3.0 for s in sides)
+    if force_mode == "FOLD":
+        ok = fold_symmetric_piece(p)
+    elif force_mode == "UNFOLD":
+        ok = unfold_symmetric_piece(p)
+    else:
+        ok = fold_symmetric_piece(p) if is_unfolded else unfold_symmetric_piece(p)
+    if ok:
+        if hasattr(mw, "right_panel"):
+            try: mw.right_panel.set_piece(p)
+            except Exception: pass
+        if hasattr(mw, "il_box"):
+            for ii, il in enumerate(getattr(p, "internal_lines", [])):
+                if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold")):
+                    try: mw.il_box.show_line(ii)
+                    except Exception: pass
+                    break
+        mw.canvas.render_project(mw.project)
+    return ok
+
 from PySide6.QtCore import Qt
 """
 Smart Pattern Design Studio - Central Command Dispatcher Addon
@@ -67,8 +105,7 @@ def install_central_dispatcher(w):
 
             # 4. Symmetry Fold / Unfold
             if "Symmetric Piece (Fold)" in cmd_name or "Unfold Symmetric" in cmd_name or cmd_name == "Unfold":
-                from Tools.Garment_Construction.sub_tools.Clean_Symmetry_2026.module import clean_fold_or_unfold
-                clean_fold_or_unfold(w, force_mode="FOLD" if "Fold" in cmd_name else "UNFOLD")
+                _run_unified_symmetry(w)
                 return True
             if False and ("Symmetric Piece (Fold)" in cmd_name):
                 sym_suite.toggle_unfold_fold(w)
