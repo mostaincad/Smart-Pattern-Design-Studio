@@ -1,6 +1,7 @@
-﻿import math
+import math
 
 from PySide6.QtWidgets import (
+    QCheckBox,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -83,6 +84,21 @@ class InterlineRightBox(QGroupBox):
         b_del = QPushButton("Delete"); b_del.setStyleSheet("background:#DC2626;color:white;font-weight:bold;padding:5px;")
         b_del.clicked.connect(self._on_del)
         r3.addWidget(b_cut); r3.addWidget(b_del); lay.addLayout(r3)
+        # Gemini Pattern Editor Style Symmetry Axis Section
+        self.sym_box = QGroupBox("Symmetry axis")
+        slay = QVBoxLayout(self.sym_box)
+        self.chk_sym_fold = QCheckBox("Symmetrical fold")
+        self.chk_sym_fold.toggled.connect(self._on_sym_fold_toggled)
+        slay.addWidget(self.chk_sym_fold)
+        b_mk_sym = QPushButton("Make symmetry axis")
+        b_mk_sym.setStyleSheet("background:#16A34A;color:white;font-weight:bold;padding:4px;")
+        b_mk_sym.clicked.connect(self._on_make_sym_axis)
+        b_del_sym = QPushButton("Delete symmetry axis")
+        b_del_sym.setStyleSheet("background:#DC2626;color:white;font-weight:bold;padding:4px;")
+        b_del_sym.clicked.connect(self._on_del_sym_axis)
+        slay.addWidget(b_mk_sym)
+        slay.addWidget(b_del_sym)
+        lay.addWidget(self.sym_box)
         b_done = QPushButton("Done / Back to General Properties"); b_done.clicked.connect(self.hide_and_restore)
         lay.addWidget(b_done)
         self.hide()
@@ -101,9 +117,16 @@ class InterlineRightBox(QGroupBox):
         self.mw.canvas.selected_il_idx = idx
         self._toggle_general_boxes(False)
         self.show()
-        self.lbl.setText(f"Active Red Line #{idx + 1} [{ils[idx].line_type}]")
+        il = ils[idx]
+        is_sym = any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))
+        self.setTitle("Symmetry axis" if is_sym else "Interline / Parallel Properties")
+        self.lbl.setStyleSheet("font-weight: bold; color: #16A34A;" if is_sym else "font-weight: bold; color: #DC2626;")
+        self.lbl.setText(f"{'Symmetry Axis' if is_sym else 'Active Red Line'} #{idx + 1} [{il.line_type}]")
+        self.chk_sym_fold.blockSignals(True)
+        self.chk_sym_fold.setChecked(bool(getattr(p, "is_symmetrical_fold", False)))
+        self.chk_sym_fold.blockSignals(False)
         self.ed_x.setText("0.00"); self.ed_y.setText("0.00")
-        self.ed_t.setText(getattr(ils[idx], "label", ""))
+        self.ed_t.setText(getattr(il, "label", ""))
         self.mw.canvas.render_project(self.mw.project)
 
     def hide_and_restore(self):
@@ -169,4 +192,44 @@ class InterlineRightBox(QGroupBox):
         self.mw.undo_stack.push_state("Cut / Split Piece", self.mw.project)
         self.mw.project.pieces.remove(p); self.mw.project.pieces.extend(parts)
         self.mw.selected_piece = parts[-1]; self.mw.canvas.selected_piece_id = self.mw.selected_piece.id
+        self.hide_and_restore()
+
+
+    def _on_sym_fold_toggled(self, checked: bool):
+        p = self.mw.selected_piece
+        if not p:
+            return
+        from Tools.Garment_Construction.symmetry_fold_engine import fold_symmetric_piece, unfold_symmetric_piece
+        self.mw.undo_stack.push_state("Symmetrical Fold Toggle", self.mw.project)
+        ok = fold_symmetric_piece(p) if checked else unfold_symmetric_piece(p)
+        if not ok:
+            self.chk_sym_fold.blockSignals(True)
+            self.chk_sym_fold.setChecked(not checked)
+            self.chk_sym_fold.blockSignals(False)
+            QMessageBox.information(self.mw, "Symmetry axis", "The object you selected to symmetrize doesn't have a valid symmetry axis!")
+            return
+        self.mw.right_panel.set_piece(p)
+        self.mw.canvas.render_project(self.mw.project)
+
+    def _on_make_sym_axis(self):
+        p = self.mw.selected_piece
+        ils = list(getattr(p, "internal_lines", list())) if p else list()
+        if not p or self.il_idx < 0 or self.il_idx >= len(ils):
+            return
+        from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis
+        self.mw.undo_stack.push_state("Make Symmetry Axis", self.mw.project)
+        il = ils[self.il_idx]
+        il.line_type = "symmetry_fold"
+        il.label = "SYMMETRY AXIS"
+        il.color = "#16A34A"
+        define_symmetry_axis(p, -1, (il.x1, il.y1), (il.x2, il.y2))
+        self.show_line(self.il_idx)
+
+    def _on_del_sym_axis(self):
+        p = self.mw.selected_piece
+        if not p:
+            return
+        from Tools.Garment_Construction.symmetry_fold_engine import delete_symmetry_axis
+        self.mw.undo_stack.push_state("Delete Symmetry Axis", self.mw.project)
+        delete_symmetry_axis(p)
         self.hide_and_restore()
