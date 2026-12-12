@@ -636,7 +636,10 @@ class MainWindow(QMainWindow):
         attach_piece_gui_integration(self)
         from ui.symmetry_axis_card import SymmetryAxisCard
         self.sym_axis_card = SymmetryAxisCard(self)
-        if self.right_panel.layout() is not None:
+        _gb0 = self.right_panel.findChild(QGroupBox)
+        if _gb0 and _gb0.parentWidget() and _gb0.parentWidget().layout():
+            _gb0.parentWidget().layout().insertWidget(0, self.sym_axis_card)
+        elif self.right_panel.layout() is not None:
             self.right_panel.layout().insertWidget(0, self.sym_axis_card)
         for _btn in self.findChildren(QPushButton):
             if _btn.text().strip().upper() == "UNFOLD":
