@@ -92,22 +92,12 @@ class RightPropertiesPanel(QWidget):
         p_lay.addLayout(q_grid)
 
         # Checkboxes: Symmetric (half), Seam piece, Cut piece, Auxiliary piece
-        self.cb_sym = QCheckBox("Symmetric (half) / Symmetrical fold")
+        self.cb_sym = QCheckBox("Symmetric (half)")
         self.cb_sym.toggled.connect(self._on_sym_checkbox_toggled)
         self.cb_seam = QCheckBox("Seam piece"); self.cb_seam.setChecked(True)
         self.cb_cut = QCheckBox("Cut piece"); self.cb_cut.setChecked(True)
         self.cb_aux = QCheckBox("Auxiliary piece")
-        p_lay.addWidget(self.cb_sym)
-        sym_row = QHBoxLayout()
-        self.btn_mk_sym = QPushButton("Make symmetry axis")
-        self.btn_mk_sym.setStyleSheet("background:#16A34A;color:white;font-weight:bold;padding:3px 6px;")
-        self.btn_mk_sym.clicked.connect(self._on_make_sym_btn)
-        self.btn_del_sym = QPushButton("Delete symmetry axis")
-        self.btn_del_sym.setStyleSheet("background:#DC2626;color:white;font-weight:bold;padding:3px 6px;")
-        self.btn_del_sym.clicked.connect(self._on_del_sym_btn)
-        sym_row.addWidget(self.btn_mk_sym); sym_row.addWidget(self.btn_del_sym)
-        p_lay.addLayout(sym_row)
-        for cb in (self.cb_seam, self.cb_cut, self.cb_aux):
+        for cb in (self.cb_sym, self.cb_seam, self.cb_cut, self.cb_aux):
             p_lay.addWidget(cb)
 
         # Seam Allowance, Corner Finish, Rotation, Layers

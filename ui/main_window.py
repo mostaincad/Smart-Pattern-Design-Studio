@@ -636,6 +636,7 @@ class MainWindow(QMainWindow):
         attach_piece_gui_integration(self)
         from ui.symmetry_axis_card import SymmetryAxisCard
         self.sym_axis_card = SymmetryAxisCard(self)
+        self.sym_axis_card.hide()
         _gb0 = self.right_panel.findChild(QGroupBox)
         if _gb0 and _gb0.parentWidget() and _gb0.parentWidget().layout():
             _gb0.parentWidget().layout().insertWidget(0, self.sym_axis_card)
@@ -966,7 +967,8 @@ class MainWindow(QMainWindow):
         self.selected_piece = p
         self.right_panel.set_piece(p)
         self.lbl_sel.setText(f"Selected: {p.name}")
-        if hasattr(self, "sym_axis_card"): self.sym_axis_card.sync_from_piece(p)
+        if hasattr(self, "sym_axis_card"):
+            if self.sym_axis_card.isVisible(): self.sym_axis_card.sync_from_piece(p)
         if hasattr(self, "il_box") and p:
             sym_idx = next((i for i, il in enumerate(getattr(p, "internal_lines", [])) if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))), -1)
             if sym_idx >= 0:

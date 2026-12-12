@@ -180,10 +180,12 @@ def attach_dynamic_cursor_2026(main_win):
             return True
         s_ctrl = getattr(main_win, "_geom_seg_ctrl", None)
         if name == "Define Symmetry Axis":
+            if hasattr(main_win, "sym_axis_card"): main_win.sym_axis_card.sync_from_piece(); main_win.sym_axis_card.show()
             if s_ctrl: s_ctrl.start_symmetrize_2pt()
             elif g_ctrl: g_ctrl.activate("SYM_EDGE")
             return True
         if name == "Unfold Symmetric Piece":
+            if hasattr(main_win, "sym_axis_card"): main_win.sym_axis_card.sync_from_piece(); main_win.sym_axis_card.show()
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
