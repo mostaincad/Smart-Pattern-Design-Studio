@@ -224,3 +224,17 @@ def fold_symmetric_piece(piece) -> bool:
     piece.is_symmetrical_fold = True
     piece.fold_edge_idx = piece.symmetry_edge_idx = len(chain) - 1
     return True
+
+
+def delete_symmetry_axis(piece) -> bool:
+    if piece is None:
+        return False
+    piece.fold_edge_idx = -1
+    piece.symmetry_edge_idx = -1
+    piece.symmetry_axis_pts = None
+    piece.is_symmetrical_fold = False
+    piece.internal_lines = [
+        il for il in getattr(piece, "internal_lines", [])
+        if not any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))
+    ]
+    return True
