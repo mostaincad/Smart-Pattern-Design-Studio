@@ -634,6 +634,15 @@ class MainWindow(QMainWindow):
             attach_piece_gui_integration,
         )
         attach_piece_gui_integration(self)
+        from ui.symmetry_axis_card import SymmetryAxisCard
+        self.sym_axis_card = SymmetryAxisCard(self)
+        if self.right_panel.layout() is not None:
+            self.right_panel.layout().insertWidget(0, self.sym_axis_card)
+        for _btn in self.findChildren(QPushButton):
+            if _btn.text().strip().upper() == "UNFOLD":
+                try: _btn.clicked.disconnect()
+                except Exception: pass
+                _btn.clicked.connect(lambda: self.sym_axis_card.toggle_fold_unfold())
         from ui.interline_sidebar_addon import InterlineRightBox; self.il_box = InterlineRightBox(self); self.right_panel.findChild(QGroupBox).parentWidget().layout().insertWidget(0, self.il_box); self.canvas.internal_line_selected.connect(self.il_box.show_line)
         from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
             GeminiGrainSymController,
@@ -954,6 +963,7 @@ class MainWindow(QMainWindow):
         self.selected_piece = p
         self.right_panel.set_piece(p)
         self.lbl_sel.setText(f"Selected: {p.name}")
+        if hasattr(self, "sym_axis_card"): self.sym_axis_card.sync_from_piece(p)
         if hasattr(self, "il_box") and p:
             sym_idx = next((i for i, il in enumerate(getattr(p, "internal_lines", [])) if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))), -1)
             if sym_idx >= 0:
