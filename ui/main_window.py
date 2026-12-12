@@ -826,6 +826,7 @@ class MainWindow(QMainWindow):
     def _on_cursor_moved(self, x_mm: float, y_mm: float):
         u = self.current_unit.value; self.lbl_coords.setText(f"X: {from_mm(x_mm, self.current_unit):.2f} {u}  Y: {from_mm(y_mm, self.current_unit):.2f} {u}")
     def _update_toolbar(self, grp: str):
+        if hasattr(self, 'right_panel'): self.right_panel.show()
         if getattr(self, "_in_update_toolbar", False): return
         self._in_update_toolbar = True
         try: self._update_toolbar_impl(grp)
