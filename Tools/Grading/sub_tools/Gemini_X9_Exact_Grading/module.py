@@ -385,11 +385,18 @@ def render_nested_graded_outlines(canvas, project):
                 b, dxb, dyb = g_pts[(i + 1) % n]
                 c1x, c1y = getattr(a, "ctrl_x", None), getattr(a, "ctrl_y", None)
                 if c1x is not None and c1y is not None:
-                    c2x = getattr(a, "ctrl2_x", None) or c1x
-                    c2y = getattr(a, "ctrl2_y", None) or c1y
+                    raw_c2x, raw_c2y = getattr(a, "ctrl2_x", None), getattr(a, "ctrl2_y", None)
+                    if raw_c2x is not None and raw_c2y is not None:
+                        c2x, c2y = float(raw_c2x), float(raw_c2y)
+                    else:
+                        qx, qy = float(c1x), float(c1y)
+                        c2x = b.x + (2.0 / 3.0) * (qx - b.x)
+                        c2y = b.y + (2.0 / 3.0) * (qy - b.y)
+                        c1x = a.x + (2.0 / 3.0) * (qx - a.x)
+                        c1y = a.y + (2.0 / 3.0) * (qy - a.y)
                     path.cubicTo(
-                        QPointF(c1x + (0.67 * dxa + 0.33 * dxb), c1y + (0.67 * dya + 0.33 * dyb)),
-                        QPointF(c2x + (0.33 * dxa + 0.67 * dxb), c2y + (0.33 * dya + 0.67 * dyb)),
+                        QPointF(float(c1x) + ((2.0 / 3.0) * dxa + (1.0 / 3.0) * dxb), float(c1y) + ((2.0 / 3.0) * dya + (1.0 / 3.0) * dyb)),
+                        QPointF(c2x + ((1.0 / 3.0) * dxa + (2.0 / 3.0) * dxb), c2y + ((1.0 / 3.0) * dya + (2.0 / 3.0) * dyb)),
                         QPointF(b.x + dxb, b.y + dyb)
                     )
                 else:
@@ -690,26 +697,47 @@ class GeminiX9GradingPropertiesDock(QDockWidget):
         self.refresh_panel(); self.mw.canvas.render_project(self.mw.project)
 
     def _extract_sz_pc(self):
-        import uuid
-
+        import copy, uuid
         from models.project import PatternPiece, PatternPoint
         it = self.size_list.currentItem()
         ss = ensure_size_set(self.mw.project)
         tsz = it.data(Qt.ItemDataRole.UserRole) if it else ss["base_size"]
         p = getattr(self.mw, "selected_piece", None) or next(iter(getattr(self.mw.project, "pieces", list())), None)
         if not p or len(p.points) < 3: return
+        n = len(p.points)
+        deltas = [compute_effective_point_delta(p, i, tsz, ss) for i in range(n)]
         npts = []
         for idx, pt in enumerate(p.points):
-            dx, dy = compute_effective_point_delta(p, idx, tsz, ss)
-            npts.append(PatternPoint(
-                round(pt.x + dx, 2),
-                round(pt.y + dy, 2),
-                pt.point_type,
-                pt.is_grade_point
-            ))
+            dx1, dy1 = deltas[idx]
+            dx2, dy2 = deltas[(idx + 1) % n]
+            np = PatternPoint(round(pt.x + dx1, 4), round(pt.y + dy1, 4), pt.point_type, pt.is_grade_point)
+            c1x, c1y = getattr(pt, "ctrl_x", None), getattr(pt, "ctrl_y", None)
+            c2x, c2y = getattr(pt, "ctrl2_x", None), getattr(pt, "ctrl2_y", None)
+            if c1x is not None and c1y is not None:
+                w2 = (1.0 / 3.0) if (c2x is not None and c2y is not None) else 0.5
+                w1 = 1.0 - w2
+                np.ctrl_x = round(float(c1x) + w1 * dx1 + w2 * dx2, 4)
+                np.ctrl_y = round(float(c1y) + w1 * dy1 + w2 * dy2, 4)
+            if c2x is not None and c2y is not None and hasattr(np, "ctrl2_x"):
+                np.ctrl2_x = round(float(c2x) + (1.0 / 3.0) * dx1 + (2.0 / 3.0) * dx2, 4)
+                np.ctrl2_y = round(float(c2y) + (1.0 / 3.0) * dy1 + (2.0 / 3.0) * dy2, 4)
+            npts.append(np)
         xs = [pt.x for pt in npts]; ys = [pt.y for pt in npts]
+        px0, py0 = p.position if isinstance(p.position, (tuple, list)) else (0.0, 0.0)
         self.mw.undo_stack.push_state(f"Extract Size {tsz}", self.mw.project)
-        self.mw.project.pieces.append(PatternPiece(id=f"sz_{uuid.uuid4().hex[:6]}", name=f"{p.name} [{tsz}]", code=f"{p.code}-{tsz}", points=npts, position=(round(p.position + (max(xs)-min(xs)) + 80.0, 2), round(p.position, 2)), grainline=((min(xs)+20.0, (min(ys)+max(ys))/2.0), (max(xs)-20.0, (min(ys)+max(ys))/2.0))))
+        new_pc = PatternPiece(
+            id=f"sz_{uuid.uuid4().hex[:6]}",
+            name=f"{p.name} [{tsz}]",
+            code=f"{p.code}-{tsz}",
+            points=npts,
+            position=(round(float(px0) + (max(xs) - min(xs)) + 80.0, 2), round(float(py0), 2)),
+            grainline=copy.deepcopy(getattr(p, "grainline", ((min(xs)+20.0, (min(ys)+max(ys))/2.0), (max(xs)-20.0, (min(ys)+max(ys))/2.0)))),
+            notches=copy.deepcopy(getattr(p, "notches", [])),
+            drill_holes=copy.deepcopy(getattr(p, "drill_holes", [])),
+            internal_lines=copy.deepcopy(getattr(p, "internal_lines", [])),
+            seam_allowance_mm=float(getattr(p, "seam_allowance_mm", 0.0)),
+        )
+        self.mw.project.pieces.append(new_pc)
         self.mw.canvas.render_project(self.mw.project)
 
     def _on_size_single_clicked(self, it):
