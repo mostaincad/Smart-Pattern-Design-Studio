@@ -634,19 +634,6 @@ class MainWindow(QMainWindow):
             attach_piece_gui_integration,
         )
         attach_piece_gui_integration(self)
-        from ui.symmetry_axis_card import SymmetryAxisCard
-        self.sym_axis_card = SymmetryAxisCard(self)
-        self.sym_axis_card.hide()
-        _gb0 = self.right_panel.findChild(QGroupBox)
-        if _gb0 and _gb0.parentWidget() and _gb0.parentWidget().layout():
-            _gb0.parentWidget().layout().insertWidget(0, self.sym_axis_card)
-        elif self.right_panel.layout() is not None:
-            self.right_panel.layout().insertWidget(0, self.sym_axis_card)
-        for _btn in self.findChildren(QPushButton):
-            if _btn.text().strip().upper() == "UNFOLD":
-                try: _btn.clicked.disconnect()
-                except Exception: pass
-                _btn.clicked.connect(lambda: self.sym_axis_card.toggle_fold_unfold())
         from ui.interline_sidebar_addon import InterlineRightBox; self.il_box = InterlineRightBox(self); self.right_panel.findChild(QGroupBox).parentWidget().layout().insertWidget(0, self.il_box); self.canvas.internal_line_selected.connect(self.il_box.show_line)
         from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
             GeminiGrainSymController,
@@ -811,16 +798,7 @@ class MainWindow(QMainWindow):
     def _delete_selected(self):
         if self.canvas.interaction_mode == "POINT_EDIT" and self.selected_piece and self.canvas.selected_pt_idx >= 0: self._run_cmd("Delete Selected Point"); return
         if self.selected_piece and self.selected_piece in self.project.pieces:
-            self.undo_stack.push_state(f"Delete {self.selected_piece.name}", self.project); self.project.pieces.remove(self.selected_piece); self.selected_piece = None; 
-        try:
-            from ui.interline_sidebar_addon import InterlineRightBox
-            if not self.right_panel.findChildren(InterlineRightBox):
-                self._sym_interline_box = InterlineRightBox(self)
-                if self.right_panel.layout() is not None:
-                    self.right_panel.layout().insertWidget(0, self._sym_interline_box)
-        except Exception:
-            pass
-        self.right_panel.set_piece(None); self.canvas.render_project(self.project)
+            self.undo_stack.push_state(f"Delete {self.selected_piece.name}", self.project); self.project.pieces.remove(self.selected_piece); self.selected_piece = None;         self.right_panel.set_piece(None); self.canvas.render_project(self.project)
     def _on_unit_changed(self, unit_str: str):
         self.current_unit = parse_unit(unit_str); self.project.unit = self.current_unit.value; self.canvas.display_unit = self.current_unit; self.right_panel.set_unit(self.current_unit); self.canvas.render_project(self.project)
     def _on_cursor_moved(self, x_mm: float, y_mm: float):
@@ -968,14 +946,8 @@ class MainWindow(QMainWindow):
         self.selected_piece = p
         self.right_panel.set_piece(p)
         self.lbl_sel.setText(f"Selected: {p.name}")
-        if hasattr(self, "sym_axis_card"):
-            if self.sym_axis_card.isVisible(): self.sym_axis_card.sync_from_piece(p)
-        if hasattr(self, "il_box") and p:
-            sym_idx = next((i for i, il in enumerate(getattr(p, "internal_lines", [])) if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold"))), -1)
-            if sym_idx >= 0:
-                self.il_box.show_line(sym_idx)
-            elif self.il_box.isVisible():
-                self.il_box.hide_and_restore()
+
+
     def _on_move(self, p, pos):
         self._ensure_ghost(p); self.undo_stack.push_state(f"Move {p.name}", self.project); p.position = pos
     def _select_all_geom(self):
