@@ -1734,6 +1734,7 @@ def attach_gemini_x9_exact_grading(main_win):
                 for s in _ss['sizes']: _ss['visible_sizes'][s] = True
             sync_tb()
             if hasattr(main_win, "right_panel"): main_win.right_panel.hide()
+            if hasattr(main_win, "sym_axis_card"): main_win.sym_axis_card.setParent(main_win); main_win.sym_axis_card.setFloating(True) if hasattr(main_win.sym_axis_card, "setFloating") else None
             props_dock.refresh_panel()
             props_dock.show()
             table_dock.refresh_from_selection()
