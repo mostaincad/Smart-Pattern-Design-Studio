@@ -2,6 +2,27 @@
 import math, copy
 from models.project import PatternPoint, InternalLine
 
+def _reflect_grade_dict(pt, ax: float, ay: float, bx: float, by: float) -> dict:
+    gd = getattr(pt, "x9_grade", None)
+    if not isinstance(gd, dict):
+        return {}
+    dx, dy = bx - ax, by - ay
+    L = math.hypot(dx, dy)
+    if L < 1e-12:
+        return copy.deepcopy(gd)
+    ux, uy = dx / L, dy / L
+    out = {}
+    for sz, pair in gd.items():
+        if isinstance(pair, (list, tuple)) and len(pair) >= 2:
+            gx, gy = float(pair[0]), float(pair[1])
+            dot = gx * ux + gy * uy
+            rx = round(2.0 * dot * ux - gx, 4)
+            ry = round(2.0 * dot * uy - gy, 4)
+            out[sz] = (rx, ry)
+        else:
+            out[sz] = pair
+    return out
+
 def _reflect_point(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> tuple[float, float]:
     dx, dy = bx - ax, by - ay
     d2 = dx * dx + dy * dy
@@ -126,12 +147,18 @@ def unfold_symmetric_piece(piece) -> bool:
         return False
 
     m = len(chain) - 1
-    mir = [
-        PatternPoint(chain[k].x, chain[k].y, getattr(chain[k], "point_type", "corner"), getattr(chain[k], "is_grade_point", True))
-        if k in (0, m) else
-        PatternPoint(*_reflect_point(chain[k].x, chain[k].y, ax, ay, bx, by), getattr(chain[k], "point_type", "corner"), getattr(chain[k], "is_grade_point", True))
-        for k in range(m + 1)
-    ]
+    mir = []
+    for k in range(m + 1):
+        src_k = chain[k]
+        if k in (0, m):
+            mp = PatternPoint(src_k.x, src_k.y, getattr(src_k, "point_type", "corner"), getattr(src_k, "is_grade_point", True))
+        else:
+            mp = PatternPoint(*_reflect_point(src_k.x, src_k.y, ax, ay, bx, by), getattr(src_k, "point_type", "corner"), getattr(src_k, "is_grade_point", True))
+        if hasattr(src_k, "x9_grade") and isinstance(src_k.x9_grade, dict):
+            mp.x9_grade = _reflect_grade_dict(src_k, ax, ay, bx, by)
+        if hasattr(src_k, "_x9_assigned_sizes"):
+            mp._x9_assigned_sizes = set(src_k._x9_assigned_sizes)
+        mir.append(mp)
 
     full = [copy.deepcopy(chain[k]) for k in range(m)]
     for k in range(m - 1, -1, -1):

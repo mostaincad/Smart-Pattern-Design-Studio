@@ -686,6 +686,8 @@ class GeminiX9GradingPropertiesDock(QDockWidget):
         ss = ensure_size_set(self.mw.project)
         sz = item.data(Qt.ItemDataRole.UserRole)
         ss["visible_sizes"][sz] = (item.checkState() == Qt.CheckState.Checked)
+        if item.checkState() == Qt.CheckState.Checked:
+            ss["visible"] = True
         self.mw.canvas.render_project(self.mw.project)
 
     def _show_selected_size_only(self):
@@ -693,6 +695,7 @@ class GeminiX9GradingPropertiesDock(QDockWidget):
         if not it: return
         t = it.data(Qt.ItemDataRole.UserRole)
         ss = ensure_size_set(self.mw.project)
+        ss['visible'] = True
         for sz in ss['sizes']: ss['visible_sizes'][sz] = (sz == t or sz == ss['base_size'])
         self.refresh_panel(); self.mw.canvas.render_project(self.mw.project)
 
@@ -754,6 +757,7 @@ class GeminiX9GradingPropertiesDock(QDockWidget):
 
     def _show_all_sizes(self):
         ss = ensure_size_set(self.mw.project)
+        ss["visible"] = True
         for sz in ss["sizes"]:
             ss["visible_sizes"][sz] = True
         self.refresh_panel()
@@ -1723,6 +1727,11 @@ def attach_gemini_x9_exact_grading(main_win):
     def _x9_upd(cat):
         r = _orig_upd(cat)
         if cat == 'Pattern Grading':
+            sync_filter.active = True
+            _ss = ensure_size_set(main_win.project)
+            _ss['visible'] = True
+            if not any(_ss['visible_sizes'].get(s, False) and s != _ss['base_size'] for s in _ss['sizes']):
+                for s in _ss['sizes']: _ss['visible_sizes'][s] = True
             sync_tb()
             if hasattr(main_win, "right_panel"): main_win.right_panel.hide()
             props_dock.refresh_panel()
@@ -1730,6 +1739,7 @@ def attach_gemini_x9_exact_grading(main_win):
             table_dock.refresh_from_selection()
             table_dock.show()
         else:
+            sync_filter.active = False
             props_dock.hide()
             table_dock.hide()
             if hasattr(main_win, "right_panel"): main_win.right_panel.show()
