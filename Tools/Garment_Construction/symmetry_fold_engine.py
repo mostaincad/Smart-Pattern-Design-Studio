@@ -2,26 +2,44 @@
 import math, copy
 from models.project import PatternPoint, InternalLine
 
-def _reflect_grade_dict(pt, ax: float, ay: float, bx: float, by: float) -> dict:
-    gd = getattr(pt, "x9_grade", None)
-    if not isinstance(gd, dict):
-        return {}
+def _reflect_vec(gx: float, gy: float, ux: float, uy: float) -> tuple[float, float]:
+    dot = gx * ux + gy * uy
+    return round(2.0 * dot * ux - gx, 4), round(2.0 * dot * uy - gy, 4)
+
+def _copy_and_reflect_grading(src_pt, dst_pt, ax: float, ay: float, bx: float, by: float, is_on_axis: bool = False) -> None:
+    dst_pt.is_grade_point = bool(getattr(src_pt, "is_grade_point", True))
     dx, dy = bx - ax, by - ay
     L = math.hypot(dx, dy)
-    if L < 1e-12:
-        return copy.deepcopy(gd)
-    ux, uy = dx / L, dy / L
-    out = {}
-    for sz, pair in gd.items():
-        if isinstance(pair, (list, tuple)) and len(pair) >= 2:
-            gx, gy = float(pair[0]), float(pair[1])
-            dot = gx * ux + gy * uy
-            rx = round(2.0 * dot * ux - gx, 4)
-            ry = round(2.0 * dot * uy - gy, 4)
-            out[sz] = (rx, ry)
-        else:
-            out[sz] = pair
-    return out
+    ux, uy = (dx / L, dy / L) if L >= 1e-12 else (1.0, 0.0)
+
+    gd = getattr(src_pt, "x9_grade", None)
+    if isinstance(gd, dict):
+        out = {}
+        for sz, pair in gd.items():
+            if isinstance(pair, (list, tuple)) and len(pair) >= 2:
+                gx, gy = float(pair[0]), float(pair[1])
+                if is_on_axis:
+                    out[sz] = (round(gx, 4), round(gy, 4))
+                else:
+                    out[sz] = _reflect_vec(gx, gy, ux, uy)
+            else:
+                out[sz] = copy.deepcopy(pair)
+        dst_pt.x9_grade = out
+
+    if hasattr(src_pt, "_x9_assigned_sizes"):
+        dst_pt._x9_assigned_sizes = set(getattr(src_pt, "_x9_assigned_sizes") or set())
+
+    for attr in ("grade_rules", "grading", "deltas"):
+        val = getattr(src_pt, attr, None)
+        if isinstance(val, dict):
+            out_r = {}
+            for sz, pair in val.items():
+                if isinstance(pair, (list, tuple)) and len(pair) >= 2:
+                    gx, gy = float(pair[0]), float(pair[1])
+                    out_r[sz] = (round(gx, 4), round(gy, 4)) if is_on_axis else _reflect_vec(gx, gy, ux, uy)
+                else:
+                    out_r[sz] = copy.deepcopy(pair)
+            setattr(dst_pt, attr, out_r)
 
 def _reflect_point(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> tuple[float, float]:
     dx, dy = bx - ax, by - ay
@@ -152,12 +170,10 @@ def unfold_symmetric_piece(piece) -> bool:
         src_k = chain[k]
         if k in (0, m):
             mp = PatternPoint(src_k.x, src_k.y, getattr(src_k, "point_type", "corner"), getattr(src_k, "is_grade_point", True))
+            _copy_and_reflect_grading(src_k, mp, ax, ay, bx, by, is_on_axis=True)
         else:
             mp = PatternPoint(*_reflect_point(src_k.x, src_k.y, ax, ay, bx, by), getattr(src_k, "point_type", "corner"), getattr(src_k, "is_grade_point", True))
-        if hasattr(src_k, "x9_grade") and isinstance(src_k.x9_grade, dict):
-            mp.x9_grade = _reflect_grade_dict(src_k, ax, ay, bx, by)
-        if hasattr(src_k, "_x9_assigned_sizes"):
-            mp._x9_assigned_sizes = set(src_k._x9_assigned_sizes)
+            _copy_and_reflect_grading(src_k, mp, ax, ay, bx, by, is_on_axis=False)
         mir.append(mp)
 
     full = [copy.deepcopy(chain[k]) for k in range(m)]
@@ -176,6 +192,10 @@ def unfold_symmetric_piece(piece) -> bool:
     cleaned = []
     for pt in full:
         if cleaned and math.hypot(pt.x - cleaned[-1].x, pt.y - cleaned[-1].y) <= 0.05:
+            if isinstance(getattr(pt, "x9_grade", None), dict) and pt.x9_grade:
+                cleaned[-1].x9_grade = copy.deepcopy(pt.x9_grade)
+            if hasattr(pt, "_x9_assigned_sizes") and getattr(pt, "_x9_assigned_sizes"):
+                cleaned[-1]._x9_assigned_sizes = set(pt._x9_assigned_sizes)
             if getattr(pt, "ctrl_x", None) is not None:
                 cleaned[-1].ctrl_x, cleaned[-1].ctrl_y = pt.ctrl_x, pt.ctrl_y
                 if hasattr(pt, "ctrl2_x"):
