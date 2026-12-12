@@ -187,9 +187,7 @@ def attach_dynamic_cursor_2026(main_win):
             if not getattr(main_win, "selected_piece", None) and main_win.project.pieces:
                 main_win.selected_piece = next(iter(main_win.project.pieces))
             if main_win.selected_piece:
-                from Tools.Garment_Construction.sub_tools.Gemini_Grain_Text_Suite.module import (
-                    fold_or_unfold_symmetry,
-                )
+                from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite.module import fold_or_unfold_symmetry
                 main_win.undo_stack.push_state("Unfold Symmetric Piece", main_win.project)
                 if fold_or_unfold_symmetry(main_win.selected_piece):
                     main_win.canvas.render_project(main_win.project)

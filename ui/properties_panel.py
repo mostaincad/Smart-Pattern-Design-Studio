@@ -1,4 +1,4 @@
-from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis, unfold_symmetric_piece
+from Tools.Garment_Construction.symmetry_fold_engine import define_symmetry_axis, delete_symmetry_axis, fold_symmetric_piece, unfold_symmetric_piece
 import math
 
 from PySide6.QtCore import Signal
@@ -92,12 +92,22 @@ class RightPropertiesPanel(QWidget):
         p_lay.addLayout(q_grid)
 
         # Checkboxes: Symmetric (half), Seam piece, Cut piece, Auxiliary piece
-        self.cb_sym = QCheckBox("Symmetric (half)")
+        self.cb_sym = QCheckBox("Symmetric (half) / Symmetrical fold")
         self.cb_sym.toggled.connect(self._on_sym_checkbox_toggled)
         self.cb_seam = QCheckBox("Seam piece"); self.cb_seam.setChecked(True)
         self.cb_cut = QCheckBox("Cut piece"); self.cb_cut.setChecked(True)
         self.cb_aux = QCheckBox("Auxiliary piece")
-        for cb in (self.cb_sym, self.cb_seam, self.cb_cut, self.cb_aux):
+        p_lay.addWidget(self.cb_sym)
+        sym_row = QHBoxLayout()
+        self.btn_mk_sym = QPushButton("Make symmetry axis")
+        self.btn_mk_sym.setStyleSheet("background:#16A34A;color:white;font-weight:bold;padding:3px 6px;")
+        self.btn_mk_sym.clicked.connect(self._on_make_sym_btn)
+        self.btn_del_sym = QPushButton("Delete symmetry axis")
+        self.btn_del_sym.setStyleSheet("background:#DC2626;color:white;font-weight:bold;padding:3px 6px;")
+        self.btn_del_sym.clicked.connect(self._on_del_sym_btn)
+        sym_row.addWidget(self.btn_mk_sym); sym_row.addWidget(self.btn_del_sym)
+        p_lay.addLayout(sym_row)
+        for cb in (self.cb_seam, self.cb_cut, self.cb_aux):
             p_lay.addWidget(cb)
 
         # Seam Allowance, Corner Finish, Rotation, Layers
@@ -352,13 +362,32 @@ class RightPropertiesPanel(QWidget):
         self.point_updated.emit(self._current_piece, self._current_pt_idx)
 
     def _on_sym_checkbox_toggled(self, checked: bool):
-        p = getattr(self, "current_piece", None)
+        p = getattr(self, "_current_piece", None)
         if p is None:
             return
-        if checked and not getattr(p, "is_symmetrical_fold", False):
-            define_symmetry_axis(p)
-        elif not checked and getattr(p, "is_symmetrical_fold", False):
+        if checked:
+            fold_symmetric_piece(p)
+        else:
             unfold_symmetric_piece(p)
+        self.set_piece(p)
+        if hasattr(self, "piece_updated"):
+            self.piece_updated.emit(p)
+
+    def _on_make_sym_btn(self):
+        p = getattr(self, "_current_piece", None)
+        if p is None:
+            return
+        define_symmetry_axis(p)
+        self.set_piece(p)
+        if hasattr(self, "piece_updated"):
+            self.piece_updated.emit(p)
+
+    def _on_del_sym_btn(self):
+        p = getattr(self, "_current_piece", None)
+        if p is None:
+            return
+        delete_symmetry_axis(p)
+        self.set_piece(p)
         if hasattr(self, "piece_updated"):
             self.piece_updated.emit(p)
 
