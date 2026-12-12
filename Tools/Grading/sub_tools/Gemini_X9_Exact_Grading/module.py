@@ -1267,6 +1267,8 @@ class GeminiX9GradingTableDock(QDockWidget):
 
         self._dirty_x = False
         self._dirty_y = False
+        for _vi_m in sel_pts:
+            _sync_symmetric_point_grading(p, _vi_m, ss)
         self.mw.canvas.render_project(self.mw.project)
         self.on_table_updated_cb()
 
