@@ -1,3 +1,4 @@
+from PySide6.QtGui import QPen, QColor, QBrush, QPainter, QFont
 import math
 from PySide6.QtCore import QObject, QEvent
 import copy
