@@ -209,6 +209,17 @@ class SelfContainedGCAndCursorEngine(QObject):
                 p.seam_allowance_mm = round(to_mm(sa_u, self.mw.current_unit), 2)
                 if hasattr(p, "edge_sa_overrides"): p.edge_sa_overrides.clear()
                 self.canvas.render_project(self.mw.project)
+
+                try:
+                    from ui.interline_sidebar_addon import InterlineRightBox
+                    for box in self.mw.right_panel.findChildren(InterlineRightBox):
+                        ils = list(getattr(p, "internal_lines", []))
+                        for ii, il in enumerate(ils):
+                            if any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold")):
+                                box.show_line(ii)
+                                break
+                except Exception:
+                    pass
             return
 
         if name == "Slash & Spread":

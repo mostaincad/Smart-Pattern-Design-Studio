@@ -798,7 +798,16 @@ class MainWindow(QMainWindow):
     def _delete_selected(self):
         if self.canvas.interaction_mode == "POINT_EDIT" and self.selected_piece and self.canvas.selected_pt_idx >= 0: self._run_cmd("Delete Selected Point"); return
         if self.selected_piece and self.selected_piece in self.project.pieces:
-            self.undo_stack.push_state(f"Delete {self.selected_piece.name}", self.project); self.project.pieces.remove(self.selected_piece); self.selected_piece = None; self.right_panel.set_piece(None); self.canvas.render_project(self.project)
+            self.undo_stack.push_state(f"Delete {self.selected_piece.name}", self.project); self.project.pieces.remove(self.selected_piece); self.selected_piece = None; 
+        try:
+            from ui.interline_sidebar_addon import InterlineRightBox
+            if not self.right_panel.findChildren(InterlineRightBox):
+                self._sym_interline_box = InterlineRightBox(self)
+                if self.right_panel.layout() is not None:
+                    self.right_panel.layout().insertWidget(0, self._sym_interline_box)
+        except Exception:
+            pass
+        self.right_panel.set_piece(None); self.canvas.render_project(self.project)
     def _on_unit_changed(self, unit_str: str):
         self.current_unit = parse_unit(unit_str); self.project.unit = self.current_unit.value; self.canvas.display_unit = self.current_unit; self.right_panel.set_unit(self.current_unit); self.canvas.render_project(self.project)
     def _on_cursor_moved(self, x_mm: float, y_mm: float):
