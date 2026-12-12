@@ -148,6 +148,34 @@ def _spd_point_distance(a, b):
     )
 
 
+
+def _sync_symmetric_point_grading(piece, pt_idx: int, ss: dict) -> None:
+    if not piece or pt_idx < 0 or pt_idx >= len(getattr(piece, "points", [])):
+        return
+    try:
+        from Tools.Garment_Construction.symmetry_fold_engine import get_symmetry_axis_points, _reflect_point, _copy_and_reflect_grading
+        has_ax = any(any(k in str(getattr(il, "line_type", "")).lower() for k in ("sym", "fold")) for il in getattr(piece, "internal_lines", []))
+        if not has_ax and not getattr(piece, "symmetry_axis_pts", None) and int(getattr(piece, "fold_edge_idx", -1) or -1) < 0:
+            return
+        _, (ax, ay), (bx, by) = get_symmetry_axis_points(piece)
+        dx, dy = bx - ax, by - ay
+        if math.hypot(dx, dy) < 1e-5:
+            return
+        src_pt = piece.points[pt_idx]
+        rx, ry = _reflect_point(src_pt.x, src_pt.y, ax, ay, bx, by)
+        if math.hypot(rx - src_pt.x, ry - src_pt.y) < 1.0:
+            return
+        best_i, best_d = -1, 2.5
+        for j, cand in enumerate(piece.points):
+            if j == pt_idx: continue
+            d = math.hypot(cand.x - rx, cand.y - ry)
+            if d < best_d:
+                best_d, best_i = d, j
+        if best_i >= 0:
+            _copy_and_reflect_grading(src_pt, piece.points[best_i], ax, ay, bx, by, is_on_axis=False)
+    except Exception:
+        pass
+
 def compute_effective_point_delta(piece, idx: int, sz: str, ss: dict) -> tuple:
     """Return anchor grading or interpolate Curve Anchor displacement with Local-Frame Curve Preservation."""
     pts = list(getattr(piece, "points", []))
@@ -1635,6 +1663,7 @@ def attach_gemini_x9_exact_grading(main_win):
         main_win.undo_stack.push_state("Cancel Piece Grading", main_win.project)
         for pt in p.points:
             pt.x9_grade = {sz: zero_pair() for sz in ss["sizes"]}; pt._x9_assigned_sizes = set()
+        for _p_sel, _vi_sel in sync_filter._get_all_selected_targets(): _sync_symmetric_point_grading(_p_sel, _vi_sel, ensure_size_set(main_win.project))
         table_dock.refresh_from_selection()
         props_dock.refresh_panel()
         main_win.canvas.render_project(main_win.project)
@@ -1727,6 +1756,7 @@ def attach_gemini_x9_exact_grading(main_win):
     def _x9_upd(cat):
         r = _orig_upd(cat)
         if cat == 'Pattern Grading':
+            if hasattr(main_win, "right_panel"): main_win.right_panel.hide()
             sync_filter.active = True
             _ss = ensure_size_set(main_win.project)
             _ss['visible'] = True
