@@ -138,9 +138,19 @@ def _extract_half_with_collinear_axis(pts: list, ax: float, ay: float, bx: float
 
     if len(chain) < 3:
         return None
-    for ep in (chain[0], chain[-1]):
+    for ep_idx, neighbor_idx in ((0, 1), (-1, -2)):
+        ep = chain[ep_idx]
         rx, ry = _reflect_point(ep.x, ep.y, ax, ay, bx, by)
         ep.x, ep.y = round(0.5 * (ep.x + rx), 4), round(0.5 * (ep.y + ry), 4)
+        ep.is_grade_point = True
+        gd = getattr(ep, "x9_grade", None)
+        has_nonzero = isinstance(gd, dict) and any(
+            isinstance(v, (list, tuple)) and len(v) >= 2 and (abs(float(v[0])) > 1e-5 or abs(float(v[1])) > 1e-5)
+            for v in gd.values()
+        )
+        if not has_nonzero and len(chain) >= 3:
+            nb = chain[neighbor_idx]
+            _copy_and_reflect_grading(nb, ep, ax, ay, bx, by, is_on_axis=True)
     chain[-1].ctrl_x = chain[-1].ctrl_y = None
     if hasattr(chain[-1], "ctrl2_x"):
         chain[-1].ctrl2_x = chain[-1].ctrl2_y = None
@@ -176,7 +186,11 @@ def unfold_symmetric_piece(piece) -> bool:
             _copy_and_reflect_grading(src_k, mp, ax, ay, bx, by, is_on_axis=False)
         mir.append(mp)
 
-    full = [copy.deepcopy(chain[k]) for k in range(m)]
+    full = []
+    for k in range(m):
+        cp_k = copy.deepcopy(chain[k])
+        cp_k.is_grade_point = True
+        full.append(cp_k)
     for k in range(m - 1, -1, -1):
         src, dst = chain[k], mir[k + 1]
         c1x, c1y = getattr(src, "ctrl_x", None), getattr(src, "ctrl_y", None)
