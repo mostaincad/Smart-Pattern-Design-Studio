@@ -18,19 +18,44 @@ from PySide6.QtWidgets import QApplication
 
 from ui.main_window import MainWindow
 
+# 2026-12 upgrade: paths are resolved from the project root instead of a hard-coded
+# drive path. On the production machine (C:\Users\Mostain\SmartPatternDesignStudio)
+# these resolve to exactly the same files as before.
+_CRASH_LOG = os.path.join(_SPD_ROOT, "crash_log.txt")
+_APP_ICON = os.path.join(_SPD_ROOT, "assets", "spd_icon.ico")
+
 
 def _global_excepthook(exc_type, exc_val, exc_tb):
-    with open(r"C:\Users\Mostain\SmartPatternDesignStudio\crash_log.txt", "a", encoding="utf-8") as f:
-        traceback.print_exception(exc_type, exc_val, exc_tb, file=f)
+    try:
+        with open(_CRASH_LOG, "a", encoding="utf-8") as f:
+            traceback.print_exception(exc_type, exc_val, exc_tb, file=f)
+    except Exception:
+        pass
     traceback.print_exception(exc_type, exc_val, exc_tb)
 
 sys.excepthook = _global_excepthook
 
-def main():
-    app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(r"C:\Users\Mostain\SmartPatternDesignStudio\assets\spd_icon.ico"))
+
+def _record_missing_dependency(w, module_name: str, exc: Exception):
+    """Optional add-on packages that are not shipped must not stop the application from
+    starting. The failure is recorded (not hidden) and shown in the status bar."""
+    missing = getattr(w, "_spd_missing_dependencies", None)
+    if missing is None:
+        missing = []
+        w._spd_missing_dependencies = missing
+    entry = f"{module_name}: {exc.__class__.__name__}: {exc}"
+    if entry not in missing:
+        missing.append(entry)
+    print(f"[SPD] Optional add-on not available -> {entry}", file=sys.stderr)
+
+
+def build_main_window():
+    """Create the main window and attach every add-on in the original order.
+
+    Split out of main() so the application start-up can be exercised by automated tests
+    without entering the Qt event loop. The attach order is unchanged."""
     w = MainWindow()
-    w.setWindowIcon(QIcon(r"C:\Users\Mostain\SmartPatternDesignStudio\assets\spd_icon.ico"))
+    w.setWindowIcon(QIcon(_APP_ICON))
     for mod_path, fn_name in [
         ("ui.master_gc_interceptor", "attach_master_interceptor"),
         ("ui.modern_2026_curve_engine", "attach_modern_2026_curve_engine"),
@@ -55,46 +80,48 @@ def main():
         )
         attach_gem_support(w)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from Tools.Pattern_Management.sub_tools.Pro_SPD_Container_And_Technical_Suite.module import (
             attach_spd_tech_container_suite,
         )
         attach_spd_tech_container_suite(w)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from Tools.Grading.sub_tools.Pro_Grading_Rules_And_Alignment.module import (
             attach_grading_rules_and_alignment,
         )
         attach_grading_rules_and_alignment(w)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from ui.cad_event_fix import apply_clean_cad_fixes
         apply_clean_cad_fixes(w)
     except Exception:
         traceback.print_exc()
-    try:
-        pass
-    except Exception:
-        traceback.print_exc()
     from ui.drafting_right_click_addon import attach_drafting_right_click_menu
     attach_drafting_right_click_menu(w)
-    from Gemini_Audit_Implementation.engines.piece_gui_integration import (
-        attach_piece_gui_integration,
-    )
-    attach_piece_gui_integration(w)
+    # Piece Tool GUI integration lives in the optional Gemini_Audit_Implementation package.
+    # Previously an unguarded import: when the package is absent the application crashed
+    # at start-up. It is now attached when present and reported when absent.
+    try:
+        from Gemini_Audit_Implementation.engines.piece_gui_integration import (
+            attach_piece_gui_integration,
+        )
+        attach_piece_gui_integration(w)
+    except ImportError as exc:
+        _record_missing_dependency(w, "Gemini_Audit_Implementation.engines.piece_gui_integration", exc)
     try:
         from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import attach_shapegen_2026_studio
         attach_shapegen_2026_studio(w)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from Tools.Pattern_Management.sub_tools.Arrange_And_4Zoom_Pro.module import install_arrange_and_4zoom
         install_arrange_and_4zoom(w)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from PySide6.QtGui import QAction
         from PySide6.QtWidgets import QFileDialog, QMessageBox
@@ -130,7 +157,7 @@ def main():
                             first = im.actions()[0] if im.actions() else None
                             im.insertAction(first, ga)
     except Exception:
-        pass
+        traceback.print_exc()
     try:
         from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import sync_live_line_symmetries
         _orig_rp = w.canvas.render_project
@@ -140,8 +167,8 @@ def main():
             return _orig_rp(proj, *a, **kw)
         w.canvas.render_project = _rp_with_live_line_sym
     except Exception:
-        pass
-    w.show()
+        traceback.print_exc()
+
     def _open_cli_spd_or_dxf():
         import sys
         target_path = ""
@@ -177,8 +204,7 @@ def main():
             import_dxf_with_settings(w, target_path, {"units": "MM", "import_grading": True})
             w.canvas.zoom_to_piece(None)
 
-    QTimer.singleShot(150, _open_cli_spd_or_dxf)
-    QTimer.singleShot(700, _open_cli_spd_or_dxf)
+    w._spd_open_cli_spd_or_dxf = _open_cli_spd_or_dxf
 
     from PySide6.QtCore import QRectF, Qt
     from PySide6.QtGui import QKeySequence, QShortcut
@@ -219,15 +245,43 @@ def main():
     w._sc_f5 = QShortcut(QKeySequence('F5'), w)
     w._sc_f5.setContext(Qt.ShortcutContext.ApplicationShortcut)
     w._sc_f5.activated.connect(_do_zoom_f5)
-    from Gemini_Audit_Implementation.engines.measure_check_gui import (
-        attach_measure_check_suite,
-    )
-    attach_measure_check_suite(w)
+    # Measure & Check GUI also lives in the optional Gemini_Audit_Implementation package.
+    try:
+        from Gemini_Audit_Implementation.engines.measure_check_gui import (
+            attach_measure_check_suite,
+        )
+        attach_measure_check_suite(w)
+    except ImportError as exc:
+        _record_missing_dependency(w, "Gemini_Audit_Implementation.engines.measure_check_gui", exc)
+
+    # 2026-12 stage 2: native Assembly Pieces / Marry Pieces when the add-on above is absent.
+    from ui.assembly_marry_native import attach_assembly_marry_native
+    attach_assembly_marry_native(w)
+
+    # 2026-12 upgrade: central single-active-tool lifecycle, properties context and cursor
+    # management. Attached last so it wraps every add-on hook installed above.
+    from core.tool_lifecycle_manager import attach_tool_lifecycle_manager
+    attach_tool_lifecycle_manager(w)
+
+    # 2026-12 stage 2: persistent editor settings (restored at every start-up)
+    from core.app_settings import attach_app_settings
+    attach_app_settings(w)
+    if getattr(w, "_spd_missing_dependencies", None):
+        w.statusBar().showMessage(
+            "Optional add-on(s) not installed: " + "; ".join(m.split(":", 1)[0] for m in w._spd_missing_dependencies),
+            15000,
+        )
+    return w
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(_APP_ICON))
+    w = build_main_window()
+    w.show()
+    QTimer.singleShot(150, w._spd_open_cli_spd_or_dxf)
+    QTimer.singleShot(700, w._spd_open_cli_spd_or_dxf)
     sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()
-
-
-
-

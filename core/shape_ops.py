@@ -483,10 +483,10 @@ def move_points_with_handles(points: list, target_indices: set, dx: float, dy: f
                 prev_pt.ctrl2_y = round(prev_pt.ctrl2_y + dy, 2)
 
 def align_selected_points(points: list, target_indices: set, axis: str = 'H') -> bool:
-    idxs = [i for i in target_indices if 0 <= i < len(points)]
+    idxs = [i for i in sorted(target_indices) if 0 <= i < len(points)]
     if len(idxs) < 2:
         return False
-    ref = points[idxs]
+    ref = points[idxs[0]]   # first selected point is the alignment reference (was points[idxs] -> TypeError)
     for i in idxs:
         dx = 0.0 if axis == 'H' else round(ref.x - points[i].x, 2)
         dy = round(ref.y - points[i].y, 2) if axis == 'H' else 0.0

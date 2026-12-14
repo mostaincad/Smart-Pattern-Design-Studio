@@ -19,6 +19,18 @@ from core.units import LengthUnit, from_mm
 from models.project import PatternPiece, SPDProject
 
 
+def _notify_edit_start(item, label):
+    """Tell the canvas that an interactive edit is about to change the document."""
+    try:
+        sc = item.scene()
+        if sc is not None and sc.views():
+            sig = getattr(sc.views()[0], "edit_about_to_start", None)
+            if sig is not None:
+                sig.emit(label)
+    except RuntimeError:
+        pass
+
+
 class CurveControlHandle(QGraphicsEllipseItem):
     def __init__(self, piece: PatternPiece, seg_idx: int, handle_num: int, parent_item, on_curve_moved, tangent_line=None):
         pt = piece.points[seg_idx]
@@ -32,6 +44,10 @@ class CurveControlHandle(QGraphicsEllipseItem):
         self.setZValue(60.0)
         self.setFlags(self.flags() | QGraphicsEllipseItem.GraphicsItemFlag.ItemIsMovable | QGraphicsEllipseItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def mousePressEvent(self, event):
+        _notify_edit_start(self, "Curve Handle")
+        super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
         super().mouseMoveEvent(event)
@@ -128,18 +144,35 @@ class DraggablePointHandle(QGraphicsRectItem):
         except Exception:
             pass
         self._orig_x, self._orig_y = self.piece.points[self.pt_index].x, self.piece.points[self.pt_index].y
+        _notify_edit_start(self, "Drag Point")
         super().mousePressEvent(event)
-        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
-        if self.on_pt_select: self.on_pt_select(self.piece, self.pt_index, shift)
+        # 2026-12 stage 2: selection is reported on RELEASE. Selecting on press re-rendered the
+        # scene (scene.clear) while this handle was the mouse grabber, so a point could never
+        # be dragged in one press-drag-release.
+        self._press_shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
 
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
         pos = self.pos()
         dx, dy = round(pos.x() - self._orig_x, 2), round(pos.y() - self._orig_y, 2)
-        from core.shape_ops import move_points_with_handles
-        targets = self.selected_set if (self.pt_index in self.selected_set and len(self.selected_set) > 1) else {self.pt_index}
-        move_points_with_handles(self.piece.points, targets, dx, dy)
-        if self.on_point_moved: self.on_point_moved(self.piece, self.pt_index)
+        moved = abs(dx) > 1e-9 or abs(dy) > 1e-9
+        piece, idx = self.piece, self.pt_index
+        if moved:
+            from core.shape_ops import move_points_with_handles
+            targets = self.selected_set if (idx in self.selected_set and len(self.selected_set) > 1) else {idx}
+            move_points_with_handles(piece.points, targets, dx, dy)
+        keep_group = moved and idx in self.selected_set and len(self.selected_set) > 1
+        if self.on_pt_select and not keep_group:
+            self.on_pt_select(piece, idx, bool(getattr(self, "_press_shift", False)))
+        if moved and self.on_point_moved:
+            self.on_point_moved(piece, idx)
+
+def _safe_xy(pos):
+    while isinstance(pos, (tuple, list)) and len(pos) > 0 and isinstance(pos[0], (tuple, list)):
+        pos = pos[0]
+    if isinstance(pos, (tuple, list)) and len(pos) >= 2:
+        return float(pos[0]), float(pos[1])
+    return 0.0, 0.0
 
 class PieceGraphicsItem(QGraphicsPolygonItem):
     def __init__(self, piece: PatternPiece, layer_vis: dict, point_edit_mode: bool, selected_pts: set, selected_seg_idx: int, selected_il_idx: int, display_unit: LengthUnit, show_dims: bool, show_handles: bool, show_ghost: bool, ghost_map: dict, on_select_cb, on_move_cb, on_pt_select_cb, on_pt_edit_cb, show_curve_points_mode: bool = False, on_alt_snap_cb=None):
@@ -151,7 +184,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         self.on_select_cb, self.on_move_cb = on_select_cb, on_move_cb
         self.on_alt_snap_cb = on_alt_snap_cb
         self.on_pt_select_cb, self.on_pt_edit_cb = on_pt_select_cb, on_pt_edit_cb
-        px, py = piece.position
+        px, py = _safe_xy(getattr(piece, 'position', (0.0, 0.0)))
         self._start_pos = QPointF(px, py)
         flags = QGraphicsPolygonItem.GraphicsItemFlag.ItemIsSelectable | QGraphicsPolygonItem.GraphicsItemFlag.ItemSendsGeometryChanges
         if not point_edit_mode: flags |= QGraphicsPolygonItem.GraphicsItemFlag.ItemIsMovable
@@ -159,10 +192,18 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         self.rebuild_geometry()
 
     def rebuild_geometry(self):
-        for child in self.childItems(): child.setParentItem(None)
+        _sc = self.scene()
+        for child in self.childItems():
+            # Detaching alone left the old child items in the scene as orphan top-level
+            # items (stale handles / labels and an unbounded leak on every rebuild).
+            if _sc is not None:
+                _sc.removeItem(child)
+            else:
+                child.setParentItem(None)
         seam_coords = self.piece.get_seam_coords()
         cut_coords, _, _ = self.piece.get_cut_coords()
         self.setBrush(QBrush(QColor("#FBE49B")))
+        _sel_piece = bool(getattr(self, "is_selected_piece", False))
         if self.layer_vis.get("seam_allowance", True) and self.layer_vis.get("cut_line", True) and len(cut_coords) >= 3:
             self.setPolygon(QPolygonF([QPointF(x, y) for x, y in cut_coords]))
             pen = QPen(QColor("#1A1A1A"), 1.3); pen.setCosmetic(True); self.setPen(pen)
@@ -178,10 +219,18 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         if self.layer_vis.get("seam_line", True) and len(seam_coords) >= 3:
             si = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in seam_coords]), self)
             sp = QPen(QColor("#1E5AA8"), 1.0, Qt.PenStyle.SolidLine); sp.setCosmetic(True); si.setPen(sp)
+        if _sel_piece and len(seam_coords) >= 3:
+            # Selected contour: identifiable outline (does not change geometry)
+            ci = QGraphicsPolygonItem(QPolygonF([QPointF(x, y) for x, y in seam_coords]), self)
+            cp = QPen(QColor(37, 99, 235, 150), 2.6, Qt.PenStyle.SolidLine); cp.setCosmetic(True)
+            ci.setPen(cp); ci.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+            ci.setAcceptedMouseButtons(Qt.MouseButton.NoButton); ci.setZValue(1.0)
         n = len(self.piece.points)
         if self.point_edit_mode and 0 <= self.selected_seg_idx < n:
             sa, sb = self.piece.points[self.selected_seg_idx], self.piece.points[(self.selected_seg_idx + 1) % n]
-            h_pen = QPen(QColor("#E11D48"), 2.5); h_pen.setCosmetic(True)
+            # Selected straight line: red. Selected curve: distinct magenta highlight.
+            is_curve_seg = sa.ctrl_x is not None and sa.ctrl_y is not None
+            h_pen = QPen(QColor("#C026D3") if is_curve_seg else QColor("#E11D48"), 3.0 if is_curve_seg else 2.5); h_pen.setCosmetic(True)
             if sa.ctrl_x is not None and sa.ctrl_y is not None:
                 c1x, c1y = sa.ctrl_x, sa.ctrl_y
                 c2x = sa.ctrl2_x if sa.ctrl2_x is not None else c1x
@@ -308,7 +357,10 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
                 cpath = _QPP(QPointF(il.x1, il.y1))
                 cpath.cubicTo(QPointF(c1x, c1y), QPointF(c2x, c2y), QPointF(il.x2, il.y2))
                 citem = _QGPI(cpath, self)
-                ipen = QPen(QColor("#0F766E"), 1.45)
+                if idx_il == getattr(self, 'selected_il_idx', -1):
+                    ipen = QPen(QColor("#C026D3"), 2.6)   # selected curve: distinct highlight
+                else:
+                    ipen = QPen(QColor("#0F766E"), 1.45)
                 ipen.setCosmetic(True)
                 citem.setPen(ipen)
                 from PySide6.QtWidgets import QApplication
@@ -327,7 +379,9 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             ltype = getattr(il, "line_type", "internal")
             is_il_sel = (idx_il == getattr(self, 'selected_il_idx', getattr(self, 'sel_il', -1)))
             if is_il_sel:
-                il_pen = QPen(QColor("#16A34A"), 2.0, Qt.PenStyle.SolidLine)
+                # Selected line is highlighted red (status bar already said "selected (Red)";
+                # it was drawn green).
+                il_pen = QPen(QColor("#DC2626"), 2.4, Qt.PenStyle.SolidLine)
             elif ltype == "symmetry_fold":
                 il_pen = QPen(QColor("#2563EB"), 1.5, Qt.PenStyle.DashLine)
             elif ltype == "parallel":
@@ -373,7 +427,8 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         lbl.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold)); lbl.setBrush(QBrush(QColor("#3E2723")))
         rect = self.boundingRect(); lbl.setPos(rect.center().x() - lbl.boundingRect().width() / 2, rect.center().y() - 8)
 
-    def mousePressEvent(self, event):
+    # Shadowed duplicate kept for reference (the later mousePressEvent definition is the active one).
+    def _legacy_mousePressEvent_v1(self, event):
         if event.button() == Qt.MouseButton.RightButton and (event.buttons() & Qt.MouseButton.LeftButton) and not self.point_edit_mode:
             # Manual Sec 1.4 (p.18): Left-Drag + Right-Click instant piece duplication
             import copy, uuid
@@ -390,7 +445,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             dup.position = (orig_x + dx, orig_y + dy)
             sc = self.scene()
             if sc is not None and sc.views():
-                mw = sc.views().window()
+                mw = sc.views()[0].window()
                 if hasattr(mw, "undo_stack") and hasattr(mw, "project"):
                     mw.undo_stack.push_state("Fast Duplicate Piece", mw.project)
                     mw.project.pieces.append(dup)
@@ -406,7 +461,8 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
         self._start_pos = self.pos(); super().mousePressEvent(event)
         if self.on_select_cb: self.on_select_cb(self.piece)
 
-    def mouseReleaseEvent(self, event):
+    # Shadowed duplicate kept for reference (the later mouseReleaseEvent definition is the active one).
+    def _legacy_mouseReleaseEvent_v1(self, event):
         if getattr(self, "_dup_done", False):
             self._dup_done = False
             super().mouseReleaseEvent(event)
@@ -477,7 +533,7 @@ class PieceGraphicsItem(QGraphicsPolygonItem):
             dup.position = (orig_x + dx, orig_y + dy)
             sc = self.scene()
             if sc is not None and sc.views():
-                mw = sc.views().window()
+                mw = sc.views()[0].window()
                 if hasattr(mw, 'undo_stack') and hasattr(mw, 'project'):
                     mw.undo_stack.push_state('Fast Duplicate Piece', mw.project)
                     mw.project.pieces.append(dup)
@@ -551,6 +607,8 @@ class CADCanvas(QGraphicsView):
     canvas_clicked = Signal(float, float); polygon_finished = Signal(list); internal_chain_finished = Signal(list); zoom_changed = Signal(float)
     parallel_drag_finished = Signal(tuple, tuple, float)
     internal_line_double_clicked = Signal(int); internal_line_selected = Signal(int)
+    # emitted when a point / curve handle drag starts, before the document is changed (undo snapshot)
+    edit_about_to_start = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -605,7 +663,7 @@ class CADCanvas(QGraphicsView):
     def zoom_to_piece(self, piece: PatternPiece | None):
         if not piece or not piece.points:
             self.fitInView(self.scene.itemsBoundingRect(), Qt.AspectRatioMode.KeepAspectRatio); return
-        px, py = piece.position
+        px, py = _safe_xy(getattr(piece, 'position', (0.0, 0.0)))
         xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
         self.fitInView(QRectF(min(xs) - 50, min(ys) - 50, (max(xs) - min(xs)) + 100, (max(ys) - min(ys)) + 100), Qt.AspectRatioMode.KeepAspectRatio)
 
@@ -615,7 +673,7 @@ class CADCanvas(QGraphicsView):
         for piece in project.pieces:
             sel_set = self.selected_pt_indices if piece.id == self.selected_piece_id else set()
             sel_sg = self.selected_seg_idx if piece.id == self.selected_piece_id else -1; sel_il = self.selected_il_idx if piece.id == self.selected_piece_id else -1
-            pgi = PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit); pgi._handles_tab_ok = getattr(self, "_handles_tab_ok", True); pgi.rebuild_geometry(); self.scene.addItem(pgi)
+            pgi = PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit); pgi._handles_tab_ok = getattr(self, "_handles_tab_ok", True); pgi.is_selected_piece = (piece.id == self.selected_piece_id); pgi.rebuild_geometry(); self.scene.addItem(pgi)
         if len(self.temp_points) >= 1:
             pen = QPen(QColor("#D32F2F"), 1.5, Qt.PenStyle.DashLine); pen.setCosmetic(True)
             for i in range(len(self.temp_points) - 1):
@@ -637,9 +695,33 @@ class CADCanvas(QGraphicsView):
 
     def wheelEvent(self, event):
         factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
-        self.scale(factor, factor); self.zoom_factor *= factor; self.zoom_changed.emit(self.zoom_factor * 100.0)
+        self.scale(factor, factor)
 
-    def mousePressEvent(self, event):
+    def _sync_zoom_factor(self):
+        """zoom_factor is used for pick / snap tolerances. It is derived from the actual view
+        transform so fitInView(), F3/F4/F5 and zoom-window keep snapping accurate."""
+        m = self.transform()
+        self.zoom_factor = max(1e-6, math.hypot(m.m11(), m.m12()))
+        self.zoom_changed.emit(self.zoom_factor * 100.0)
+
+    def scale(self, sx, sy):
+        super().scale(sx, sy)
+        self._sync_zoom_factor()
+
+    def fitInView(self, *args, **kwargs):
+        super().fitInView(*args, **kwargs)
+        self._sync_zoom_factor()
+
+    def scene_pos_f(self, view_pos) -> QPointF:
+        """Sub-pixel exact viewport -> scene conversion (mapToScene(QPoint) rounds to whole
+        logical pixels, which is up to ~1 mm error when zoomed out)."""
+        inv, ok = self.viewportTransform().inverted()
+        return inv.map(QPointF(view_pos)) if ok else QPointF(self.mapToScene(view_pos.toPoint()))
+
+    def _core_mousePressEvent(self, event):
+        # Original press handler. A later duplicate definition of mousePressEvent replaced it
+        # completely, which silently disabled middle-button panning and the CLICK_ACTION
+        # canvas_clicked signal. It is now called explicitly from mousePressEvent below.
         if event.button() == Qt.MouseButton.MiddleButton:
             self._panning, self._pan_start = True, event.position(); self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor); event.accept(); return
         if event.button() == Qt.MouseButton.RightButton and self.interaction_mode == "DRAW_POLY":
@@ -704,7 +786,8 @@ class CADCanvas(QGraphicsView):
         super().mouseDoubleClickEvent(event)
 
     def mouseMoveEvent(self, event):
-        pt = self.mapToScene(event.position().toPoint()); self.cursor_moved.emit(pt.x(), pt.y())
+        pt = self.mapToScene(event.position().toPoint())
+        ptf = self.scene_pos_f(event.position()); self.cursor_moved.emit(ptf.x(), ptf.y())
         if self.interaction_mode == "DRAW_POLY":
             sx, sy, snapped = self._snap_to_nearest(pt)
             if getattr(self, "_snap_vis", None) is not None:
@@ -829,6 +912,8 @@ class CADCanvas(QGraphicsView):
                         self.selected_il_idx = hi
                         self.internal_line_selected.emit(hi)
                         break
+        if event.button() == Qt.MouseButton.MiddleButton or self.interaction_mode in ("DRAW_POLY", "PARALLEL_DRAG", "CLICK_ACTION"):
+            return self._core_mousePressEvent(event)
         return super().mousePressEvent(event)
 
 
@@ -890,7 +975,8 @@ class CADCanvas(QGraphicsView):
                 return True
         return False
 
-    def keyPressEvent(self, event):
+    # Shadowed duplicate kept for reference (the later keyPressEvent definition is active).
+    def _legacy_keyPressEvent_v1(self, event):
         if self._handle_gemini_piece_keys(event):
             event.accept(); return
         super().keyPressEvent(event)

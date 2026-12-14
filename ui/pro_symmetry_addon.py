@@ -3,7 +3,8 @@ Smart Pattern Design Studio - Pro Symmetry UI Connector
 Developer: Md. Mostain Billah | Apparels Village Limited
 """
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QAction, QPushButton, QToolButton
+from PySide6.QtGui import QAction  # Qt 6: QAction lives in QtGui (import from QtWidgets failed)
+from PySide6.QtWidgets import QPushButton, QToolButton
 
 from Tools.Garment_Construction.sub_tools.Pro_CAD_Symmetry_Suite import (
     module as sym_suite,

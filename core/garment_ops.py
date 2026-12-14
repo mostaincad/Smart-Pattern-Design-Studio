@@ -16,7 +16,7 @@ def add_typed_notch_on_edge(piece: PatternPiece, seg_idx: int, dist_from_start_m
     nx = round(a.x + t * (b.x - a.x), 2)
     ny = round(a.y + t * (b.y - a.y), 2)
     ang = round(math.degrees(math.atan2(b.y - a.y, b.x - a.x)) + 90.0, 1)
-    piece.notches.append(Notch(nx, ny, ang, depth_mm, notch_type))
+    piece.notches.append(Notch(nx, ny, ang, depth_mm, notch_type=notch_type))
     return True
 
 def add_dart_on_edge(piece: PatternPiece, seg_idx: int, dart_width_mm: float, dart_length_mm: float) -> bool:
@@ -38,8 +38,8 @@ def add_dart_on_edge(piece: PatternPiece, seg_idx: int, dart_width_mm: float, da
     p2 = PatternPoint(round(a.x + ux * (mid + dart_width_mm / 2.0), 2), round(a.y + uy * (mid + dart_width_mm / 2.0), 2), "corner", True)
 
     piece.points = piece.points[:seg_idx + 1] + [p1, apex, p2] + piece.points[seg_idx + 1:]
-    piece.notches.append(Notch(p1.x, p1.y, 0.0, 4.0, "V"))
-    piece.notches.append(Notch(p2.x, p2.y, 0.0, 4.0, "V"))
+    piece.notches.append(Notch(p1.x, p1.y, 0.0, 4.0, notch_type="V"))
+    piece.notches.append(Notch(p2.x, p2.y, 0.0, 4.0, notch_type="V"))
     piece.drill_holes.append(DrillHole(round(apex.x - in_nx * 8.0, 2), round(apex.y - in_ny * 8.0, 2), 3.0, "circle"))
     return True
 
@@ -62,8 +62,8 @@ def add_pleat_on_edge(piece: PatternPiece, seg_idx: int, pleat_depth_mm: float, 
     n2 = PatternPoint(round(a.x + ux * (mid + allowance / 2.0), 2), round(a.y + uy * (mid + allowance / 2.0), 2), "corner", False)
     n3 = PatternPoint(round(a.x + ux * (mid + allowance), 2), round(a.y + uy * (mid + allowance), 2), "corner", False)
     piece.points = piece.points[:seg_idx + 1] + [n1, n2, n3] + piece.points[seg_idx + 1:]
-    piece.notches.append(Notch(n1.x, n1.y, 0.0, 5.0, "Slit"))
-    piece.notches.append(Notch(n3.x, n3.y, 0.0, 5.0, "Slit"))
+    piece.notches.append(Notch(n1.x, n1.y, 0.0, 5.0, notch_type="Slit"))
+    piece.notches.append(Notch(n3.x, n3.y, 0.0, 5.0, notch_type="Slit"))
     return True
 
 def add_hem_turnup_on_edge(piece: PatternPiece, seg_idx: int, hem_depth_mm: float) -> bool:

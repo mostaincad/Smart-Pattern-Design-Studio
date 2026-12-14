@@ -88,7 +88,7 @@ def _safe_load_spd_dict(data: dict, project_cls):
             il.label = il_d.get("label", "")
             piece.internal_lines.append(il)
         for nt_d in p_d.get("notches", list()):
-            piece.notches.append(Notch(float(nt_d.get("x", 0.0)), float(nt_d.get("y", 0.0)), nt_d.get("notch_type", "slit")))
+            piece.notches.append(Notch(float(nt_d.get("x", 0.0)), float(nt_d.get("y", 0.0)), notch_type=nt_d.get("notch_type", "slit")))
         for dh_d in p_d.get("drill_holes", list()):
             piece.drill_holes.append(DrillHole(float(dh_d.get("x", 0.0)), float(dh_d.get("y", 0.0))))
         proj.pieces.append(piece)

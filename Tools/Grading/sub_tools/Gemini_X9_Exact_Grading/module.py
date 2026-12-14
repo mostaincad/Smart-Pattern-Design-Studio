@@ -288,6 +288,43 @@ def compute_effective_point_delta(piece, idx: int, sz: str, ss: dict) -> tuple:
     )
 
 
+def _contour_delta_at(piece, local_xy, sz, ss):
+    """Grading delta at the contour position nearest to local_xy: linear interpolation of the
+    two end-point deltas of the nearest contour edge (ENGINEERING INTERPRETATION)."""
+    pts = list(getattr(piece, "points", []))
+    n = len(pts)
+    if n < 2:
+        return 0.0, 0.0, 1e18
+    best = None
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        dx, dy = b.x - a.x, b.y - a.y
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((local_xy[0] - a.x) * dx + (local_xy[1] - a.y) * dy) / l2))
+        d = math.hypot(local_xy[0] - (a.x + t * dx), local_xy[1] - (a.y + t * dy))
+        if best is None or d < best[0]:
+            best = (d, i, t)
+    d, i, t = best
+    da = compute_effective_point_delta(piece, i, sz, ss)
+    db = compute_effective_point_delta(piece, (i + 1) % n, sz, ss)
+    return da[0] + (db[0] - da[0]) * t, da[1] + (db[1] - da[1]) * t, d
+
+
+def graded_internal_geometry(piece, sz: str, ss: dict) -> dict:
+    """Notches and internal lines of one size. Notches move with the interpolated delta of
+    their edge position; internal-line end points move with the delta of the nearest contour
+    position. Used by "Grade Notches & Internals" (ENGINEERING INTERPRETATION)."""
+    out = {"notches": [], "lines": []}
+    for nt in getattr(piece, "notches", []) or []:
+        dx, dy, _ = _contour_delta_at(piece, (nt.x, nt.y), sz, ss)
+        out["notches"].append((nt.x + dx, nt.y + dy, float(getattr(nt, "angle_deg", 0.0) or 0.0), float(getattr(nt, "depth_mm", 6.0) or 6.0)))
+    for il in getattr(piece, "internal_lines", []) or []:
+        d1x, d1y, _ = _contour_delta_at(piece, (il.x1, il.y1), sz, ss)
+        d2x, d2y, _ = _contour_delta_at(piece, (il.x2, il.y2), sz, ss)
+        out["lines"].append((il.x1 + d1x, il.y1 + d1y, il.x2 + d2x, il.y2 + d2y))
+    return out
+
+
 def ensure_unique_piece_ids(project):
     """Ensure every PatternPiece in project has a strictly unique ID so Original & Duplicate/Copy pieces never collide."""
     seen = set()
@@ -392,16 +429,20 @@ def render_nested_graded_outlines(canvas, project):
         if n < 3:
             continue
 
+        temp_shift = getattr(piece, "_x9_temp_align_shift", None) or dict()
         for sz in sizes:
             if sz == base_sz or not vis_map.get(sz, True):
                 continue
             has_delta = False
             g_pts = list()
+            # 2026-12 stage 2: Temporary Alignment shift is applied to the displayed nest only
+            # (it was stored on the piece but never drawn).
+            sh_x, sh_y = temp_shift.get(sz, (0.0, 0.0)) if isinstance(temp_shift, dict) else (0.0, 0.0)
             for vi_pt, pt in enumerate(pts):
                 dx, dy = compute_effective_point_delta(piece, vi_pt, sz, ss)
                 if abs(dx) > 1e-4 or abs(dy) > 1e-4:
                     has_delta = True
-                g_pts.append((pt, dx, dy))
+                g_pts.append((pt, dx + sh_x, dy + sh_y))
             if not has_delta:
                 continue
 
@@ -437,6 +478,28 @@ def render_nested_graded_outlines(canvas, project):
             nest_item.setPen(pen)
             nest_item.setZValue(60)
             canvas._x9_nest_items.append(nest_item)
+
+            # 2026-12 stage 2: "Grade Notches & Internals" - draw notches and internal lines
+            # of this size when the piece has the option switched on.
+            if getattr(piece, "_x9_grade_internals", False):
+                g_int = graded_internal_geometry(piece, sz, ss)
+                ipath = QPainterPath()
+                for (nx, ny, ang, depth) in g_int["notches"]:
+                    nx += sh_x; ny += sh_y
+                    rad = math.radians(ang)
+                    ipath.moveTo(nx, ny)
+                    ipath.lineTo(nx + math.cos(rad) * depth, ny + math.sin(rad) * depth)
+                    ipath.addEllipse(QPointF(nx, ny), 1.2, 1.2)
+                for (x1, y1, x2, y2) in g_int["lines"]:
+                    ipath.moveTo(x1 + sh_x, y1 + sh_y)
+                    ipath.lineTo(x2 + sh_x, y2 + sh_y)
+                if not ipath.isEmpty():
+                    ipen = QPen(QColor(colors.get(sz, "#1D4ED8")), 1.1, Qt.PenStyle.DashLine)
+                    ipen.setCosmetic(True)
+                    int_item = QGraphicsPathItem(ipath, parent_it)
+                    int_item.setPen(ipen)
+                    int_item.setZValue(61)
+                    canvas._x9_nest_items.append(int_item)
 
 class EditSizeSetDialog(QDialog):
     def __init__(self, parent, project):
@@ -943,41 +1006,37 @@ class GeminiX9GradingTableDock(QDockWidget):
                         pt.x9_grade = copy.deepcopy(gd_copy)
                         pt._x9_assigned_sizes = copy.deepcopy(asg_copy)
 
-    def _push_grading_undo(self):
-        if not hasattr(self.mw, "_x9_grade_undo_stack"):
-            self.mw._x9_grade_undo_stack = list()
-        if not hasattr(self.mw, "_x9_grade_redo_stack"):
-            self.mw._x9_grade_redo_stack = list()
-        self.mw._x9_grade_undo_stack.append(self._snapshot_grading_only())
-        self.mw._x9_grade_redo_stack.clear()
+    # 2026-12 stage 2: one history. Table edits used a private grading-only stack while the
+    # toolbar / canvas grading actions (Cancel model grading, Rotate, Align, Modify One Size,
+    # Auto-Grade, Update Size Indexes) pushed the document undo stack - so Ctrl+Z inside
+    # Pattern Grading could not undo those actions and the two histories ran out of order.
+    # Every grading change now goes on the document undo stack; Ctrl+Z / Ctrl+Y in grading
+    # mode use it. Piece positions cannot change in grading mode and the view is untouched.
+    def _push_grading_undo(self, label: str = "Edit Grading"):
+        self.mw.undo_stack.push_state(label, self.mw.project)
+
+    def _after_history(self, msg):
+        if hasattr(self.mw, "_x9_refresh_all_grading_ui"):
+            self.mw._x9_refresh_all_grading_ui()
+        else:
+            self.mw.canvas.render_project(self.mw.project)
+            self.refresh_from_selection()
+            self.on_table_updated_cb()
+        self.mw.statusBar().showMessage(msg, 3000)
 
     def _trigger_undo(self):
-        ustack = getattr(self.mw, "_x9_grade_undo_stack", list())
-        rstack = getattr(self.mw, "_x9_grade_redo_stack", list())
-        if not ustack:
-            self.mw.statusBar().showMessage("Nothing to Undo in Grading History.", 3000)
+        if not self.mw.undo_stack.can_undo():
+            self.mw.statusBar().showMessage("Nothing to Undo.", 3000)
             return
-        rstack.append(self._snapshot_grading_only())
-        prev_snap = ustack.pop()
-        self._restore_grading_only(prev_snap)
-        self.mw.canvas.render_project(self.mw.project)
-        self.refresh_from_selection()
-        self.on_table_updated_cb()
-        self.mw.statusBar().showMessage("Grading Undo applied (piece position & zoom preserved).", 3000)
+        self.mw._undo()
+        self._after_history("Grading Undo applied (piece position & zoom preserved).")
 
     def _trigger_redo(self):
-        ustack = getattr(self.mw, "_x9_grade_undo_stack", list())
-        rstack = getattr(self.mw, "_x9_grade_redo_stack", list())
-        if not rstack:
-            self.mw.statusBar().showMessage("Nothing to Redo in Grading History.", 3000)
+        if not self.mw.undo_stack.can_redo():
+            self.mw.statusBar().showMessage("Nothing to Redo.", 3000)
             return
-        ustack.append(self._snapshot_grading_only())
-        next_snap = rstack.pop()
-        self._restore_grading_only(next_snap)
-        self.mw.canvas.render_project(self.mw.project)
-        self.refresh_from_selection()
-        self.on_table_updated_cb()
-        self.mw.statusBar().showMessage("Grading Redo applied (piece position & zoom preserved).", 3000)
+        self.mw._redo()
+        self._after_history("Grading Redo applied (piece position & zoom preserved).")
 
 
     def _step_point(self, delta: int):
@@ -1451,7 +1510,8 @@ class GradingCanvasSelectionSync(QObject):
                 pa, sp = self.table_dock._get_target_piece_and_points()
                 if pa and sp:
                     rg = copy.deepcopy(ensure_point_grading(pa.points[next(iter(sp))], ss_c))
-                    pa._x9_temp_align_shift = {sz: (0.0, 0.0) if sz == ss_c["base_size"] else (-rg[sz], -rg[sz]) for sz in ss_c["sizes"]}
+                    # (was -rg[sz] on a [dx, dy] list -> TypeError)
+                    pa._x9_temp_align_shift = {sz: (0.0, 0.0) if sz == ss_c["base_size"] else (-float(rg[sz][0]), -float(rg[sz][1])) for sz in ss_c["sizes"]}
                     self.canvas.render_project(self.mw.project)
             elif ch is act_pa:
                 pa, sp = self.table_dock._get_target_piece_and_points()
@@ -1462,7 +1522,7 @@ class GradingCanvasSelectionSync(QObject):
                         gd = ensure_point_grading(pt, ss_c)
                         for sz in ss_c["sizes"]:
                             if sz != ss_c["base_size"]:
-                                gd[sz] = [round(gd[sz] - rg[sz], 3), round(gd[sz] - rg[sz], 3)]
+                                gd[sz] = [round(gd[sz][0] - rg[sz][0], 3), round(gd[sz][1] - rg[sz][1], 3)]
                     pa._x9_temp_align_shift = {}; self.canvas.render_project(self.mw.project); self.table_dock.refresh_from_selection()
             elif ch is act_ra:
                 for pc in getattr(self.mw.project, "pieces", list()): pc._x9_temp_align_shift = dict()
@@ -1655,6 +1715,11 @@ def attach_gemini_x9_exact_grading(main_win):
     def toggle_nest():
         ss = ensure_size_set(main_win.project)
         ss["visible"] = not ss.get("visible", True)
+        # keep the global "Show/Hide Grading" toggle in step (stage 2)
+        for tb_g in main_win.findChildren(QToolBar):
+            for act_g in tb_g.actions():
+                if act_g.text() == "Show/Hide Grading" and act_g.isCheckable():
+                    act_g.blockSignals(True); act_g.setChecked(bool(ss["visible"])); act_g.blockSignals(False)
         main_win.canvas.render_project(main_win.project)
 
     def cancel_piece_grade():

@@ -152,6 +152,11 @@ def convert_segment_to_curve(piece: PatternPiece, seg_idx: int, bulge_mm: float 
     my = (float(a.y) + float(b.y)) * 0.5 + sign * ny * float(bulge_mm)
     a.out_handle = (round((float(a.x) + mx) * 0.5, 2), round((float(a.y) + my) * 0.5, 2))
     b.in_handle = (round((float(b.x) + mx) * 0.5, 2), round((float(b.y) + my) * 0.5, 2))
+    # The renderer, contour builder and SPD writer read the native PatternPoint Bezier
+    # fields (ctrl_x/ctrl_y, ctrl2_x/ctrl2_y), exactly as convert_segment_to_90deg_curve
+    # fills them. Without these the bulge had no visible or saved effect.
+    a.ctrl_x, a.ctrl_y = a.out_handle
+    a.ctrl2_x, a.ctrl2_y = b.in_handle
     return True
 
 # FP11 & FP12: Modify Curve Length with 10 Geometric Deformation Rules

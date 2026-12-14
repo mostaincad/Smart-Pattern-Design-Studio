@@ -206,6 +206,13 @@ class UniversalAllGroupsRightClickController(QObject):
         if obj in (self.canvas, self.canvas.viewport()) and event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.RightButton:
             if event.buttons() & Qt.MouseButton.LeftButton:
                 return False
+            # 0. Tools that use the right button as their own "create / confirm" gesture keep it
+            #    (ShapeGen "Build Piece (Extract)": right-click names and creates the piece).
+            #    Previously this controller, once re-installed on top, turned that click into
+            #    "exit tool" so the piece could not be created with the right button.
+            sg = getattr(self.mw, "_sg26", None)
+            if sg is not None and getattr(sg, "active_tool", "") == "BUILD_PIECE":
+                return False
             # 1. Active Draw Line / Polygon or Draw Smooth Curve -> Show 'End Line' & 'Exit' canvas menu
             if self._is_draw_tool_active():
                 self._show_draw_end_exit_menu(event.globalPosition().toPoint())

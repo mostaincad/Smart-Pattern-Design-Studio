@@ -36,6 +36,11 @@ class RightPropertiesPanel(QWidget):
     notch_updated = Signal(object, object)
     notch_to_point_requested = Signal(object, object)
     notch_delete_requested = Signal(object, object)
+    # 2026-12 (stage 2): emitted BEFORE the panel changes the document, so the main window can
+    # record the undo snapshot of the unchanged state (previously the snapshot was taken after
+    # the change, so Undo could not revert panel edits).
+    edit_started = Signal(str)
+    validation_failed = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -134,7 +139,12 @@ class RightPropertiesPanel(QWidget):
         s_lay = QVBoxLayout(shape_page); s_lay.setContentsMargins(2, 2, 2, 2)
         pt_type_box = QGroupBox("Point type"); pt_t_lay = QVBoxLayout(pt_type_box)
         self.rb_main = QRadioButton("main point"); self.rb_geom = QRadioButton("geom point"); self.rb_curve = QRadioButton("curve point")
-        for rb in (self.rb_main, self.rb_geom, self.rb_curve): pt_t_lay.addWidget(rb)
+        self._loading_point = False
+        for rb in (self.rb_main, self.rb_geom, self.rb_curve):
+            pt_t_lay.addWidget(rb)
+            # Choosing a point type now changes the point immediately (was only applied as a
+            # side effect of "Move point to / by").
+            rb.toggled.connect(lambda checked, _rb=rb: checked and self._apply_point_type())
         s_lay.addWidget(pt_type_box)
 
         pos_box = QGroupBox("Modify points position"); g = QGridLayout(pos_box)
@@ -160,9 +170,16 @@ class RightPropertiesPanel(QWidget):
 
         prop_pt_box = QGroupBox("Properties"); pf = QFormLayout(prop_pt_box)
         self.pt_name_edit = QLineEdit(); self.pt_name_edit.setReadOnly(True)
-        self.sec_len_edit = QLineEdit(); self.sec_len_edit.setReadOnly(True)
+        self.sec_len_edit = QLineEdit()
+        self.sec_len_edit.setToolTip("Length of the section from this point to the next point (arc length for curves). Type a value and press Enter to change it.")
+        self.sec_len_edit.returnPressed.connect(self._apply_section_length)
         self.tan_ang_edit = QLineEdit(); self.tan_ang_edit.setReadOnly(True)
+        self.tan_ang_edit.setToolTip("Incoming / outgoing tangent directions at the point (uses the Bezier handles on curves).")
+        self.lbl_geom_info = QLabel("")
+        self.lbl_geom_info.setWordWrap(True)
+        self.lbl_geom_info.setStyleSheet("color: #334155; font-size: 10px;")
         pf.addRow("Name:", self.pt_name_edit); pf.addRow("Section length:", self.sec_len_edit); pf.addRow("Tangent angles:", self.tan_ang_edit)
+        pf.addRow(self.lbl_geom_info)
         self.btn_set_origin = QPushButton("Set origin"); self.btn_set_origin.clicked.connect(self.origin_requested.emit)
         self.btn_sel_all = QPushButton("Select all geom"); self.btn_sel_all.clicked.connect(self.select_all_points_requested.emit)
         pf.addRow(self.btn_set_origin); pf.addRow(self.btn_sel_all)
@@ -212,13 +229,17 @@ class RightPropertiesPanel(QWidget):
         n_lay.addWidget(op_box); n_lay.addStretch()
         self.stack.addWidget(notch_page)
 
-        layer_group = QGroupBox("Layers & Visibility")
+        layer_group = QGroupBox("Layers Visibility")
         l_layout = QVBoxLayout(layer_group); l_layout.setSpacing(2)
-        for key, title in [("cut_line", "External Cut Line"), ("seam_line", "Internal Seam Line"),
+        self.layer_checks = {}
+        # "Seam Allowance" added (the canvas already honoured a "seam_allowance" layer key but
+        # no control existed for it).
+        for key, title in [("seam_allowance", "Seam Allowance"), ("cut_line", "External Cut Line"), ("seam_line", "Internal Seam Line"),
                            ("notches", "Notches"), ("grain_line", "Grain Axis"), ("points", "Grade / Curve Points")]:
             cb = QCheckBox(title); cb.setChecked(True)
             cb.toggled.connect(lambda checked, k=key: self.layer_toggled.emit(k, checked))
             l_layout.addWidget(cb)
+            self.layer_checks[key] = cb
         layout.addWidget(layer_group)
         self.set_piece(None)
 
@@ -240,6 +261,7 @@ class RightPropertiesPanel(QWidget):
 
     def _apply_notch_props(self):
         if not self._current_piece or not self._current_notch: return
+        self.edit_started.emit("Edit Notch")
         nt = self._current_notch
         nt.notch_type = self.nt_type_combo.currentText()
         nt.distance_mm = round(to_mm(self._parse_val(self.nt_dist_edit), self._unit), 2)
@@ -281,7 +303,11 @@ class RightPropertiesPanel(QWidget):
         self.flip_type_combo.setCurrentText(getattr(piece, "flip_type", "Independent"))
         self.sp_s.setValue(getattr(piece, "qty_s", 1)); self.sp_fx.setValue(getattr(piece, "qty_fx", 0))
         self.sp_fy.setValue(getattr(piece, "qty_fy", 1)); self.sp_fxy.setValue(getattr(piece, "qty_fxy", 0))
-        self.cb_sym.setChecked(piece.is_symmetrical_fold)
+        self._loading_piece = True
+        try:
+            self.cb_sym.setChecked(piece.is_symmetrical_fold)
+        finally:
+            self._loading_piece = False
         self.cb_seam.setChecked(getattr(piece, "show_seam_line", True))
         self.cb_cut.setChecked(getattr(piece, "show_cut_line", True))
         self.cb_aux.setChecked(getattr(piece, "is_auxiliary", False))
@@ -297,44 +323,140 @@ class RightPropertiesPanel(QWidget):
         valid = piece is not None and 0 <= pt_idx < len(piece.points)
         for w in (self.rb_main, self.rb_geom, self.rb_curve, self.pt_x_edit, self.pt_y_edit, self.pt_dx_edit, self.pt_dy_edit, self.pt_dl_edit, self.btn_move_to, self.btn_move_by, self.btn_set_origin):
             w.setEnabled(valid)
+        self.sec_len_edit.setEnabled(valid)
         if not valid:
-            self.pt_name_edit.clear(); self.sec_len_edit.clear(); self.tan_ang_edit.clear(); return
+            self.pt_name_edit.clear(); self.sec_len_edit.clear(); self.tan_ang_edit.clear(); self.lbl_geom_info.clear(); return
         n = len(piece.points); pt = piece.points[pt_idx]
         prv = piece.points[(pt_idx - 1) % n]; nxt = piece.points[(pt_idx + 1) % n]
-        if pt.point_type == "curve": self.rb_curve.setChecked(True)
-        elif pt.is_grade_point: self.rb_main.setChecked(True)
-        else: self.rb_geom.setChecked(True)
+        self._loading_point = True
+        try:
+            if pt.point_type == "curve": self.rb_curve.setChecked(True)
+            elif pt.is_grade_point: self.rb_main.setChecked(True)
+            else: self.rb_geom.setChecked(True)
+        finally:
+            self._loading_point = False
+        for ed in (self.pt_x_edit, self.pt_y_edit, self.sec_len_edit):
+            ed.setStyleSheet("")
         self.pt_x_edit.setText(f"{from_mm(pt.x, self._unit):.2f}")
         self.pt_y_edit.setText(f"{-(-(-from_mm(pt.y, self._unit))):.2f}")
         self.pt_dx_edit.clear(); self.pt_dy_edit.clear(); self.pt_dl_edit.clear()
         self.pt_name_edit.setText(f"{100 + pt_idx}")
-        sec_mm = math.hypot(nxt.x - pt.x, nxt.y - pt.y)
-        self.sec_len_edit.setText(f"{round(from_mm(sec_mm, self._unit), 2):g} {self._unit.value}")
-        ang1 = math.degrees(math.atan2(prv.y - pt.y, prv.x - pt.x)) % 360
-        ang2 = math.degrees(math.atan2(nxt.y - pt.y, nxt.x - pt.x)) % 360
+        # Section length = true length of the section to the next point (arc length on curves;
+        # the chord was shown before).
+        from core.shape_ops import compute_segment_arc_length_mm
+        sec_mm = compute_segment_arc_length_mm(pt, nxt)
+        self.sec_len_edit.setText(f"{round(from_mm(sec_mm, self._unit), 2):g}")
+        # Tangent directions use the Bezier handles when the adjacent section is a curve.
+        if prv.ctrl2_x is not None and prv.ctrl2_y is not None and (abs(prv.ctrl2_x - pt.x) > 1e-9 or abs(prv.ctrl2_y - pt.y) > 1e-9):
+            in_dx, in_dy = prv.ctrl2_x - pt.x, prv.ctrl2_y - pt.y
+        else:
+            in_dx, in_dy = prv.x - pt.x, prv.y - pt.y
+        if pt.ctrl_x is not None and pt.ctrl_y is not None and (abs(pt.ctrl_x - pt.x) > 1e-9 or abs(pt.ctrl_y - pt.y) > 1e-9):
+            out_dx, out_dy = pt.ctrl_x - pt.x, pt.ctrl_y - pt.y
+        else:
+            out_dx, out_dy = nxt.x - pt.x, nxt.y - pt.y
+        ang1 = math.degrees(math.atan2(-in_dy, in_dx)) % 360
+        ang2 = math.degrees(math.atan2(-out_dy, out_dx)) % 360
         self.tan_ang_edit.setText(f"{ang1:.1f}° / {ang2:.1f}°")
+        seg_kind = "curve (Bezier)" if pt.ctrl_x is not None else "line"
+        kind = "curve point" if pt.point_type == "curve" else ("main point (graded)" if pt.is_grade_point else "geom point")
+        perim = sum(compute_segment_arc_length_mm(piece.points[i], piece.points[(i + 1) % n]) for i in range(n))
+        sel_n = len(self._selected_indices)
+        self.lbl_geom_info.setText(
+            f"Point {pt_idx + 1} of {n} \u00b7 {kind}\nSection {pt_idx + 1}\u2192{(pt_idx + 1) % n + 1}: {seg_kind}\n"
+            f"Piece perimeter: {from_mm(perim, self._unit):.2f} {self._unit.value}"
+            + (f" \u00b7 {sel_n} points selected" if sel_n > 1 else ""))
 
     def _parse_val(self, edit: QLineEdit) -> float:
-        try: return float(edit.text().strip())
+        try: return float(edit.text().strip().replace(",", "."))
         except ValueError: return 0.0
+
+    MAX_ABS_MM = 100000.0   # 100 m: anything larger is a typing error, not a pattern coordinate
+
+    def _parse_strict(self, edit: QLineEdit, empty_ok: bool, label: str):
+        """Return (value, ok). Invalid text no longer silently becomes 0 (which moved the point
+        to the origin); the field is marked red and nothing is changed."""
+        txt = edit.text().strip().replace(",", ".")
+        if txt == "":
+            if empty_ok:
+                edit.setStyleSheet("")
+                return 0.0, True
+            edit.setStyleSheet("border: 1px solid #DC2626; background: #FEF2F2;")
+            self.validation_failed.emit(f"{label}: enter a number.")
+            return 0.0, False
+        try:
+            val = float(txt)
+            if not math.isfinite(val) or abs(to_mm(val, self._unit)) > self.MAX_ABS_MM:
+                raise ValueError(txt)
+        except ValueError:
+            edit.setStyleSheet("border: 1px solid #DC2626; background: #FEF2F2;")
+            self.validation_failed.emit(f"{label}: '{edit.text()}' is not a valid number.")
+            return 0.0, False
+        edit.setStyleSheet("")
+        return val, True
+
+    def _apply_point_type(self):
+        if self._loading_point or not self._current_piece or self._current_pt_idx < 0:
+            return
+        pts = self._current_piece.points
+        targets = [i for i in (self._selected_indices or {self._current_pt_idx}) if 0 <= i < len(pts)]
+        new_type = "curve" if self.rb_curve.isChecked() else "corner"
+        new_grade = self.rb_main.isChecked()
+        if all(pts[i].point_type == new_type and bool(pts[i].is_grade_point) == new_grade for i in targets):
+            return
+        self.edit_started.emit("Point Type")
+        for i in targets:
+            pts[i].point_type = new_type
+            pts[i].is_grade_point = new_grade
+        self.point_updated.emit(self._current_piece, self._current_pt_idx)
+
+    def _apply_section_length(self):
+        if not self._current_piece or self._current_pt_idx < 0: return
+        val, ok = self._parse_strict(self.sec_len_edit, False, "Section length")
+        if not ok: return
+        target_mm = to_mm(val, self._unit)
+        if target_mm <= 0.05:
+            self.sec_len_edit.setStyleSheet("border: 1px solid #DC2626; background: #FEF2F2;")
+            self.validation_failed.emit("Section length must be greater than 0.")
+            return
+        p, idx = self._current_piece, self._current_pt_idx
+        a = p.points[idx]
+        self.edit_started.emit("Section Length")
+        if a.ctrl_x is not None:
+            from Tools.Geometry_Editing.gemini_15_geometry_engine import modify_curve_length_exact
+            modify_curve_length_exact(p, idx, target_mm, "shrinkage")
+        else:
+            from core.shape_ops import set_segment_length
+            set_segment_length(p.points, idx, target_mm)
+        self.point_updated.emit(p, idx)
 
     def _apply_move_to(self):
         if not self._current_piece or self._current_pt_idx < 0: return
         from core.shape_ops import move_points_with_handles
+        vx, okx = self._parse_strict(self.pt_x_edit, False, "X")
+        vy, oky = self._parse_strict(self.pt_y_edit, False, "Y")
+        if not (okx and oky): return
+        self.edit_started.emit("Move Point To")
         pt = self._current_piece.points[self._current_pt_idx]
         pt.point_type = "curve" if self.rb_curve.isChecked() else "corner"
         pt.is_grade_point = self.rb_main.isChecked()
-        tx = round(to_mm(self._parse_val(self.pt_x_edit), self._unit), 2)
-        ty = -round(to_mm((-(-self._parse_val(self.pt_y_edit))), self._unit), 2)
+        tx = round(to_mm(vx, self._unit), 2)
+        ty = -round(to_mm(vy, self._unit), 2)
         move_points_with_handles(self._current_piece.points, {self._current_pt_idx}, tx - pt.x, ty - pt.y)
         self.point_updated.emit(self._current_piece, self._current_pt_idx)
 
     def _apply_move_by(self):
         if not self._current_piece or self._current_pt_idx < 0: return
         from core.shape_ops import move_points_with_handles
-        dx = round(to_mm(self._parse_val(self.pt_dx_edit), self._unit), 2)
-        dy = -round(to_mm((-(-self._parse_val(self.pt_dy_edit))), self._unit), 2)
-        dl = to_mm(self._parse_val(self.pt_dl_edit), self._unit)
+        vdx, ok1 = self._parse_strict(self.pt_dx_edit, True, "dX")
+        vdy, ok2 = self._parse_strict(self.pt_dy_edit, True, "dY")
+        vdl, ok3 = self._parse_strict(self.pt_dl_edit, True, "dL")
+        if not (ok1 and ok2 and ok3): return
+        if abs(vdx) < 1e-12 and abs(vdy) < 1e-12 and abs(vdl) < 1e-12: return
+        self.edit_started.emit("Move Point By")
+        dx = round(to_mm(vdx, self._unit), 2)
+        dy = -round(to_mm(vdy, self._unit), 2)
+        dl = to_mm(vdl, self._unit)
         if abs(dl) > 1e-6:
             n = len(self._current_piece.points)
             a, b = self._current_piece.points[self._current_pt_idx], self._current_piece.points[(self._current_pt_idx + 1) % n]
@@ -353,8 +475,10 @@ class RightPropertiesPanel(QWidget):
 
     def _on_sym_checkbox_toggled(self, checked: bool):
         p = getattr(self, "_current_piece", None)
-        if p is None:
+        if p is None or getattr(self, "_loading_piece", False):
+            # set_piece() only reflects the document; it must not fold / unfold the piece
             return
+        self.edit_started.emit("Symmetric (half)")
         if checked:
             fold_symmetric_piece(p)
         else:
@@ -383,6 +507,7 @@ class RightPropertiesPanel(QWidget):
 
     def _apply_changes(self):
         if not self._current_piece: return
+        self.edit_started.emit("Edit Piece Properties")
         p = self._current_piece
         p.name = self.name_edit.text().strip() or p.name
         p.code = self.code_edit.text().strip()

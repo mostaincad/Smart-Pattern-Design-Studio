@@ -41,7 +41,13 @@ def _get_selected_piece_and_points(mw):
         return None, list()
     sel = sorted(list(getattr(mw.canvas, "selected_pts", set())))
     if not sel:
-        sel = list((0,))
+        # 2026-12 stage 2: previously fell back to point 0, so Rotate / Align / Auto-Grade
+        # silently changed the first point of the piece when nothing was selected.
+        try:
+            mw.statusBar().showMessage("Select one or more grading points first (click a point in Pattern Grading).", 5000)
+        except Exception:
+            pass
+        return p, list()
     return p, [i for i in sel if 0 <= i < len(p.points)]
 
 class RotateGradingDialog(QDialog):
@@ -125,15 +131,27 @@ class UpdateSizeIndexesDialog(QDialog):
             QMessageBox.warning(self, "Duplicate Names", "Size names must be unique.")
             return
         mapping = {old_sizes.__getitem__(i): new_sizes.__getitem__(i) for i in range(len(old_sizes))}
+        if all(k == v for k, v in mapping.items()):
+            self.accept()
+            return
         self.mw.undo_stack.push_state("Update Size Indexes", self.mw.project)
+        old_base = self.ss["base_size"]
+        # Normalise every point with the OLD size names first (the base was previously
+        # renamed before this step, adding a stray zero entry under the new base name).
+        for p in getattr(self.mw.project, "pieces", list()):
+            for pt in p.points:
+                _get_point_grade(pt, {"sizes": old_sizes, "base_size": old_base})
         self.ss["sizes"] = new_sizes
         self.ss["base_size"] = mapping.get(self.ss["base_size"], next(iter(new_sizes)))
         self.ss["colors"] = {mapping.get(k, k): v for k, v in self.ss["colors"].items()}
         self.ss["visible_sizes"] = {mapping.get(k, k): v for k, v in self.ss.get("visible_sizes", dict()).items()}
         for p in getattr(self.mw.project, "pieces", list()):
             for pt in p.points:
-                gd = _get_point_grade(pt, {"sizes": old_sizes, "base_size": self.ss["base_size"]})
-                pt.x9_grade = {mapping.get(k, k): v for k, v in gd.items()}
+                gd = getattr(pt, "x9_grade", None) or dict()
+                pt.x9_grade = {mapping.get(k, k): v for k, v in gd.items() if k in mapping}
+                asg = getattr(pt, "_x9_assigned_sizes", None)
+                if isinstance(asg, set):
+                    pt._x9_assigned_sizes = {mapping.get(k, k) for k in asg}
         self.mw.canvas.render_project(self.mw.project)
         if hasattr(self.mw, "_x9_grading_props_dock"):
             self.mw._x9_grading_props_dock.refresh_panel()
@@ -383,6 +401,9 @@ class AutoGradeNearbyDialog(QDialog):
         self.mw.canvas.render_project(self.mw.project)
 
     def _accept_commit(self):
+        if not self.p or not self.sel_pts:
+            self.reject()
+            return
         ok, msg = _validate_graded_contours(self.p, self.ss)
         if not ok:
             QMessageBox.warning(self, "Geometry Validation Failed", msg)
@@ -412,14 +433,19 @@ def _auto_interpolate_nearby_points(main_win):
 
 def _toggle_grade_notches_and_internals(main_win):
     p = getattr(main_win, "selected_piece", None)
-    if not p: return
+    if not p:
+        main_win.statusBar().showMessage("Select a piece first.", 4000)
+        return
     p._x9_grade_internals = not getattr(p, "_x9_grade_internals", False)
     main_win.canvas.render_project(main_win.project)
+    main_win.statusBar().showMessage(
+        f"Grade Notches & Internals {'ON' if p._x9_grade_internals else 'OFF'} for {p.name}.", 4000)
 
 def _toggle_grading_grid(main_win):
     ss = _get_size_set(main_win.project)
     ss["show_grid"] = not ss.get("show_grid", False)
     main_win.canvas.render_project(main_win.project)
+    main_win.statusBar().showMessage(f"Grading Grid {'ON' if ss['show_grid'] else 'OFF'}.", 3000)
 
 def attach_grading_rules_and_alignment(main_win):
     def _inject_step2_buttons():

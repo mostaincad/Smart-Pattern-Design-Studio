@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QToolBar,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -367,6 +368,8 @@ class GeometryEditingViewportFilter(QObject):
         "Curve Bulge", "Convert Line to Curve", "Convert Curve to Line",
         "Modify Curve Length", "Divide Segment", "Set Segment Length",
         "Split / Break Contour", "Delete Selected Point", "Set Piece Origin",
+        # aliases written to active_command by _on_subtool_triggered (_alias_map)
+        "Line to Curve", "Curve to Line",
     }
 
     def __init__(self, mw):
@@ -393,13 +396,99 @@ class GeometryEditingViewportFilter(QObject):
                 pass
             self._rb_rect = None
 
-    def _find_nearest_piece_edge(self, scene_pt):
+    def _tol(self, px: float) -> float:
+        """Pick tolerance given in screen pixels, converted to document units at the current
+        zoom (fixed document-unit tolerances were far too large when zoomed in and too small
+        when zoomed out). At 100 % zoom the values are unchanged."""
+        from core.app_settings import pick_tolerance_factor   # Editor Settings > Units
+        px = float(px) * pick_tolerance_factor(self.mw)
+        return float(px) / max(1e-6, float(getattr(self.canvas, "zoom_factor", 1.0) or 1.0))
+
+    def _layer_on(self, key: str) -> bool:
+        return bool(getattr(self.canvas, "layer_visibility", {}).get(key, True))
+
+    def _find_nearest_internal_line(self, scene_pt):
         best = None
-        best_d = 32.0
+        best_d = self._tol(14.0)
         for pc in getattr(self.mw.project, "pieces", list()):
             px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
             lx, ly = float(scene_pt.x()) - float(px), float(scene_pt.y()) - float(py)
-            e_idx, dist, d_start, _ = find_nearest_edge_info(pc.points, (lx, ly))
+            for ii, il in enumerate(getattr(pc, "internal_lines", list())):
+                if getattr(il, "ctrl_x", None) is not None:
+                    c2x = il.ctrl2_x if il.ctrl2_x is not None else il.ctrl_x
+                    c2y = il.ctrl2_y if il.ctrl2_y is not None else il.ctrl_y
+                    d = self.mw._dist_to_cubic_curve(lx, ly, il.x1, il.y1, il.ctrl_x, il.ctrl_y, c2x, c2y, il.x2, il.y2)
+                else:
+                    _, d = project_point_on_segment((lx, ly), (il.x1, il.y1), (il.x2, il.y2))
+                if d < best_d:
+                    best_d, best = d, (pc, ii)
+        return best
+
+    def _click_select(self, sc_pt, shift: bool):
+        kind = self._click_select_inner(sc_pt, shift)
+        box = getattr(self.mw, "subtool_temp_box", None)
+        if box is not None and hasattr(box, "refresh_from_selection"):
+            box.refresh_from_selection()
+        return kind
+
+    def _click_select_inner(self, sc_pt, shift: bool):
+        """Single click in point-edit mode: nearest point, else nearest contour section, else
+        nearest internal line, else clear the selection (previously a click on a line or on
+        empty space did nothing)."""
+        hit_pt = self._find_nearest_piece_point(sc_pt)
+        if hit_pt is not None:
+            pc, idx = hit_pt
+            self.mw._on_point_selected(pc, idx, shift)
+            return "point"
+        hit_edge = self._find_nearest_piece_edge(sc_pt, self._tol(10.0))
+        if hit_edge is not None:
+            pc, e_idx, _ = hit_edge
+            self.canvas.selected_il_idx = -1
+            self.mw._on_segment_selected(pc, e_idx)
+            return "segment"
+        hit_il = self._find_nearest_internal_line(sc_pt)
+        if hit_il is not None:
+            pc, ii = hit_il
+            self.mw.selected_piece = pc
+            self.canvas.selected_piece_id = pc.id
+            self.canvas.selected_il_idx = ii
+            self.canvas.selected_seg_idx = -1
+            self.canvas.selected_pt_idx = -1
+            self.canvas.selected_pt_indices = set()
+            self.mw.right_panel.set_selected_point(pc, -1, set())
+            self.canvas.internal_line_selected.emit(ii)
+            return "line"
+        if not shift:
+            self.canvas.selected_pt_idx = -1
+            self.canvas.selected_pt_indices = set()
+            self.canvas.selected_seg_idx = -1
+            self.canvas.selected_il_idx = -1
+            self.mw.right_panel.set_selected_point(getattr(self.mw, "selected_piece", None), -1, set())
+            self.canvas.render_project(self.mw.project)
+            self.mw.statusBar().showMessage("Selection cleared.", 2000)
+        return "none"
+
+    def _find_nearest_piece_edge(self, scene_pt, max_d=None):
+        best = None
+        if not (self._layer_on("seam_line") or self._layer_on("cut_line")):
+            return None   # hidden contour cannot be picked
+        best_d = self._tol(32.0) if max_d is None else float(max_d)
+        for pc in getattr(self.mw.project, "pieces", list()):
+            px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
+            lx, ly = float(scene_pt.x()) - float(px), float(scene_pt.y()) - float(py)
+            # True distance per section: Bezier sections are measured to the curve (the chord
+            # was used before, so a click on a bulging curve missed it).
+            e_idx, dist, d_start = -1, float("inf"), 0.0
+            n_pts = len(pc.points)
+            for ci in range(n_pts if n_pts >= 2 else 0):
+                ca, cb = pc.points[ci], pc.points[(ci + 1) % n_pts]
+                proj, dl = project_point_on_segment((lx, ly), (ca.x, ca.y), (cb.x, cb.y))
+                if ca.ctrl_x is not None and ca.ctrl_y is not None:
+                    c2x = ca.ctrl2_x if ca.ctrl2_x is not None else ca.ctrl_x
+                    c2y = ca.ctrl2_y if ca.ctrl2_y is not None else ca.ctrl_y
+                    dl = self.mw._dist_to_cubic_curve(lx, ly, ca.x, ca.y, ca.ctrl_x, ca.ctrl_y, c2x, c2y, cb.x, cb.y)
+                if dl < dist:
+                    e_idx, dist, d_start = ci, dl, math.hypot(proj[0] - ca.x, proj[1] - ca.y)
             if e_idx >= 0 and dist < best_d:
                 best_d = dist
                 best = (pc, e_idx, d_start)
@@ -407,7 +496,9 @@ class GeometryEditingViewportFilter(QObject):
 
     def _find_nearest_piece_point(self, scene_pt):
         best = None
-        best_d = 18.0
+        if not self._layer_on("points"):
+            return None   # hidden points cannot be picked
+        best_d = self._tol(18.0)
         for pc in getattr(self.mw.project, "pieces", list()):
             px, py = getattr(pc, "position", (0.0, 0.0)) or (0.0, 0.0)
             lx, ly = float(scene_pt.x()) - float(px), float(scene_pt.y()) - float(py)
@@ -458,7 +549,7 @@ class GeometryEditingViewportFilter(QObject):
                         c1x, c1y = float(il_c.ctrl_x), float(il_c.ctrl_y)
                         c2x = float(il_c.ctrl2_x) if getattr(il_c, "ctrl2_x", None) is not None else c1x
                         c2y = float(il_c.ctrl2_y) if getattr(il_c, "ctrl2_y", None) is not None else c1y
-                        if self.mw._dist_to_cubic_curve(lx_c, ly_c, il_c.x1, il_c.y1, c1x, c1y, c2x, c2y, il_c.x2, il_c.y2) < 35.0:
+                        if self.mw._dist_to_cubic_curve(lx_c, ly_c, il_c.x1, il_c.y1, c1x, c1y, c2x, c2y, il_c.x2, il_c.y2) < self._tol(35.0):
                             self.mw.selected_piece = pc_chk
                             self.canvas.selected_piece_id = pc_chk.id
                             self.canvas.selected_il_idx = ii
@@ -471,7 +562,7 @@ class GeometryEditingViewportFilter(QObject):
                 all_curve_carriers = list(getattr(pc, "points", list())) + list(getattr(pc, "internal_lines", list()))
                 for carrier in all_curve_carriers:
                     for hn, (hx, hy) in ((1, (getattr(carrier, "ctrl_x", None), getattr(carrier, "ctrl_y", None))), (2, (getattr(carrier, "ctrl2_x", None), getattr(carrier, "ctrl2_y", None)))):
-                        if hx is not None and hy is not None and math.hypot(float(hx) - lx, float(hy) - ly) < 20.0:
+                        if hx is not None and hy is not None and math.hypot(float(hx) - lx, float(hy) - ly) < self._tol(20.0):
                             self.mw.selected_piece = pc
                             self.canvas.selected_piece_id = pc.id
                             self.mw.undo_stack.push_state("Adjust Curve Handle", self.mw.project)
@@ -484,13 +575,20 @@ class GeometryEditingViewportFilter(QObject):
                 pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
                 sc_pt = self.canvas.mapToScene(pos)
                 # Let CurveControlHandle & DraggablePointHandle receive native Qt mouse drag events!
-                for g_it in self.canvas.scene.items(sc_pt):
+                # (hit-test in VIEW coordinates: the handles ignore the zoom transform, so the
+                # scene-coordinate test reported a handle up to several mm away when zoomed in
+                # and the click then fell through to the canvas box-select / edge pick)
+                for g_it in self.canvas.items(pos):
                     if type(g_it).__name__ in ("CurveControlHandle", "DraggablePointHandle"):
                         return False
                 if self._find_nearest_piece_point(sc_pt) is None:
                     self._drag_start_sc = sc_pt
+                    self._drag_shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
                     self._clear_rb_rect()
                     return True
+                # near a point but not exactly on its small handle: select that point
+                self._click_select(sc_pt, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+                return True
             elif etype == QEvent.Type.MouseMove and self._drag_start_sc is not None:
                 pos = event.position().toPoint() if hasattr(event, "position") else event.pos()
                 cur_sc = self.canvas.mapToScene(pos)
@@ -528,10 +626,15 @@ class GeometryEditingViewportFilter(QObject):
                             best_piece = pc
                             best_hits = hits
                             break
+                    if not self._layer_on("points"):
+                        best_hits = list()   # hidden points are not selectable
                     if best_piece is not None and best_hits:
                         self.mw._on_multi_points_selected(best_piece, best_hits)
                         self.mw.statusBar().showMessage(f"Selected {len(best_hits)} point(s) on {best_piece.name}.", 3500)
                         return True
+                    return True
+                # click without drag: select a section / line, or clear the selection
+                self._click_select(start_sc, bool(getattr(self, "_drag_shift", False)))
                 return True
 
         if cmd not in self.INTERACTIVE_GEOM_TOOLS:
@@ -588,7 +691,7 @@ class GeometryEditingViewportFilter(QObject):
                             c1x, c1y = float(il.ctrl_x), float(il.ctrl_y)
                             c2x = float(il.ctrl2_x) if getattr(il, "ctrl2_x", None) is not None else c1x
                             c2y = float(il.ctrl2_y) if getattr(il, "ctrl2_y", None) is not None else c1y
-                            if self.mw._dist_to_cubic_curve(lx, ly, il.x1, il.y1, c1x, c1y, c2x, c2y, il.x2, il.y2) < 48.0:
+                            if self.mw._dist_to_cubic_curve(lx, ly, il.x1, il.y1, c1x, c1y, c2x, c2y, il.x2, il.y2) < self._tol(48.0):
                                 self.mw._execute_geom_edge_action(cmd, pc, ("IL", il_i), 0.0)
                                 return True
                     pts = getattr(pc, "points", list())
@@ -599,7 +702,7 @@ class GeometryEditingViewportFilter(QObject):
                             c1x, c1y = float(pa.ctrl_x), float(pa.ctrl_y)
                             c2x = float(pa.ctrl2_x) if getattr(pa, "ctrl2_x", None) is not None else c1x
                             c2y = float(pa.ctrl2_y) if getattr(pa, "ctrl2_y", None) is not None else c1y
-                            if self.mw._dist_to_cubic_curve(lx, ly, pa.x, pa.y, c1x, c1y, c2x, c2y, pb.x, pb.y) < 48.0:
+                            if self.mw._dist_to_cubic_curve(lx, ly, pa.x, pa.y, c1x, c1y, c2x, c2y, pb.x, pb.y) < self._tol(48.0):
                                 self.mw._execute_geom_edge_action(cmd, pc, e_i, 0.0)
                                 return True
             hit_edge = self._find_nearest_piece_edge(sc_pt)
@@ -630,10 +733,18 @@ class MainWindow(QMainWindow):
         self._spd_f5_shortcut.activated.connect(lambda: self.canvas.zoom_to_piece(None))
 
         # Install the isolated Piece Tool controller once; its attach function is idempotent.
-        from Gemini_Audit_Implementation.engines.piece_gui_integration import (
-            attach_piece_gui_integration,
-        )
-        attach_piece_gui_integration(self)
+        # The controller lives in the optional Gemini_Audit_Implementation package. When that
+        # package is not installed the window must still open (previously: ModuleNotFoundError
+        # at start-up). The absence is recorded and reported by main.build_main_window().
+        try:
+            from Gemini_Audit_Implementation.engines.piece_gui_integration import (
+                attach_piece_gui_integration,
+            )
+            attach_piece_gui_integration(self)
+        except ImportError as _exc:
+            self._spd_missing_dependencies = [
+                f"Gemini_Audit_Implementation.engines.piece_gui_integration: {_exc.__class__.__name__}: {_exc}"
+            ]
         from ui.interline_sidebar_addon import InterlineRightBox; self.il_box = InterlineRightBox(self); self.right_panel.findChild(QGroupBox).parentWidget().layout().insertWidget(0, self.il_box); self.canvas.internal_line_selected.connect(self.il_box.show_line)
         from Tools.Garment_Construction.sub_tools.Grain_Symmetry_Suite.module import (
             GeminiGrainSymController,
@@ -649,7 +760,8 @@ class MainWindow(QMainWindow):
             a = QAction(lbl, self); a.setShortcut(sc); a.triggered.connect(fn); menus["File"].addAction(a)
         for lbl, sc, fn in [("Undo", "Ctrl+Z", self._undo), ("Redo", "Ctrl+Y", self._redo)]:
             a = QAction(lbl, self); a.setShortcut(sc); a.triggered.connect(fn); menus["Edit"].addAction(a)
-        ag = QAction("Toggle Grid", self, checkable=True); ag.setChecked(True); ag.triggered.connect(lambda c: (setattr(self.canvas, "show_grid", c), self.canvas.viewport().update())); menus["View"].addAction(ag)
+        ag = QAction("Toggle Grid", self, checkable=True); ag.setChecked(True); ag.triggered.connect(lambda c: (setattr(self.canvas, "show_grid", c), self.canvas.viewport().update(), self._persist_setting("show_grid", c))); menus["View"].addAction(ag)
+        self._act_toggle_grid = ag
         for u_lbl in ["cm", "mm", "inch"]:
             au = QAction(f"Unit: {u_lbl}", self); au.triggered.connect(lambda chk, u=u_lbl: self.unit_combo.setCurrentText(u)); menus["Settings"].addAction(au)
         act_set = QAction("Editor Settings...", self); act_set.triggered.connect(lambda: EditorSettingsDialog(self, self).exec()); menus["Settings"].addAction(act_set)
@@ -687,6 +799,9 @@ class MainWindow(QMainWindow):
         self.canvas.internal_line_selected.connect(self._on_internal_line_selected)
         self.canvas.zoom_changed.connect(lambda z: self.lbl_zoom.setText(f"Zoom: {z:.0f}%"))
         self.right_panel.piece_updated.connect(self._on_props_applied); self.right_panel.point_updated.connect(self._on_point_edited)
+        self.right_panel.edit_started.connect(self._begin_doc_edit)
+        self.right_panel.validation_failed.connect(lambda msg: self.statusBar().showMessage(f"Invalid input \u2014 {msg} Nothing was changed.", 5000))
+        self.canvas.edit_about_to_start.connect(self._begin_doc_edit)
         self.right_panel.origin_requested.connect(lambda: self._run_cmd("Set Piece Origin")); self.right_panel.select_all_points_requested.connect(self._select_all_geom)
         self.right_panel.piece_table_requested.connect(lambda: self._run_cmd("Piece Properties Table"))
         self.right_panel.notch_updated.connect(self._on_notch_updated)
@@ -861,6 +976,9 @@ class MainWindow(QMainWindow):
                     for pi in idxs:
                         self._execute_geom_point_action(name, p, pi)
                     return
+            # Record the command so GeometryEditingViewportFilter executes it on the next click
+            # (previously active_command stayed "Select & Drag Point" and clicks did nothing).
+            self.active_command = name
             self.canvas.set_mode("POINT_EDIT")
             self.statusBar().showMessage(f"{name} Active: Click directly on any point or edge on the pattern.", 5000)
             return
@@ -981,7 +1099,7 @@ class MainWindow(QMainWindow):
         self.canvas.render_project(self.project)
 
     def _on_notch_updated(self, p, nt):
-        self.undo_stack.push_state("Edit Notch", self.project); reposition_notch_from_props(p, nt); self.right_panel.set_selected_notch(p, nt); self.canvas.render_project(self.project)
+        self._commit_doc_edit("Edit Notch"); reposition_notch_from_props(p, nt); self.right_panel.set_selected_notch(p, nt); self.canvas.render_project(self.project)
 
     def _on_notch_to_point(self, p, nt):
         if not p or not nt: return
@@ -994,13 +1112,36 @@ class MainWindow(QMainWindow):
         self.undo_stack.push_state("Delete Notch", self.project)
         if nt in p.notches: p.notches.remove(nt)
         self.right_panel.show_shape_mode(False); self.canvas.render_project(self.project)
+    # ---------------------------------------------------------------- undo snapshots
+    def _begin_doc_edit(self, label: str = ""):
+        """Snapshot the document BEFORE an interactive edit (panel apply, handle drag)."""
+        self._pre_edit_snapshot = copy.deepcopy(self.project)
+
+    def _commit_doc_edit(self, label: str):
+        """Record the undo step for an edit that has already been applied.
+        Uses the snapshot taken by _begin_doc_edit; a click that changed nothing records no
+        empty undo step. Without a snapshot the previous behaviour is kept."""
+        snap = getattr(self, "_pre_edit_snapshot", None)
+        self._pre_edit_snapshot = None
+        if snap is None:
+            self.undo_stack.push_state(label, self.project)
+            return True
+        try:
+            import dataclasses as _dc
+            if [_dc.asdict(pc) for pc in snap.pieces] == [_dc.asdict(pc) for pc in self.project.pieces]:
+                return False
+        except Exception:
+            pass
+        self.undo_stack.push_state(label, snap)
+        return True
+
     def _on_point_edited(self, p, idx: int = -1):
         self._ensure_ghost(p)
-        self.undo_stack.push_state(f"Edit Point ({p.name})", self.project)
+        self._commit_doc_edit(f"Edit Point ({p.name})")
         if idx >= 0: self.right_panel.set_selected_point(p, idx, self.canvas.selected_pt_indices)
         self.canvas.render_project(self.project)
     def _on_props_applied(self, p):
-        self.undo_stack.push_state(f"Edit {p.name}", self.project); _, ok, msg = p.get_cut_coords(); self.lbl_valid.setText(f"Geometry: {'VALID' if ok else msg}"); self.canvas.render_project(self.project)
+        self._commit_doc_edit(f"Edit {p.name}"); _, ok, msg = p.get_cut_coords(); self.lbl_valid.setText(f"Geometry: {'VALID' if ok else msg}"); self.canvas.render_project(self.project)
     def _require_piece(self) -> bool:
         if not self.selected_piece: QMessageBox.information(self, "Select Piece", "Please click and select a pattern piece first."); return False
         return True
@@ -1029,8 +1170,14 @@ class MainWindow(QMainWindow):
             sy, ok2 = QInputDialog.getDouble(self, "Edit piece shrinkage", "Shrinkage Y (%):", 0.0, -50.0, 50.0, 2)
             if ok2: self.undo_stack.push_state("Shrinkage", self.project); apply_shrinkage_to_points(self.selected_piece.points, sx, sy); self.canvas.render_project(self.project)
         elif name == "Align Pieces (Top)" and len(self.project.pieces) >= 2:
-            self.undo_stack.push_state("Align Top", self.project); ty = min(p.position for p in self.project.pieces)
-            for p in self.project.pieces: p.position = (p.position, ty)
+            # Align the top edge of every piece to the highest top edge (piece position y +
+            # minimum local y). Previously a whole tuple was written into position[0].
+            self.undo_stack.push_state("Align Top", self.project)
+            tops = {id(p): float(p.position[1]) + min(float(pt.y) for pt in p.points) for p in self.project.pieces if p.points}
+            ty = min(tops.values()) if tops else 0.0
+            for p in self.project.pieces:
+                if id(p) in tops:
+                    p.position = (float(p.position[0]), round(float(p.position[1]) + (ty - tops[id(p)]), 4))
             self.canvas.render_project(self.project)
         elif name == "Arrange Patterns":
             self.undo_stack.push_state("Arrange Patterns", self.project); cx, cy, rh = 80.0, 80.0, 0.0
@@ -1110,6 +1257,12 @@ class MainWindow(QMainWindow):
                 dlg = ModifyCurveLengthDialog(self, cur_u, u, _apply_mcl)
                 dlg.exec()
         elif name == "Split / Break Contour" and self._require_piece():
+            if self.canvas.selected_seg_idx < 0 and self.canvas.selected_pt_idx < 0:
+                # No explicit target: wait for the user to click an edge (handled by
+                # GeometryEditingViewportFilter) instead of silently splitting edge 1.
+                self.canvas.set_mode("POINT_EDIT")
+                self.statusBar().showMessage("Split / Break Contour: click the edge to split at its midpoint.", 5000)
+                return
             idx = self.canvas.selected_seg_idx if self.canvas.selected_seg_idx >= 0 else max(0, self.canvas.selected_pt_idx)
             from Tools.Geometry_Editing.gemini_15_geometry_engine import split_segment_midpoint
             self.undo_stack.push_state("Split Midpoint", self.project)
@@ -1220,7 +1373,7 @@ class MainWindow(QMainWindow):
             hd, ok = QInputDialog.getDouble(self, "Add Hem Allowance", f"Hem Turn-up Depth ({u}):", round(from_mm(25.0, self.current_unit), 2), 0.2, 200.0, 2)
             if ok:
                 self.undo_stack.push_state("Add Hem", self.project)
-                add_hem_turnup_on_edge, create_distance_or_percent_notch, reposition_notch_from_props, create_intersection_notches, create_corner_notch_at_point(self.selected_piece, idx, to_mm(hd, self.current_unit))
+                add_hem_turnup_on_edge(self.selected_piece, idx, to_mm(hd, self.current_unit))
                 self.canvas.render_project(self.project)
         elif name == "Edge Seam Allowance" and self._require_piece():
             idx = max(self.canvas.selected_seg_idx, 0)
@@ -1307,7 +1460,7 @@ class MainWindow(QMainWindow):
             if ok2: r = to_mm(r_in, self.current_unit); self.undo_stack.push_state("Draw Arc", self.project); idx = len(self.project.pieces) + 1; self.project.pieces.append(PatternPiece(f"Arc-{idx}", f"ARC-0{idx}", seam_allowance_mm=0.0, points=create_arc_sector_points(r, ang), position=(480.0, 280.0))); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
         elif name == "Trace Intersection Contour" and len(self.project.pieces) >= 2:
             p1, p2 = self.project.pieces[-2], self.project.pieces[-1]; (x1, y1), (x2, y2) = p1.position, p2.position; traced = trace_intersection_contour([(pt.x+x1, pt.y+y1) for pt in p1.points], [(pt.x+x2, pt.y+y2) for pt in p2.points])
-            if len(traced) >= 3: self.undo_stack.push_state("Trace Contour", self.project); mx, my = min(p for p in traced), min(p for p in traced); idx = len(self.project.pieces) + 1; self.project.pieces.append(PatternPiece(f"Traced-{idx}", f"TRC-0{idx}", points=[PatternPoint(round(p-mx, 2), round(p-my, 2)) for p in traced], position=(mx+40, my+40))); self.canvas.render_project(self.project)
+            if len(traced) >= 3: self.undo_stack.push_state("Trace Contour", self.project); mx, my = min(p[0] for p in traced), min(p[1] for p in traced); idx = len(self.project.pieces) + 1; self.project.pieces.append(__import__("core.app_settings", fromlist=["x"]).apply_new_piece_defaults(self, PatternPiece(f"Traced-{idx}", f"TRC-0{idx}", points=[PatternPoint(round(p[0]-mx, 2), round(p[1]-my, 2)) for p in traced], position=(mx+40, my+40)))); self.canvas.render_project(self.project)
         elif name == "Flip Horizontal" and self._require_piece():
             self.undo_stack.push_state("Flip H", self.project); xs = [pt.x for pt in self.selected_piece.points]; cx = (min(xs)+max(xs))/2
             for pt in self.selected_piece.points: pt.x = 2*cx - pt.x
@@ -1380,6 +1533,11 @@ class MainWindow(QMainWindow):
         pts = pc.points
         if not isinstance(e_idx, tuple) and not (0 <= e_idx < len(pts)):
             return
+        # keep the floating sub-tool box in step with the clicked section (stage 2)
+        self.selected_piece = pc
+        box = getattr(self, "subtool_temp_box", None)
+        if box is not None and hasattr(box, "refresh_from_selection"):
+            box.refresh_from_selection()
         if cmd in ("Add New Point", "Add Point on Edge"):
             dlg = PrecisionAddPointDialog(self, f"{from_mm(d_start, self.current_unit):.2f}", u)
             if dlg.exec() == QDialog.DialogCode.Accepted:
@@ -1441,10 +1599,16 @@ class MainWindow(QMainWindow):
                 self.canvas.render_project(self.project)
         elif cmd == "Set Segment Length":
             a, b = pts[e_idx], pts[(e_idx + 1) % len(pts)]
-            new_u, ok = QInputDialog.getDouble(self, "Set Segment Length", f"Target Length ({u}):", round(from_mm(distance_mm((a.x, a.y), (b.x, b.y)), self.current_unit), 2), 0.05, 5000.0, 2)
-            if ok:
+            # stage 2: curved sections show / set their arc length (the chord was used, so
+            # accepting the proposed value straightened the measurement basis of a curve)
+            cur_mm = compute_segment_arc_length_mm(a, b)
+            new_u, ok = QInputDialog.getDouble(self, "Set Segment Length", f"Target Length ({u}):", round(from_mm(cur_mm, self.current_unit), 2), 0.05, 5000.0, 2)
+            if ok and abs(to_mm(new_u, self.current_unit) - cur_mm) > 0.005:
                 self.undo_stack.push_state("Set Segment Length", self.project)
-                set_segment_length(pts, e_idx, to_mm(new_u, self.current_unit))
+                if a.ctrl_x is not None and a.ctrl_y is not None:
+                    modify_curve_length_exact(pc, e_idx, to_mm(new_u, self.current_unit), "shrinkage")
+                else:
+                    set_segment_length(pts, e_idx, to_mm(new_u, self.current_unit))
                 self.canvas.set_mode("POINT_EDIT")
                 self.canvas.render_project(self.project)
         elif cmd == "Split / Break Contour":
@@ -1455,9 +1619,8 @@ class MainWindow(QMainWindow):
 
     def _on_canvas_clicked(self, x: float, y: float):
         if getattr(self, "_active_tool", "") == "Line Symmetry":
-            from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import handle_line_symmetry_click
-            if handle_line_symmetry_click(self, getattr(self, "selected_piece", None), x, y):
-                return
+            self._line_symmetry_click(x, y)
+            return
         if getattr(self, "_active_tool", "") == "Line Symmetry":
             from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import create_seam_line_on_closed_zone
             if create_seam_line_on_closed_zone(self, getattr(self, "selected_piece", None), x, y):
@@ -1495,7 +1658,7 @@ class MainWindow(QMainWindow):
             for i in range(len(pts)):
                 proj, d = project_point_on_segment((x - px, y - py), (pts[i].x, pts[i].y), (pts[(i+1)%len(pts)].x, pts[(i+1)%len(pts)].y))
                 if d < best_d: best_d, best_proj = d, proj
-            if best_d <= 35.0: self.undo_stack.push_state("Add Notch", self.project); self.selected_piece.notches.append(Notch(round(best_proj, 2), round(best_proj, 2), 0.0, 5.0, getattr(self, "_pending_notch_type", "V"))); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
+            if best_d <= 35.0: self.undo_stack.push_state("Add Notch", self.project); self.selected_piece.notches.append(Notch(round(best_proj[0], 2), round(best_proj[1], 2), 0.0, 5.0, notch_type=getattr(self, "_pending_notch_type", "V"))); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
         elif self.active_command in ("Create Distance Notch", "Create Percent Notch") and self.selected_piece:
             px, py = self.selected_piece.position
             mode = "percent" if "Percent" in self.active_command else "distance"
@@ -1522,15 +1685,15 @@ class MainWindow(QMainWindow):
             self.measure_pts.append((round(x - px, 2), round(y - py, 2)))
             if len(self.measure_pts) == 2:
                 self.undo_stack.push_state("Add Internal Line", self.project)
-                (x1, y1), (x2, y2) = self.measure_pts, self.measure_pts
+                (x1, y1), (x2, y2) = self.measure_pts[0], self.measure_pts[1]
                 self.selected_piece.internal_lines.append(InternalLine(x1, y1, x2, y2, "internal"))
                 self.measure_pts.clear(); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
         elif self.active_command == "Measure Distance (2-Pt)":
             self.measure_pts.append((x, y))
-            if len(self.measure_pts) == 2: d_mm = distance_mm(self.measure_pts, self.measure_pts); val_s = f"{from_mm(d_mm, self.current_unit):.2f} {u}"; (self.meas_table.add_entry("2-Pt Distance", val_s) if self.meas_table else None); QMessageBox.information(self, "Distance", f"Distance: {val_s}"); self.measure_pts.clear(); self.canvas.set_mode("SELECT")
+            if len(self.measure_pts) == 2: d_mm = distance_mm(self.measure_pts[0], self.measure_pts[1]); val_s = f"{from_mm(d_mm, self.current_unit):.2f} {u}"; (self.meas_table.add_entry("2-Pt Distance", val_s) if self.meas_table else None); QMessageBox.information(self, "Distance", f"Distance: {val_s}"); self.measure_pts.clear(); self.canvas.set_mode("SELECT")
         elif self.active_command == "Measure Angle (3-Pt)":
             self.measure_pts.append((x, y))
-            if len(self.measure_pts) == 3: ang = angle_three_points_deg(self.measure_pts, self.measure_pts, self.measure_pts); QMessageBox.information(self, "Angle", f"Angle: {ang:.2f} deg"); self.measure_pts.clear(); self.canvas.set_mode("SELECT")
+            if len(self.measure_pts) == 3: ang = angle_three_points_deg(self.measure_pts[0], self.measure_pts[1], self.measure_pts[2]); QMessageBox.information(self, "Angle", f"Angle: {ang:.2f} deg"); self.measure_pts.clear(); self.canvas.set_mode("SELECT")
 
     def _on_parallel_drag_finished(self, p1_local: tuple, p2_local: tuple, dragged_mm: float):
         if not self.selected_piece and self.project.pieces:
@@ -1589,12 +1752,43 @@ class MainWindow(QMainWindow):
     def _on_polygon_finished(self, pts: list):
         self.undo_stack.push_state("Draw Polygon", self.project); mx, my, xx, xy = min(x for x, y in pts), min(y for x, y in pts), max(x for x, y in pts), max(y for x, y in pts); local_pts = [PatternPoint(round(x - mx, 2), round(y - my, 2)) for x, y in pts]
         if self.active_command == "Draw Smooth Curve": local_pts = smooth_bezier_points([(pt.x, pt.y) for pt in local_pts], samples=max(16, len(local_pts)*4))
-        idx = len(self.project.pieces) + 1; self.project.pieces.append(PatternPiece(f"Custom-{idx}", f"CST-0{idx}", points=local_pts, grainline=((20.0, (xy-my)/2), (max(30.0, xx-mx-20.0), (xy-my)/2)), position=(mx, my))); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
+        idx = len(self.project.pieces) + 1; new_pc = PatternPiece(f"Custom-{idx}", f"CST-0{idx}", points=local_pts, grainline=((20.0, (xy-my)/2), (max(30.0, xx-mx-20.0), (xy-my)/2)), position=(mx, my))
+        from core.app_settings import apply_new_piece_defaults
+        apply_new_piece_defaults(self, new_pc)   # Editor Settings > Defaults (stage 2)
+        self.project.pieces.append(new_pc); self.canvas.set_mode("SELECT"); self.canvas.render_project(self.project)
+
+    def _default_dir(self) -> str:
+        """Editor Settings > Path > Default project folder (when it exists)."""
+        import os
+        s = getattr(self, "_spd_settings", None)
+        folder = s.get("project_folder") if s is not None else ""
+        return folder if folder and os.path.isdir(folder) else ""
+
+    def _persist_setting(self, key, value):
+        """Store one editor setting immediately (grid toggle, unit, layer visibility)."""
+        s = getattr(self, "_spd_settings", None)
+        if s is not None and s.set(key, value):
+            s.save()
 
     def _undo(self):
-        if self.undo_stack.can_undo(): _, self.project = self.undo_stack.undo(self.project); self.canvas.render_project(self.project)
+        if self.undo_stack.can_undo(): _, self.project = self.undo_stack.undo(self.project); self._resync_selection_after_history(); self.canvas.render_project(self.project)
     def _redo(self):
-        if self.undo_stack.can_redo(): _, self.project = self.undo_stack.redo(self.project); self.canvas.render_project(self.project)
+        if self.undo_stack.can_redo(): _, self.project = self.undo_stack.redo(self.project); self._resync_selection_after_history(); self.canvas.render_project(self.project)
+    def _resync_selection_after_history(self):
+        """Undo/redo replace the project with a restored copy. The selection is re-resolved by
+        piece id; before, selected_piece kept referencing the discarded object, so the next
+        edit changed a piece that was no longer part of the document."""
+        sel = getattr(self, "selected_piece", None)
+        sel_id = getattr(sel, "id", None) or getattr(self.canvas, "selected_piece_id", None)
+        new_sel = next((p for p in self.project.pieces if p.id == sel_id), None)
+        self.selected_piece = new_sel
+        self.canvas.selected_piece_id = new_sel.id if new_sel is not None else None
+        if new_sel is None:
+            self.canvas.selected_pt_idx = -1
+            self.canvas.selected_pt_indices = set()
+            self.canvas.selected_seg_idx = -1
+            self.canvas.selected_il_idx = -1
+        self.right_panel.set_piece(new_sel)
     def _new_proj(self):
         self.project = create_default_sample_project()
         self.current_file_path = None
@@ -1609,10 +1803,10 @@ class MainWindow(QMainWindow):
         if not self.current_file_path: return self._save_as()
         _, msg = save_spd_project(self.project, self.current_file_path); self.statusBar().showMessage(msg, 3000)
     def _save_as(self):
-        p, _ = QFileDialog.getSaveFileName(self, "Save SPD", "", "SPD (*.spd)")
+        p, _ = QFileDialog.getSaveFileName(self, "Save SPD", self._default_dir(), "SPD (*.spd)")
         if p: self.current_file_path = p if p.endswith(".spd") else p + ".spd"; self._save_proj()
     def _open_proj(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Open SPD", "", "SPD (*.spd)")
+        p, _ = QFileDialog.getOpenFileName(self, "Open SPD", self._default_dir(), "SPD (*.spd)")
         if p:
             proj, ok, _ = load_spd_project(p)
             if ok:
@@ -1682,6 +1876,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, '_highlight_ribbon_tool'):
             self._highlight_ribbon_tool(name)
         if self._run_grading_or_grain(name): return
+        if self._run_upgrade_2026_tools(name): return
         if name == "Draw Rectangle":
             self.active_command = name
             self._create_rect_piece_prompt()
@@ -1698,6 +1893,130 @@ class MainWindow(QMainWindow):
 
 
 
+
+    # ------------------------------------------------------------------ 2026-12 tool repairs
+    def _run_upgrade_2026_tools(self, name: str) -> bool:
+        """Toolbar buttons that had no implementation wired to them."""
+        from ui.dialogs import SHAPE_GEN_PRESETS
+        if name in SHAPE_GEN_PRESETS:
+            self.active_command = name
+            self._open_shape_generator(name)
+            return True
+        if name == "Line Symmetry":
+            self.active_command = name
+            self._active_tool = "Line Symmetry"
+            self._line_sym_state = {}
+            self.canvas.set_mode("CLICK_ACTION")
+            self.statusBar().showMessage("Line Symmetry: click the internal line to mirror, then click the symmetry axis line.", 8000)
+            return True
+        if name == "Delete Shape / Line":
+            self._delete_shape_or_line()
+            return True
+        if name == "Finish Drawing":
+            self._finish_drawing()
+            return True
+        if name in ("Assembly Pieces", "Marry Pieces") and not hasattr(self, "_measure_check_ctrl") \
+                and getattr(self, "_assembly_native", None) is not None:
+            # 2026-12 stage 2: native implementation (ui/assembly_marry_native.py)
+            self.active_command = name
+            self._assembly_native.start(name)
+            return True
+        if name in ("Assembly Pieces", "Marry Pieces", "Walking Pieces") and not hasattr(self, "_measure_check_ctrl"):
+            # These tools are implemented by the optional Gemini_Audit_Implementation
+            # Measure & Check add-on. Report it instead of silently doing nothing.
+            self.statusBar().showMessage(
+                f"{name}: requires the Measure & Check add-on (Gemini_Audit_Implementation) which is not installed.", 8000)
+            return True
+        return False
+
+    def _open_shape_generator(self, category: str):
+        from ui.dialogs import ShapeGeneratorDialog
+
+        def _accept_piece(piece):
+            self.undo_stack.push_state(f"Shape Generator: {category}", self.project)
+            occupied = [float(p.position[0]) + max(float(pt.x) for pt in p.points) for p in self.project.pieces if p.points]
+            if occupied:
+                piece.position = (round(max(occupied) + 60.0, 2), float(piece.position[1]))
+            self.project.pieces.append(piece)
+            self.selected_piece = piece
+            self.canvas.selected_piece_id = piece.id
+            self.right_panel.set_piece(piece)
+            self.canvas.render_project(self.project)
+            self.statusBar().showMessage(f"{category}: '{piece.name}' created.", 4000)
+
+        dlg = ShapeGeneratorDialog(self, category, self.current_unit, _accept_piece)
+        self._shape_gen_dialog = dlg
+        dlg.exec()
+
+    def _line_symmetry_click(self, x: float, y: float):
+        from Tools.Shape_Generator.sub_tools.ShapeGen_2026_Studio.module import handle_line_symmetry_click
+        piece = None
+        best_d = 25.0
+        for pc in getattr(self.project, "pieces", []):
+            px, py = pc.position
+            for il in getattr(pc, "internal_lines", []):
+                _, d = project_point_on_segment((x - px, y - py), (il.x1, il.y1), (il.x2, il.y2))
+                if d < best_d:
+                    best_d, piece = d, pc
+        if piece is None:
+            self.statusBar().showMessage("Line Symmetry: click on an internal line.", 4000)
+            return
+        state = getattr(self, "_line_sym_state", None)
+        if state is None:
+            state = self._line_sym_state = {}
+        if state.get("sym2_piece") not in (None, piece.id):
+            state.clear()
+        state["sym2_piece"] = piece.id
+        self.selected_piece = piece
+        self.canvas.selected_piece_id = piece.id
+        before = copy.deepcopy(self.project)
+        n_before = len(piece.internal_lines)
+        px, py = piece.position
+        msg = handle_line_symmetry_click(piece, x - px, y - py, state)
+        if len(piece.internal_lines) > n_before:
+            self.undo_stack.push_state("Line Symmetry", before)
+            state.pop("sym2_piece", None)
+        self.canvas.render_project(self.project)
+        self.statusBar().showMessage(f"Line Symmetry: {msg}", 5000)
+
+    def _delete_shape_or_line(self):
+        p = getattr(self, "selected_piece", None)
+        il_i = int(getattr(self.canvas, "selected_il_idx", -1))
+        if p is not None and p in self.project.pieces and 0 <= il_i < len(p.internal_lines):
+            self.undo_stack.push_state("Delete Shape Line", self.project)
+            p.internal_lines.pop(il_i)
+            self.canvas.selected_il_idx = -1
+            self.canvas.render_project(self.project)
+            self.statusBar().showMessage(f"Deleted internal line {il_i + 1} of {p.name}.", 4000)
+        elif p is not None and p in self.project.pieces:
+            self._delete_selected()
+            self.statusBar().showMessage("Deleted selected shape.", 4000)
+        else:
+            self.statusBar().showMessage("Delete Shape / Line: select a line or a shape first.", 4000)
+
+    def _finish_drawing(self):
+        flt = getattr(self, "_cad_tool_filter", None)
+        pts = []
+        if flt is not None and len(getattr(flt, "draw_pts", [])) >= 3:
+            pts = list(flt.draw_pts)
+            flt.draw_pts.clear()
+            try:
+                flt._clear_draw()
+            except Exception:
+                pass
+        elif len(self.canvas.temp_points) >= 3:
+            pts = list(self.canvas.temp_points)
+            self.canvas.temp_points.clear()
+        if len(pts) >= 3:
+            target = getattr(self, "_spd_finish_target", None)   # draw tool being finished
+            if target in ("Draw Line / Polygon", "Draw Smooth Curve"):
+                self.active_command = target
+            elif self.active_command not in ("Draw Line / Polygon", "Draw Smooth Curve"):
+                self.active_command = "Draw Line / Polygon"
+            self._on_polygon_finished(pts)
+            self.statusBar().showMessage(f"Finish Drawing: closed shape with {len(pts)} points created.", 4000)
+        else:
+            self.statusBar().showMessage("Finish Drawing: place at least 3 points with Draw Line / Polygon first.", 4000)
 
     def _run_grading_or_grain(self, name: str):
         if name == "Create Grain Axis":

@@ -130,12 +130,21 @@ class ShapeGen2026Controller(QObject):
             if dlg.exec() == QDialog.DialogCode.Accepted:
                 wm, hm = round(to_mm(sw.value(), u), 2), round(to_mm(sh.value(), u), 2)
                 blk = PatternPiece(id=f"blk_{uuid.uuid4().hex[:6]}", name=f"{sw.value():.0f}x{sh.value():.0f} {u.value} Block", code="BLK-01", points=[PatternPoint(0,0,"corner",True), PatternPoint(wm,0,"corner",True), PatternPoint(wm,hm,"corner",True), PatternPoint(0,hm,"corner",True)], position=(120.0, 120.0), grainline=((wm*0.2, hm*0.5), (wm*0.8, hm*0.5)))
+                from core.app_settings import apply_new_piece_defaults
+                apply_new_piece_defaults(mw, blk)   # Editor Settings > Defaults (stage 2)
                 mw.undo_stack.push_state("Draft Block", mw.project); mw.project.pieces.append(blk); mw.selected_piece = blk; mw.canvas.selected_piece_id = blk.id; mw.canvas.render_project(mw.project)
             return
         tmap = {"Draft Line (dX/dY)": "DRAFT_LINE", "Drag Line to Curve": "CURVE_DRAG", "Trim Line": "TRIM_LINE", "Extend to Line": "EXTEND_LINE", "Build Piece (Extract)": "BUILD_PIECE"}
         if name in tmap:
             self.set_tool(tmap[name])
-            mw.statusBar().showMessage(f"{name} [ACTIVE]: Left/Shift+Click parts to select/remove, then Right-Click to name & create pattern!", 6000)
+            hints = {
+                "DRAFT_LINE": "click the start point, then the end point; exact dX / dY can be typed in the dialog.",
+                "CURVE_DRAG": "press on a straight internal line or contour edge and drag; release where the curve should pass.",
+                "TRIM_LINE": "click the part of an internal line to cut away between its intersections.",
+                "EXTEND_LINE": "click near the end of the line to extend, then click the line or edge to extend to.",
+                "BUILD_PIECE": "Left/Shift+Click parts to select/remove, then Right-Click to name & create pattern!",
+            }
+            mw.statusBar().showMessage(f"{name} [ACTIVE]: {hints.get(tmap[name], '')}", 8000)
 
     def set_tool(self, code):
         self.clear_prev(True); self._draft_start = self._curve_target = None; self._extend_il = -1; self.active_tool = code
@@ -307,8 +316,14 @@ class ShapeGen2026Controller(QObject):
             self.mw.statusBar().showMessage(f"Build Piece Error: {e}", 7000)
 
     def eventFilter(self, w, ev):
-        if not self.active_tool or w != self.cv.viewport(): return False
+        if not self.active_tool: return False
+        try:
+            if w != self.cv.viewport(): return False
+        except RuntimeError:          # canvas already destroyed (application shutdown)
+            return False
         t = ev.type()
+        if self.active_tool in ("DRAFT_LINE", "CURVE_DRAG", "TRIM_LINE", "EXTEND_LINE"):
+            return self._draft_tools_event(t, ev)
         if self.active_tool == "BUILD_PIECE":
             pc = self._pc()
             if not pc: return False
@@ -316,7 +331,7 @@ class ShapeGen2026Controller(QObject):
             is_mouse = hasattr(ev, "pos") and callable(ev.pos)
             loc = (0.0, 0.0)
             if is_mouse:
-                sc = self.cv.mapToScene(ev.pos())
+                sc = self.cv.mapToScene(ev.position().toPoint() if hasattr(ev, "position") else ev.pos())
                 loc = (sc.x() - px, sc.y() - py)
             if t == QEvent.Type.MouseMove and is_mouse:
                 face = detect_region(pc, loc)
@@ -423,3 +438,356 @@ def handle_line_symmetry_click(piece, cx, cy, state, tol=8.0):
     lines.append(m)
     sync_live_line_symmetries(piece)
     return "Sym2 line created."
+
+
+
+# =============================================================================================
+# 2026-12 stage 2: Draft Line (dX/dY), Drag Line to Curve, Trim Line, Extend to Line
+# The modes existed (set_tool) but had no event handling. ENGINEERING INTERPRETATION of the
+# tool names (standard 2D CAD behaviour); not verified against Gemini documentation.
+# =============================================================================================
+def _sg_tol(cv, px):
+    from core.app_settings import pick_tolerance_factor   # Editor Settings > Units
+    mw = cv.window() if hasattr(cv, "window") else None
+    return float(px) * pick_tolerance_factor(mw) / max(1e-6, float(getattr(cv, "zoom_factor", 1.0) or 1.0))
+
+
+def _sg_piece_at(mw, sx, sy):
+    """Piece containing the scene point, else the nearest piece (by contour distance)."""
+    best, best_d = None, None
+    for pc in getattr(mw.project, "pieces", []):
+        px, py = pc.position
+        lx, ly = sx - px, sy - py
+        pts = pc.get_seam_coords()
+        inside = False
+        n = len(pts)
+        for k in range(n):
+            x1, y1 = pts[k]; x2, y2 = pts[(k + 1) % n]
+            if (y1 > ly) != (y2 > ly) and lx < (x2 - x1) * (ly - y1) / ((y2 - y1) or 1e-12) + x1:
+                inside = not inside
+        if inside:
+            return pc
+        ei, d, _, _ = find_nearest_edge_info(pc.points, (lx, ly)) if pc.points else (-1, 1e18, 0, 0)
+        if best_d is None or d < best_d:
+            best, best_d = pc, d
+    return best
+
+
+def _sg_line_points(il, samples=24):
+    if getattr(il, "ctrl_x", None) is None:
+        return [(il.x1, il.y1), (il.x2, il.y2)]
+    c1x, c1y = il.ctrl_x, il.ctrl_y
+    c2x = il.ctrl2_x if il.ctrl2_x is not None else c1x
+    c2y = il.ctrl2_y if il.ctrl2_y is not None else c1y
+    out = []
+    for s in range(samples + 1):
+        t = s / samples; mt = 1 - t
+        out.append((mt**3*il.x1 + 3*mt*mt*t*c1x + 3*mt*t*t*c2x + t**3*il.x2,
+                    mt**3*il.y1 + 3*mt*mt*t*c1y + 3*mt*t*t*c2y + t**3*il.y2))
+    return out
+
+
+def _sg_dist_poly(pt, poly):
+    best = 1e18
+    for k in range(len(poly) - 1):
+        (x1, y1), (x2, y2) = poly[k], poly[k + 1]
+        dx, dy = x2 - x1, y2 - y1; l2 = dx*dx + dy*dy
+        t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((pt[0]-x1)*dx + (pt[1]-y1)*dy) / l2))
+        best = min(best, math.hypot(pt[0] - (x1 + t*dx), pt[1] - (y1 + t*dy)))
+    return best
+
+
+def _sg_nearest_line(pc, loc, tol):
+    bi, bd = -1, tol
+    for i, il in enumerate(getattr(pc, "internal_lines", [])):
+        d = _sg_dist_poly(loc, _sg_line_points(il))
+        if d < bd:
+            bd, bi = d, i
+    return bi
+
+
+def _sg_snap(pc, loc, tol):
+    """Snap to contour points and internal-line end points."""
+    cands = [(p.x, p.y) for p in pc.points]
+    for il in pc.internal_lines:
+        cands += [(il.x1, il.y1), (il.x2, il.y2)]
+    best, bd = loc, tol
+    for c in cands:
+        d = math.hypot(c[0] - loc[0], c[1] - loc[1])
+        if d < bd:
+            best, bd = c, d
+    return (float(best[0]), float(best[1]))
+
+
+def _sg_inf_intersection(a1, a2, b1, b2):
+    """Parameters (s, u) of the intersection of line a1->a2 with line b1->b2."""
+    d = (a2[0]-a1[0]) * (b2[1]-b1[1]) - (a2[1]-a1[1]) * (b2[0]-b1[0])
+    if abs(d) < 1e-12:
+        return None
+    s_ = ((b1[0]-a1[0]) * (b2[1]-b1[1]) - (b1[1]-a1[1]) * (b2[0]-b1[0])) / d
+    u_ = ((b1[0]-a1[0]) * (a2[1]-a1[1]) - (b1[1]-a1[1]) * (a2[0]-a1[0])) / d
+    return s_, u_
+
+
+def trim_internal_line(pc, il_idx, click_loc):
+    """Remove the part of a straight internal line between the intersections around the click.
+    Returns a message; the piece is modified only when a trim happens."""
+    il = pc.internal_lines[il_idx]
+    if getattr(il, "ctrl_x", None) is not None:
+        return "Trim Line works on straight lines; convert the curve to a line first."
+    a1, a2 = (il.x1, il.y1), (il.x2, il.y2)
+    L2 = (a2[0]-a1[0])**2 + (a2[1]-a1[1])**2
+    if L2 < 1e-12:
+        return "Line has zero length."
+    tc = ((click_loc[0]-a1[0])*(a2[0]-a1[0]) + (click_loc[1]-a1[1])*(a2[1]-a1[1])) / L2
+    cutters = []
+    for j, other in enumerate(pc.internal_lines):
+        if j != il_idx:
+            pts = _sg_line_points(other)
+            cutters += [(pts[k], pts[k + 1]) for k in range(len(pts) - 1)]
+    seam = pc.get_seam_coords()
+    cutters += [(seam[k], seam[(k + 1) % len(seam)]) for k in range(len(seam))]
+    ts = []
+    for b1, b2 in cutters:
+        r = _sg_inf_intersection(a1, a2, b1, b2)
+        if r is None:
+            continue
+        s_, u_ = r
+        if 1e-6 < s_ < 1 - 1e-6 and -1e-9 <= u_ <= 1 + 1e-9:
+            ts.append(s_)
+    lo = max([t for t in ts if t < tc], default=None)
+    hi = min([t for t in ts if t > tc], default=None)
+    if lo is None and hi is None:
+        return "No intersection on this line - nothing to trim."
+    pieces = []
+    if lo is not None:
+        pieces.append((0.0, lo))
+    if hi is not None:
+        pieces.append((hi, 1.0))
+    new_lines = []
+    for t0, t1 in pieces:
+        new_lines.append(InternalLine(round(a1[0] + (a2[0]-a1[0])*t0, 3), round(a1[1] + (a2[1]-a1[1])*t0, 3),
+                                      round(a1[0] + (a2[0]-a1[0])*t1, 3), round(a1[1] + (a2[1]-a1[1])*t1, 3),
+                                      getattr(il, "line_type", "internal")))
+    pc.internal_lines[il_idx:il_idx + 1] = new_lines
+    return f"Trimmed line into {len(new_lines)} part(s)."
+
+
+def extend_internal_line(pc, il_idx, which_end, target):
+    """Extend end 1 or 2 of a straight internal line to the target (pair of points)."""
+    il = pc.internal_lines[il_idx]
+    if getattr(il, "ctrl_x", None) is not None:
+        return False, "Extend works on straight lines."
+    a1, a2 = (il.x1, il.y1), (il.x2, il.y2)
+    r = _sg_inf_intersection(a1, a2, target[0], target[1])
+    if r is None:
+        return False, "Lines are parallel - no intersection."
+    s_, u_ = r
+    if which_end == 2 and s_ <= 1 + 1e-9:
+        return False, "The target is not beyond this end of the line."
+    if which_end == 1 and s_ >= -1e-9:
+        return False, "The target is not beyond this end of the line."
+    ix = a1[0] + (a2[0]-a1[0]) * s_
+    iy = a1[1] + (a2[1]-a1[1]) * s_
+    if which_end == 2:
+        il.x2, il.y2 = round(ix, 3), round(iy, 3)
+    else:
+        il.x1, il.y1 = round(ix, 3), round(iy, 3)
+    note = "" if -1e-6 <= u_ <= 1 + 1e-6 else " (to the extension of the target line)"
+    return True, f"Line extended{note}."
+
+
+def curve_through_point(x1, y1, x2, y2, qx, qy):
+    """Cubic control points (c1 == c2) so the curve passes through q at t = 0.5."""
+    cx = (qx - 0.125 * (x1 + x2)) / 0.75
+    cy = (qy - 0.125 * (y1 + y2)) / 0.75
+    return round(cx, 3), round(cy, 3)
+
+
+def _sg_draft_dialog(mw, dx_mm, dy_mm):
+    u = mw.current_unit
+    dlg = QDialog(mw); dlg.setWindowTitle("Draft Line (dX/dY)")
+    fm = QFormLayout(dlg)
+    sx, sy = QDoubleSpinBox(), QDoubleSpinBox()
+    for sp in (sx, sy):
+        sp.setRange(-100000.0, 100000.0); sp.setDecimals(2); sp.setSuffix(f" {u.value}")
+    sx.setValue(round(from_mm(dx_mm, u), 2))
+    sy.setValue(round(from_mm(-dy_mm, u), 2))       # dY positive = up (same as point panel)
+    fm.addRow("dX:", sx); fm.addRow("dY:", sy)
+    bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+    bb.accepted.connect(dlg.accept); bb.rejected.connect(dlg.reject); fm.addRow(bb)
+    mw._sg_last_draft_dialog = dlg
+    if dlg.exec() != QDialog.DialogCode.Accepted:
+        return None
+    return to_mm(sx.value(), u), -to_mm(sy.value(), u)
+
+
+def _draft_tools_event(self, t, ev):
+    mw, cv = self.mw, self.cv
+    if t == QEvent.Type.KeyPress and hasattr(ev, "key") and ev.key() == Qt.Key.Key_Escape:
+        self.set_tool(""); return False
+    is_mouse = t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease)
+    if not is_mouse:
+        return False
+    sp = cv.scene_pos_f(ev.position()) if hasattr(cv, "scene_pos_f") else cv.mapToScene(ev.position().toPoint())
+    sx, sy = sp.x(), sp.y()
+    left = getattr(ev, "button", lambda: None)() == Qt.MouseButton.LeftButton
+    tol = _sg_tol(cv, 14.0)
+    code = self.active_tool
+
+    if code == "DRAFT_LINE":
+        if t == QEvent.Type.MouseMove and self._draft_start is not None:
+            pc, (lx, ly) = self._draft_start
+            px, py = pc.position
+            self.clear_prev(multi=False)
+            it = cv.scene.addLine(lx + px, ly + py, sx, sy, QPen(QColor("#D97706"), 0, Qt.PenStyle.DashLine))
+            it.setZValue(999); self._prev.append(it)
+            return False
+        if t == QEvent.Type.MouseButtonPress and left:
+            if self._draft_start is None:
+                pc = _sg_piece_at(mw, sx, sy)
+                if pc is None:
+                    return True
+                px, py = pc.position
+                self._draft_start = (pc, _sg_snap(pc, (sx - px, sy - py), tol))
+                mw.statusBar().showMessage("Draft Line: click the end point (or type exact dX / dY next).", 6000)
+                return True
+            pc, (lx, ly) = self._draft_start
+            px, py = pc.position
+            ex, ey = _sg_snap(pc, (sx - px, sy - py), tol)
+            self.clear_prev(multi=False)
+            self._draft_start = None
+            res = _sg_draft_dialog(mw, ex - lx, ey - ly)
+            if res is None:
+                mw.statusBar().showMessage("Draft Line cancelled.", 3000)
+                return True
+            dx, dy = res
+            if math.hypot(dx, dy) < 1e-6:
+                mw.statusBar().showMessage("Draft Line: zero length - nothing created.", 4000)
+                return True
+            mw.undo_stack.push_state("Draft Line", mw.project)
+            pc.internal_lines.append(InternalLine(round(lx, 3), round(ly, 3), round(lx + dx, 3), round(ly + dy, 3), "construction"))
+            cv.render_project(mw.project)
+            mw.statusBar().showMessage(f"Draft Line created: dX={from_mm(dx, mw.current_unit):.2f} dY={from_mm(-dy, mw.current_unit):.2f} {mw.current_unit.value}", 5000)
+            return True
+        return False
+
+    if code == "CURVE_DRAG":
+        if t == QEvent.Type.MouseButtonPress and left:
+            pc = _sg_piece_at(mw, sx, sy)
+            if pc is None:
+                return True
+            px, py = pc.position
+            loc = (sx - px, sy - py)
+            ii = _sg_nearest_line(pc, loc, tol)
+            if ii >= 0 and getattr(pc.internal_lines[ii], "ctrl_x", None) is None:
+                self._curve_target = (pc, "IL", ii)
+                return True
+            ei, d, _, _ = find_nearest_edge_info(pc.points, loc)
+            if ei >= 0 and d <= tol and pc.points[ei].ctrl_x is None:
+                self._curve_target = (pc, "EDGE", ei)
+                return True
+            mw.statusBar().showMessage("Drag Line to Curve: press on a straight line or edge.", 4000)
+            return True
+        if self._curve_target is not None and t == QEvent.Type.MouseMove:
+            pc, kind, i = self._curve_target
+            px, py = pc.position
+            if kind == "IL":
+                il = pc.internal_lines[i]; a, b = (il.x1, il.y1), (il.x2, il.y2)
+            else:
+                pa, pb = pc.points[i], pc.points[(i + 1) % len(pc.points)]; a, b = (pa.x, pa.y), (pb.x, pb.y)
+            cx, cy = curve_through_point(a[0], a[1], b[0], b[1], sx - px, sy - py)
+            from PySide6.QtGui import QPainterPath
+            path = QPainterPath(QPointF(a[0] + px, a[1] + py))
+            path.cubicTo(QPointF(cx + px, cy + py), QPointF(cx + px, cy + py), QPointF(b[0] + px, b[1] + py))
+            self.clear_prev(multi=False)
+            it = cv.scene.addPath(path, QPen(QColor("#C026D3"), 0, Qt.PenStyle.DashLine))
+            it.setZValue(999); self._prev.append(it)
+            return True
+        if self._curve_target is not None and t == QEvent.Type.MouseButtonRelease:
+            pc, kind, i = self._curve_target
+            self._curve_target = None
+            self.clear_prev(multi=False)
+            px, py = pc.position
+            qx, qy = sx - px, sy - py
+            if kind == "IL":
+                il = pc.internal_lines[i]
+                if _sg_dist_poly((qx, qy), [(il.x1, il.y1), (il.x2, il.y2)]) < 0.5:
+                    return True
+                mw.undo_stack.push_state("Drag Line to Curve", mw.project)
+                cx, cy = curve_through_point(il.x1, il.y1, il.x2, il.y2, qx, qy)
+                il.ctrl_x, il.ctrl_y, il.ctrl2_x, il.ctrl2_y = cx, cy, cx, cy
+            else:
+                pa, pb = pc.points[i], pc.points[(i + 1) % len(pc.points)]
+                if _sg_dist_poly((qx, qy), [(pa.x, pa.y), (pb.x, pb.y)]) < 0.5:
+                    return True
+                mw.undo_stack.push_state("Drag Line to Curve", mw.project)
+                cx, cy = curve_through_point(pa.x, pa.y, pb.x, pb.y, qx, qy)
+                pa.ctrl_x, pa.ctrl_y, pa.ctrl2_x, pa.ctrl2_y = cx, cy, cx, cy
+            cv.render_project(mw.project)
+            mw.statusBar().showMessage("Line converted to curve.", 3000)
+            return True
+        return False
+
+    if code == "TRIM_LINE" and t == QEvent.Type.MouseButtonPress and left:
+        pc = _sg_piece_at(mw, sx, sy)
+        if pc is None:
+            return True
+        px, py = pc.position
+        loc = (sx - px, sy - py)
+        ii = _sg_nearest_line(pc, loc, tol)
+        if ii < 0:
+            mw.statusBar().showMessage("Trim Line: click on an internal line.", 4000)
+            return True
+        before = __import__("copy").deepcopy(mw.project)
+        n0 = [(l.x1, l.y1, l.x2, l.y2) for l in pc.internal_lines]
+        msg = trim_internal_line(pc, ii, loc)
+        if [(l.x1, l.y1, l.x2, l.y2) for l in pc.internal_lines] != n0:
+            mw.undo_stack.push_state("Trim Line", before)
+            cv.render_project(mw.project)
+        mw.statusBar().showMessage(f"Trim Line: {msg}", 5000)
+        return True
+
+    if code == "EXTEND_LINE" and t == QEvent.Type.MouseButtonPress and left:
+        pc = _sg_piece_at(mw, sx, sy) if self._extend_il < 0 else self._extend_pc
+        if pc is None:
+            return True
+        px, py = pc.position
+        loc = (sx - px, sy - py)
+        if self._extend_il < 0:
+            ii = _sg_nearest_line(pc, loc, tol)
+            if ii < 0:
+                mw.statusBar().showMessage("Extend to Line: click near the end of the line to extend.", 4000)
+                return True
+            il = pc.internal_lines[ii]
+            d1 = math.hypot(loc[0] - il.x1, loc[1] - il.y1); d2 = math.hypot(loc[0] - il.x2, loc[1] - il.y2)
+            self._extend_il, self._extend_pc, self._extend_end = ii, pc, (1 if d1 < d2 else 2)
+            mw.statusBar().showMessage("Extend to Line: now click the line or contour edge to extend to.", 6000)
+            return True
+        target = None
+        jj = _sg_nearest_line(pc, loc, tol)
+        if jj >= 0 and jj != self._extend_il:
+            tl = pc.internal_lines[jj]
+            pts = _sg_line_points(tl)
+            k = min(range(len(pts) - 1), key=lambda k: _sg_dist_poly(loc, [pts[k], pts[k + 1]]))
+            target = (pts[k], pts[k + 1])
+        else:
+            ei, d, _, _ = find_nearest_edge_info(pc.points, loc)
+            if ei >= 0 and d <= tol:
+                pa, pb = pc.points[ei], pc.points[(ei + 1) % len(pc.points)]
+                target = ((pa.x, pa.y), (pb.x, pb.y))
+        if target is None:
+            mw.statusBar().showMessage("Extend to Line: click the target line or edge.", 4000)
+            return True
+        before = __import__("copy").deepcopy(mw.project)
+        ok, msg = extend_internal_line(pc, self._extend_il, self._extend_end, target)
+        self._extend_il = -1
+        if ok:
+            mw.undo_stack.push_state("Extend to Line", before)
+            cv.render_project(mw.project)
+        mw.statusBar().showMessage(f"Extend to Line: {msg}", 5000)
+        return True
+    return False
+
+
+ShapeGen2026Controller._draft_tools_event = _draft_tools_event

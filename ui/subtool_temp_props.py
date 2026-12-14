@@ -228,8 +228,46 @@ class SubToolTemporaryPropertiesBox(QGroupBox):
         else:
             self._set_fields(f"Active tool: {tool_name}. Click on canvas to perform action, or press ESC to exit.", show_apply=False)
 
+        self.refresh_from_selection()
         self.setVisible(True)
         self.show()
+
+    def _selected_edge_idx(self) -> int:
+        cv = self.mw.canvas
+        if getattr(cv, "selected_seg_idx", -1) >= 0:
+            return int(cv.selected_seg_idx)
+        if getattr(cv, "selected_pt_idx", -1) >= 0:
+            return int(cv.selected_pt_idx)
+        return -1
+
+    def refresh_from_selection(self):
+        """2026-12 stage 2: values that describe the selected object follow the selection
+        (previously fixed defaults such as 10 for Set Segment Length or 45 deg for Rotate were
+        shown). Only display values are changed; nothing is written to the document."""
+        tool = getattr(self, "current_tool", "")
+        p = getattr(self.mw, "selected_piece", None)
+        if not tool or p is None or self.isHidden():
+            return
+        u = self.mw.current_unit
+        idx = self._selected_edge_idx()
+        n = len(getattr(p, "points", []))
+        try:
+            if tool == "Set Segment Length" and 0 <= idx < n:
+                from core.shape_ops import compute_segment_arc_length_mm
+                self.spin_a.setValue(round(from_mm(compute_segment_arc_length_mm(p.points[idx], p.points[(idx + 1) % n]), u), 2))
+            elif tool == "Edge Seam Allowance":
+                cur = p.edge_sa_overrides.get(str(idx), p.seam_allowance_mm) if idx >= 0 else p.seam_allowance_mm
+                self.spin_a.setValue(round(from_mm(float(cur), u), 2))
+            elif tool in ("Uniform Seam Allowance", "Edit Seam Allowance"):
+                self.spin_a.setValue(round(from_mm(p.seam_allowance_mm, u), 2))
+                self.combo_opt.setCurrentText(p.join_style)
+            elif tool == "Rotate Piece (deg)":
+                self.spin_a.setValue(float(p.rotation_deg))
+            elif tool == "Piece Shrinkage (%)":
+                self.spin_a.setValue(float(getattr(p, "h_shrink_pct", 0.0) or 0.0))
+                self.spin_b.setValue(float(getattr(p, "v_shrink_pct", 0.0) or 0.0))
+        except (TypeError, ValueError, IndexError):
+            pass
         self.raise_()
 
     def _on_apply(self):
@@ -269,7 +307,7 @@ class SubToolTemporaryPropertiesBox(QGroupBox):
             from core.garment_ops import add_typed_notch_on_edge
             idx = max(0, getattr(self.mw.canvas, "selected_seg_idx", 0))
             self.mw.undo_stack.push_state("Add Notch", self.mw.project)
-            add_typed_notch_on_edge(p, idx, to_mm(self.spin_a.value(), u_cur), self.combo_opt.currentText().split(), to_mm(self.spin_b.value(), u_cur))
+            add_typed_notch_on_edge(p, idx, to_mm(self.spin_a.value(), u_cur), (self.combo_opt.currentText().split() or ["I"])[0], to_mm(self.spin_b.value(), u_cur))
             self.mw.canvas.render_project(self.mw.project)
         elif t == "Divide Segment" and p:
             from core.shape_ops import divide_segment_equal

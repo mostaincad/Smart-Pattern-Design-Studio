@@ -123,8 +123,40 @@ class PatternPiece:
                 out.append((a.x, a.y))
         return out
 
+    def get_seam_edge_index(self) -> list[int]:
+        """Source contour edge of every vertex produced by get_seam_coords() (same sampling)."""
+        n = len(self.points)
+        if n < 3:
+            return list(range(n))
+        out: list[int] = []
+        for i in range(n):
+            a = self.points[i]
+            out.extend([i] * (16 if (a.ctrl_x is not None and a.ctrl_y is not None) else 1))
+        return out
+
+    def get_edge_allowances(self) -> list[float]:
+        """Allowance per contour edge: edge_sa_overrides[str(edge)] or the piece allowance."""
+        ov = getattr(self, "edge_sa_overrides", None) or {}
+        res = []
+        for i in range(len(self.points)):
+            val = ov.get(str(i), ov.get(i, self.seam_allowance_mm)) if isinstance(ov, dict) else self.seam_allowance_mm
+            try:
+                res.append(float(val))
+            except (TypeError, ValueError):
+                res.append(float(self.seam_allowance_mm))
+        return res
+
     def get_cut_coords(self) -> tuple[list[Point2D], bool, str]:
-        return generate_cut_contour(self.get_seam_coords(), self.seam_allowance_mm, self.join_style, self.mitre_limit)
+        seam = self.get_seam_coords()
+        allow = self.get_edge_allowances()
+        if allow and any(abs(a - float(self.seam_allowance_mm)) > 1e-9 for a in allow):
+            # 2026-12 stage 2: per-edge seam / hem allowance is part of the cut line. Pieces
+            # without overrides keep the original (uniform buffer) result exactly.
+            from core.seam_engine import generate_cut_contour_per_edge
+            edges = self.get_seam_edge_index()
+            if len(edges) == len(seam):
+                return generate_cut_contour_per_edge(seam, [allow[e] for e in edges], self.join_style, self.mitre_limit)
+        return generate_cut_contour(seam, self.seam_allowance_mm, self.join_style, self.mitre_limit)
 
 @dataclass
 class SPDProject:

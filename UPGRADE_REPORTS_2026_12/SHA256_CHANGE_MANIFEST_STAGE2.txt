@@ -1,0 +1,29 @@
+SHA256 CHANGE MANIFEST - STAGE 2 (2026-12-14)
+Baseline: SmartPatternDesignStudio_Upgraded_2026_12 (stage 1, 517 files) - full baseline list: _backups/pre_upgrade2_20261214_0945/V1_SHA256_MANIFEST.txt
+Backup of every changed file (byte-identical stage-1 copy): _backups/pre_upgrade2_20261214_0945/<path>.bak
+Format: STATUS  sha256(before)  sha256(after)  path
+
+CHANGED  35ed5796c5f6f73db76a0a02d37ad9e6ae290317c1b950d9d78850a21bb5a284  78d1f6723fc4825a9ff699e04d79c94a1f8ae0cb96eb362c6e835d89ea4fb5e9  Tools/Grading/sub_tools/Gemini_X9_Exact_Grading/module.py
+CHANGED  e2d96614451aa267039c7627337068467af24d8b92d0bbe4266b0a6f3ffde077  235ea7ae8041a2089865422687e7b1425d53124a25fb0fe68e90ea8e792c6f4e  Tools/Grading/sub_tools/Pro_Grading_Rules_And_Alignment/module.py
+CHANGED  0999684207e04c18a2b3e74da9e7e2654673ce21a9359bd61accc9466470d0d5  7e68950fe6fc2618307c66f5075f5fdd353b789a4df5b06d5bf411105397e117  Tools/Pattern_Management/sub_tools/Export_AAMA_DXF/module.py
+CHANGED  d917d400f9a38b4243e7f6a17cb4ca3fe6b1a8bafc42c117b342d4ac0c749c6f  74b6f1cfdce0060df4c8e2c2df9057f3d7ac13ba058e89e9d984a7d442a746dc  Tools/Shape_Generator/sub_tools/ShapeGen_2026_Studio/module.py
+CHANGED  7d6269987da6d7e5c931bd75eed6ea17244ffa70d7be3bd8b49dccff2d4a0d83  767f9d906fb50aeb3344f4fe303c23d947cb8c51b4814a79161a87c4e1dc6d70  canvas/cad_canvas.py
+NEW      ----------------------------------------------------------------  bf3a4c8cc2082942bed33a4c48fdecdf0fa5318a16419936c4259c0fde2f5f64  core/app_settings.py
+CHANGED  d46c0508b24e8d008167ce80fa0b3e3100d1351c09d3df09b1d85f9cf6686789  4b1c0c34535d10b53c192b1e074adcf8738b514794fdcfe51ceb349f4c257ddf  core/seam_engine.py
+CHANGED  c907063d5adb8f6c32e8fca09f72309ebef50a6986482beffed39cf1d2eebef7  d628abd724ae89e0f0cfe52b37e53df5a9adb520e4ea05b8de802368d1bf7697  core/tool_lifecycle_manager.py
+CHANGED  1514e510eff3b2c9bad0a05f585c09a5377ca8f3d4717ed9fddfaf27db86eabc  74fef397cc0ab9c35eecd5216f1d68ddda64b1e1b6619651e250e778eec03f88  main.py
+CHANGED  77de9c31bb0f9098dc4e085f1d5e0153eb65782ff059b135d5c2382da7b7d5ec  b2e58a6db71581de028bd9991e7ac6538674397354cbd5ab3a12fe244dda1055  models/project.py
+CHANGED  79e041a7cebf81ebada8407e02610484e395d4efe4244a590d664584eee4133e  ce066686d80a883619a6e2556c3069e1728789d4c9ec6ed066cce7a4da104a80  tests/gui_harness.py
+NEW      ----------------------------------------------------------------  181fdb90d52e973bdefee5bf7f9d3bcc9a377ad1e0859aacb8ec336d7577d703  tests/test_upgrade_2026_stage2.py
+CHANGED  a2b35b377ef0d4386b37da99aee78c877401a16b7746e241857d6bb513e01a9f  3ae3332b6ba22c91e11c6cf5cde7e337c4fd6499dcd7e3d14068d59ef993cdab  tests/test_upgrade_2026_tools.py
+NEW      ----------------------------------------------------------------  383ae477f91b710561482919fd6a7cae8f0b1bb7ddbc83af44a4adac204424cf  ui/assembly_marry_native.py
+CHANGED  1f8ba92acf7304562db41c2e9a7c287af2ebf4648770028ba8f601d7e6445ae7  d14848ea55fefb1494f9f0cbfc9235a14c6aa85cd97c81f110ca88098a60a26e  ui/cad_drafting_addon.py
+CHANGED  335a6b3f532f008a6e6109632b4bcc1a4dfd94f35ed310a5d40dc286965cc675  7ec95e838c9549c624c96e6ed5e014a0c05bac015721b783ed9abcb9b8a80990  ui/cad_event_fix.py
+CHANGED  9a88bbdf2182c9c0e59225883ff0fb92be737f51c812666f3f215fa1ae6b53fb  2ca5e938cde195ebc72a5acaaa74e8a55bd430997728358348394720d1b282e5  ui/dialogs.py
+CHANGED  c8418764f630ae4199a0be9f7b09bc64630668a290381698940022de99ba1a3d  149215560ced4f34819ca9143b2acb0ab174c3a9dcf4953396bdb742ad1a3331  ui/main_window.py
+CHANGED  d5e087b39914c71e3fc0f96a460a66e538cad841a847c5c19f301c05b745d8e0  a429ef0cbb29265b55363009e8d83dce55b17c6c99e92942b84cd826a77daa04  ui/master_gc_interceptor.py
+CHANGED  56a4750933de2636037c068a76ee1e7aeb38525e9413ecb58399fdf085ae729b  9fcb468c74f40ffcf0bd02f298decc48bad6112606ba2e99d620a12fb897e7cf  ui/properties_panel.py
+CHANGED  9b7a4f8f1070cec6bebe3dedbd3516cf6cfb9326d74d959b256859d92b18bd16  87a5cc0d824c7224db56129b4bc3f4907fe2bab650ae8d4dd6a5688c56609749  ui/subtool_temp_props.py
+
+Backup verification: every CHANGED file has a .bak whose SHA256 equals the 'before' value (checked when this manifest was written).
+Unchanged files: every other file of the stage-1 package is byte-identical (see V1_SHA256_MANIFEST.txt).

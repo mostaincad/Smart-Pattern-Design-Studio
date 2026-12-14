@@ -81358,3 +81358,156 @@ Traceback (most recent call last):
     pen = QPen(QColor("#2563EB"), 1.3, Qt.PenStyle.DashLine)
           ^^^^
 NameError: name 'QPen' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Grain_Symmetry_Suite\module.py", line 476, in eventFilter
+    self.mw.il_box.show_line(best_il)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Grain_Symmetry_Suite\module.py", line 476, in eventFilter
+    self.mw.il_box.show_line(best_il)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Garment_Construction\sub_tools\Grain_Symmetry_Suite\module.py", line 476, in eventFilter
+    self.mw.il_box.show_line(best_il)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\interline_sidebar_addon.py", line 109, in show_line
+    self.chk_sym_fold.blockSignals(True)
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'InterlineRightBox' object has no attribute 'chk_sym_fold'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 846, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 554, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 935, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 369, in _wrap
+    return orig(name)
+           ^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 559, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1691, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1034, in _run_cmd
+    self.canvas.render_project(self.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 140, in _rp_with_live_line_sym
+    return _orig_rp(proj, *a, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 1644, in wrapped_render
+    res = orig_render(project)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 618, in render_project
+    pgi = PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit); pgi._handles_tab_ok = getattr(self, "_handles_tab_ok", True); pgi.rebuild_geometry(); self.scene.addItem(pgi)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 155, in __init__
+    self._start_pos = QPointF(px, py)
+                      ^^^^^^^^^^^^^^^
+TypeError: 'PySide6.QtCore.QPointF.__init__' called with wrong argument types:
+  PySide6.QtCore.QPointF.__init__(tuple, tuple)
+Supported signatures:
+  PySide6.QtCore.QPointF.__init__()
+  PySide6.QtCore.QPointF.__init__(p: PySide6.QtCore.QPoint, /)
+  PySide6.QtCore.QPointF.__init__(QPointF: PySide6.QtCore.QPointF, /)
+  PySide6.QtCore.QPointF.__init__(xpos: float, ypos: float, /)
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 846, in <lambda>
+    a.triggered.connect(lambda chk, n=t: self._on_subtool_triggered(n))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 554, in safe_sub
+    return orig_sub(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 935, in _on_subtool_triggered
+    self._run_cmd(name)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Shape_Generator\sub_tools\ShapeGen_2026_Studio\module.py", line 369, in _wrap
+    return orig(name)
+           ^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\cad_event_fix.py", line 482, in fixed_run_cmd
+    return orig_cmd(name)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\master_gc_interceptor.py", line 559, in safe_run
+    return orig_run(self, name)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1691, in _run_cmd
+    return self._orig_run_cmd(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 1034, in _run_cmd
+    self.canvas.render_project(self.project)
+  File "C:\Users\Mostain\SmartPatternDesignStudio\main.py", line 140, in _rp_with_live_line_sym
+    return _orig_rp(proj, *a, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\Tools\Grading\sub_tools\Gemini_X9_Exact_Grading\module.py", line 1644, in wrapped_render
+    res = orig_render(project)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 618, in render_project
+    pgi = PieceGraphicsItem(piece, self.layer_visibility, pt_mode, sel_set, sel_sg, sel_il, self.display_unit, self.show_measurements, self.show_handles, self.show_ghost, self.ghost_map, self.piece_selected.emit, self.piece_moved.emit, self.point_selected.emit, self.point_edited.emit, self._show_curve_points_mode, self.piece_alt_snap_requested.emit); pgi._handles_tab_ok = getattr(self, "_handles_tab_ok", True); pgi.rebuild_geometry(); self.scene.addItem(pgi)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 155, in __init__
+    self._start_pos = QPointF(px, py)
+                      ^^^^^^^^^^^^^^^
+TypeError: 'PySide6.QtCore.QPointF.__init__' called with wrong argument types:
+  PySide6.QtCore.QPointF.__init__(tuple, tuple)
+Supported signatures:
+  PySide6.QtCore.QPointF.__init__()
+  PySide6.QtCore.QPointF.__init__(p: PySide6.QtCore.QPoint, /)
+  PySide6.QtCore.QPointF.__init__(QPointF: PySide6.QtCore.QPointF, /)
+  PySide6.QtCore.QPointF.__init__(xpos: float, ypos: float, /)
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 666, in <lambda>
+    for lbl, fn in [("Undo (99)", self._undo), ("Redo", self._redo), ("Delete", self._delete_selected), ("Zoom Selected", lambda: self.canvas.zoom_to_piece(self.selected_piece)), ("Arrange", lambda: self._run_cmd("Arrange Patterns"))]:
+                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in zoom_to_piece
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in <listcomp>
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+          ~~~~~^~~~
+TypeError: unsupported operand type(s) for +: 'float' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 666, in <lambda>
+    for lbl, fn in [("Undo (99)", self._undo), ("Redo", self._redo), ("Delete", self._delete_selected), ("Zoom Selected", lambda: self.canvas.zoom_to_piece(self.selected_piece)), ("Arrange", lambda: self._run_cmd("Arrange Patterns"))]:
+                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in zoom_to_piece
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in <listcomp>
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+          ~~~~~^~~~
+TypeError: unsupported operand type(s) for +: 'float' and 'tuple'
+Traceback (most recent call last):
+  File "C:\Users\Mostain\SmartPatternDesignStudio\ui\main_window.py", line 666, in <lambda>
+    for lbl, fn in [("Undo (99)", self._undo), ("Redo", self._redo), ("Delete", self._delete_selected), ("Zoom Selected", lambda: self.canvas.zoom_to_piece(self.selected_piece)), ("Arrange", lambda: self._run_cmd("Arrange Patterns"))]:
+                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in zoom_to_piece
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Mostain\SmartPatternDesignStudio\canvas\cad_canvas.py", line 609, in <listcomp>
+    xs = [pt.x + px for pt in piece.points]; ys = [pt.y + py for pt in piece.points]
+          ~~~~~^~~~
+TypeError: unsupported operand type(s) for +: 'float' and 'tuple'

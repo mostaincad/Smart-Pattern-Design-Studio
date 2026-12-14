@@ -72,6 +72,8 @@ def create_rectangle_piece_clean(main_win):
         grainline=((20.0, round(h_m / 2.0, 2)), (max(30.0, round(w_m - 20.0, 2)), round(h_m / 2.0, 2))),
         position=(140.0 + idx * 20.0, 140.0 + idx * 20.0)
     )
+    from core.app_settings import apply_new_piece_defaults
+    apply_new_piece_defaults(main_win, new_r)   # Editor Settings > Defaults (stage 2)
     main_win.project.pieces.append(new_r)
     main_win.selected_piece = new_r
     main_win.canvas.selected_piece_id = new_r.id

@@ -38,7 +38,8 @@ def _sanitize_block_name(raw: str, idx: int) -> str:
     clean = re.sub(r"[^A-Za-z0-9_-]", "_", (raw or f"PIECE_{idx}").strip()).upper()
     return (clean or f"PIECE_{idx}")[:24]
 
-def export_project_to_aama_dxf(project, dxf_path: str) -> int:
+def export_project_to_aama_dxf(project, dxf_path: str, export_name: bool = True, export_grain_notches: bool = True) -> int:
+    """export_name / export_grain_notches: Editor Settings > Import / Export (stage 2)."""
     doc = ezdxf.new("R2010")
     doc.header["$INSUNITS"] = 4
     for lname, col in [("1", 7), ("2", 3), ("3", 4), ("4", 1), ("6", 6), ("7", 3), ("8", 5), ("11", 1), ("13", 6), ("14", 2)]:
@@ -62,8 +63,9 @@ def export_project_to_aama_dxf(project, dxf_path: str) -> int:
                 blk.add_point((round(pt.x, 4), round(-pt.y, 4)), dxfattribs={"layer": "2"})
         g1, g2 = p.grainline
         gx1, gy1 = g1; gx2, gy2 = g2
-        blk.add_line((round(gx1, 4), round(-gy1, 4)), (round(gx2, 4), round(-gy2, 4)), dxfattribs={"layer": "7"})
-        for nt in getattr(p, "notches", list()):
+        if export_grain_notches:
+            blk.add_line((round(gx1, 4), round(-gy1, 4)), (round(gx2, 4), round(-gy2, 4)), dxfattribs={"layer": "7"})
+        for nt in (getattr(p, "notches", list()) if export_grain_notches else list()):
             d = float(getattr(nt, "depth_mm", 5.0) or 5.0)
             blk.add_line((round(nt.x, 4), round(-nt.y, 4)), (round(nt.x, 4), round(-(nt.y + d), 4)), dxfattribs={"layer": "4"})
         for dh in getattr(p, "drill_holes", list()):
@@ -72,7 +74,9 @@ def export_project_to_aama_dxf(project, dxf_path: str) -> int:
             l_num = "6" if getattr(il, "line_type", "") == "symmetry_fold" else "8"
             blk.add_line((round(il.x1, 4), round(-il.y1, 4)), (round(il.x2, 4), round(-il.y2, 4)), dxfattribs={"layer": l_num})
         cx, cy = round((gx1 + gx2) / 2.0, 4), round(-(gy1 + gy2) / 2.0, 4)
-        blk.add_text(f"Piece Name: {p.name}", dxfattribs={"layer": "8", "height": 8.0, "insert": (cx, cy)})
+        if export_name:
+            blk.add_text(f"Piece Name: {p.name}", dxfattribs={"layer": "8", "height": 8.0, "insert": (cx, cy)})
+            blk.add_text(f"Piece Code: {getattr(p, 'code', '')}", dxfattribs={"layer": "8", "height": 8.0, "insert": (cx, cy - 12.0)})
         px, py = p.position
         msp.add_blockref(bname, (round(px, 4), round(-py, 4)), dxfattribs={"layer": "1"})
 
@@ -88,7 +92,9 @@ def run_export_aama_dxf(main_win):
         return
     if not path.lower().endswith(".dxf"):
         path += ".dxf"
-    cnt = export_project_to_aama_dxf(main_win.project, path)
+    from core.app_settings import get_settings
+    st = get_settings(main_win)
+    cnt = export_project_to_aama_dxf(main_win.project, path, bool(st.get("dxf_export_name")), bool(st.get("dxf_export_grain_notches")))
     nl = chr(10)
     QMessageBox.information(main_win, "Export DXF / AAMA", f"Exported {cnt} piece(s) successfully:{nl}{path}")
 

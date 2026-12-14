@@ -457,6 +457,8 @@ def apply_clean_cad_fixes(win):
         idx = len(win.project.pieces) + 1
         pts_r = [PatternPoint(0.0, 0.0, "corner", True), PatternPoint(0.0, round(h_m, 2), "corner", True), PatternPoint(round(w_m, 2), round(h_m, 2), "corner", True), PatternPoint(round(w_m, 2), 0.0, "corner", True)]
         new_r = PatternPiece(f"Rect-{idx}", f"RCT-0{idx}", points=pts_r, grainline=((20.0, round(h_m / 2.0, 2)), (max(30.0, round(w_m - 20.0, 2)), round(h_m / 2.0, 2))), position=(120.0 + idx * 15.0, 120.0 + idx * 15.0))
+        from core.app_settings import apply_new_piece_defaults
+        apply_new_piece_defaults(win, new_r)   # Editor Settings > Defaults (stage 2)
         win.project.pieces.append(new_r); win.selected_piece = new_r; win.canvas.selected_piece_id = new_r.id
         win.right_panel.set_piece(new_r); win.canvas.set_mode("SELECT"); win.canvas.render_project(win.project)
 

@@ -1271,8 +1271,8 @@ class IndustrialPatternPrintDialog(QDialog):
 
         # Draw Selected Pattern Pieces at exact scale
         if pieces:
-            all_x = [getattr(pc, "position", (0.0, 0.0)) + pt.x for pc in pieces for pt in pc.points]
-            all_y = [getattr(pc, "position", (0.0, 0.0)) + pt.y for pc in pieces for pt in pc.points]
+            all_x = [getattr(pc, "position", (0.0, 0.0))[0] + pt.x for pc in pieces for pt in pc.points]
+            all_y = [getattr(pc, "position", (0.0, 0.0))[1] + pt.y for pc in pieces for pt in pc.points]
             ox = min(all_x) * scale - 25.0
             oy = min(all_y) * scale - 25.0
             cut_pen = QPen(QColor("#111827"), 1.8)
@@ -1281,7 +1281,7 @@ class IndustrialPatternPrintDialog(QDialog):
                 path = QPainterPath()
                 pts = list(pc.points)
                 if len(pts) >= 3:
-                    path.moveTo((px + pts.x) * scale - ox, (py + pts.y) * scale - oy)
+                    path.moveTo((px + pts[0].x) * scale - ox, (py + pts[0].y) * scale - oy)
                     for i in range(len(pts)):
                         b = pts[(i + 1) % len(pts)]
                         path.lineTo((px + b.x) * scale - ox, (py + b.y) * scale - oy)
@@ -1297,7 +1297,7 @@ class IndustrialPatternPrintDialog(QDialog):
                 if self.chk_lbl.isChecked():
                     info = f"{pc.name} [{pc.code}] | Style: {getattr(self.project, 'style_code', 'N/A')} | Buyer: {getattr(self.project, 'buyer', 'N/A')} | Scale: {round(scale*100,1)}%"
                     lbl_it = self.prev_scene.addText(info)
-                    lbl_it.setPos((px + pts.x) * scale - ox + 10.0, (py + pts.y) * scale - oy + 12.0)
+                    lbl_it.setPos((px + pts[0].x) * scale - ox + 10.0, (py + pts[0].y) * scale - oy + 12.0)
 
         self.prev_view.fitInView(self.prev_scene.itemsBoundingRect().adjusted(-20, -20, 20, 20), Qt.AspectRatioMode.KeepAspectRatio)
 

@@ -61,6 +61,12 @@ def _make_cross_cursor(hex_col: str) -> QCursor:
     p.end()
     return QCursor(pm, 16, 16)
 
+def _nd(mw=None) -> float:
+    """Notch depth for new notches: Editor Settings > Defaults > Default notch depth
+    (2026-12 stage 2; was a fixed 6.0 mm)."""
+    from core.app_settings import default_notch_depth_mm
+    return default_notch_depth_mm(mw)
+
 def _safe_add_notch(piece: PatternPiece, edge_idx: int, t: float, n_type: str = "SLIT", depth: float = 6.0, width: float = 3.0):
     pts = list(piece.points)
     if not (0 <= edge_idx < len(pts)): return
@@ -134,10 +140,16 @@ class SelfContainedGCAndCursorEngine(QObject):
         for it in self.canvas.scene.items():
             if isinstance(it, PieceGraphicsItem):
                 px, py = it.piece.position
-                ei, dist, proj, t = find_nearest_edge_info(it.piece.points, (scene_pt.x() - px, scene_pt.y() - py))
+                ei, dist, d_start, seg_len = find_nearest_edge_info(it.piece.points, (scene_pt.x() - px, scene_pt.y() - py))
                 if ei >= 0 and dist <= tol:
                     self.mw.selected_piece = it.piece
                     self.canvas.selected_piece_id = it.piece.id
+                    # find_nearest_edge_info returns (edge, distance, distance-from-start,
+                    # segment-length). Callers need the projected point and the 0..1 ratio.
+                    n_pts = len(it.piece.points)
+                    a, b = it.piece.points[ei], it.piece.points[(ei + 1) % n_pts]
+                    t = (d_start / seg_len) if seg_len > 1e-9 else 0.0
+                    proj = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
                     return it.piece, ei, proj, t
         return None, -1, (0.0, 0.0), 0.0
 
@@ -193,9 +205,10 @@ class SelfContainedGCAndCursorEngine(QObject):
             cnt = 0
             for il in ils:
                 for (ix, iy) in [(il.x1, il.y1), (il.x2, il.y2)]:
-                    ei, dist, _, t = find_nearest_edge_info(p.points, (ix, iy))
+                    ei, dist, d_start, seg_len = find_nearest_edge_info(p.points, (ix, iy))
                     if ei >= 0 and dist <= 6.0:
-                        _safe_add_notch(p, ei, t, "SLIT", 6.0, 3.0); cnt += 1
+                        t = (d_start / seg_len) if seg_len > 1e-9 else 0.0
+                        _safe_add_notch(p, ei, t, "SLIT", _nd(self.mw), 3.0); cnt += 1
             if cnt > 0: self.canvas.render_project(self.mw.project)
             else: QMessageBox.information(self.mw, "Intersection Notch", "No internal line endpoints touch the piece boundary.")
             return
@@ -272,7 +285,9 @@ class SelfContainedGCAndCursorEngine(QObject):
 
     def eventFilter(self, obj, event):
         # 1. Intercept toolbar button clicks safely via QTimer
-        if event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+        if event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton and getattr(self, "_spd_lifecycle_owner", None) is None:
+            # When the central ToolLifecycleManager is attached it activates this engine
+            # itself (single dispatch); this button hook would otherwise run the tool twice.
             if isinstance(obj, (QToolButton, QPushButton)):
                 txt = obj.text().strip()
                 if not txt and hasattr(obj, "defaultAction") and obj.defaultAction():
@@ -326,7 +341,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                     if getattr(self.mw, "selected_piece", None):
                         self.pts.append(sc_pt)
                 else:
-                    p = self.mw.selected_piece; px, py = p.position; p1 = self.pts
+                    p = self.mw.selected_piece; px, py = p.position; p1 = self.pts[0]
                     x1, y1 = round(p1.x() - px, 2), round(p1.y() - py, 2)
                     x2, y2 = round(sc_pt.x() - px, 2), round(sc_pt.y() - py, 2)
                     self.pts.clear(); self._clear_rb()
@@ -372,7 +387,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                     du, ok = QInputDialog.getDouble(self.mw, "Distance Notch", f"Distance from corner ({u}, max {max_u:.2f}):", round(max_u * t, 2), 0.0, max(0.1, max_u), 2)
                     if ok:
                         self.mw.undo_stack.push_state("Distance Notch", self.mw.project)
-                        _safe_add_notch(p, ei, to_mm(du, self.mw.current_unit) / max(1e-4, slen), "SLIT", 6.0, 3.0)
+                        _safe_add_notch(p, ei, to_mm(du, self.mw.current_unit) / max(1e-4, slen), "SLIT", _nd(self.mw), 3.0)
                         self.canvas.render_project(self.mw.project)
                 return True
 
@@ -382,7 +397,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                     pct, ok = QInputDialog.getDouble(self.mw, "Percent Notch", "Percentage along edge (%):", round(t * 100.0, 1), 0.0, 100.0, 1)
                     if ok:
                         self.mw.undo_stack.push_state("Percent Notch", self.mw.project)
-                        _safe_add_notch(p, ei, pct / 100.0, "V", 6.0, 4.0)
+                        _safe_add_notch(p, ei, pct / 100.0, "V", _nd(self.mw), 4.0)
                         self.canvas.render_project(self.mw.project)
                 return True
 
@@ -394,7 +409,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                         for vi, v in enumerate(it.piece.points):
                             if math.hypot((sc_pt.x() - px) - v.x, (sc_pt.y() - py) - v.y) <= 22.0:
                                 self.mw.undo_stack.push_state("Corner Notch", self.mw.project)
-                                _safe_add_notch(it.piece, vi, 0.0, "V", 6.0, 4.0)
+                                _safe_add_notch(it.piece, vi, 0.0, "V", _nd(self.mw), 4.0)
                                 self.canvas.render_project(self.mw.project)
                                 return True
                 return True
@@ -406,7 +421,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                     if ok:
                         self.mw.undo_stack.push_state("Multiple Notches", self.mw.project)
                         for k in range(1, cnt + 1):
-                            _safe_add_notch(p, ei, k / float(cnt + 1), "SLIT", 6.0, 3.0)
+                            _safe_add_notch(p, ei, k / float(cnt + 1), "SLIT", _nd(self.mw), 3.0)
                         self.canvas.render_project(self.mw.project)
                 return True
 
@@ -428,12 +443,12 @@ class SelfContainedGCAndCursorEngine(QObject):
                     p, ei, proj, _ = self._pick_edge(sc_pt)
                     if p:
                         self._dart_ei = ei; px, py = p.position
-                        self.pts.append(QPointF(proj + px, proj + py))
+                        self.pts.append(QPointF(proj[0] + px, proj[1] + py))
                 elif len(self.pts) == 1:
                     p, ei, proj, _ = self._pick_edge(sc_pt)
                     if p and ei == getattr(self, "_dart_ei", -1):
                         px, py = p.position
-                        self.pts.append(QPointF(proj + px, proj + py))
+                        self.pts.append(QPointF(proj[0] + px, proj[1] + py))
                 elif len(self.pts) == 2:
                     p = self.mw.selected_piece; px, py = p.position
                     it = iter(self.pts); l1 = next(it); l2 = next(it)
@@ -523,7 +538,7 @@ class SelfContainedGCAndCursorEngine(QObject):
                             ln = distance_mm((a.x, a.y), (b.x, b.y))
                             nx, ny = -(b.y - a.y) / max(1e-4, ln), (b.x - a.x) / max(1e-4, ln)
                             mx, my = (a.x + b.x) / 2.0, (a.y + b.y) / 2.0
-                            _safe_add_notch(p, ei, 0.45, "V", 6.0, 4.0); _safe_add_notch(p, ei, 0.55, "V", 6.0, 4.0)
+                            _safe_add_notch(p, ei, 0.45, "V", _nd(self.mw), 4.0); _safe_add_notch(p, ei, 0.55, "V", _nd(self.mw), 4.0)
                             il = InternalLine(round(mx, 2), round(my, 2), round(mx - nx * 60.0, 2), round(my - ny * 60.0, 2), "pleat")
                             il.label = f"PLEAT {pw:.1f}{u}"; p.internal_lines.append(il); self.canvas.render_project(self.mw.project)
                     else:
@@ -533,7 +548,10 @@ class SelfContainedGCAndCursorEngine(QObject):
                         if ok:
                             self.mw.undo_stack.push_state(title, self.mw.project)
                             if not hasattr(p, "edge_sa_overrides"): p.edge_sa_overrides = dict()
-                            p.edge_sa_overrides[ei] = round(to_mm(vu, self.mw.current_unit), 2)
+                            # str key: PatternPiece.edge_sa_overrides is dict[str, float] and the
+                            # other writers (properties box, _run_cmd) use str(edge); int keys
+                            # created duplicate entries for the same edge after save/reopen.
+                            p.edge_sa_overrides[str(ei)] = round(to_mm(vu, self.mw.current_unit), 2)
                             self.canvas.render_project(self.mw.project)
                 return True
 
@@ -547,14 +565,16 @@ def attach_master_interceptor(main_win):
         cls._sym_fold_blocked = True
         orig_sub = cls._on_subtool_triggered
         orig_run = cls._run_cmd
+        # The class-level hook must use the engine of the window it is called on; capturing
+        # `eng` (the first window's engine) broke every later MainWindow instance.
         def safe_sub(self, name: str):
             if name in ("Symmetric Piece (Fold)", "Unfold Symmetric Piece"):
-                eng.activate_tool("Unfold Symmetric Piece")
+                getattr(self, "_master_gc_interceptor", eng).activate_tool("Unfold Symmetric Piece")
                 return
             return orig_sub(self, name)
         def safe_run(self, name: str):
             if name in ("Symmetric Piece (Fold)", "Unfold Symmetric Piece"):
-                eng.activate_tool("Unfold Symmetric Piece")
+                getattr(self, "_master_gc_interceptor", eng).activate_tool("Unfold Symmetric Piece")
                 return
             return orig_run(self, name)
         cls._on_subtool_triggered = safe_sub

@@ -358,6 +358,12 @@ class GeminiGrainSymController(QObject):
             except Exception: pass
             self.preview_line = None
 
+    def _idle_selection_allowed(self) -> bool:
+        mgr = getattr(self.mw, "tool_lifecycle", None)
+        if mgr is None:
+            return True
+        return mgr.get_active_tool() in ("Select Pattern", "Select & Drag Point", None)
+
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape and self.mode:
             self.mode = None; self._clear_prev()
@@ -434,7 +440,9 @@ class GeminiGrainSymController(QObject):
                 return True
 
         # Click any Grain Line or Internal Line -> turns RED & opens Right Panel Properties Window
-        if self.mode is None and event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+        # Only while a neutral selection tool is active: otherwise this idle selection
+        # swallowed the clicks that belong to the active tool (e.g. Line Symmetry, measuring).
+        if self.mode is None and event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton and self._idle_selection_allowed():
             pt = self.canvas.mapToScene(event.position().toPoint())
             from canvas.cad_canvas import PieceGraphicsItem
             hit_any = False

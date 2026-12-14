@@ -240,9 +240,22 @@ def attach_gemini_batch2(main_win):
 
         return fallback_fn(name)
 
+    main_win._batch2_unified_dispatch = unified_dispatch
+    _batch2_names = ("Create Grain Axis", "Text Line", "Define Symmetry Axis", "Unfold Symmetric Piece", "Align Grain H", "Align Grain V", "Create Dart", "Slash & Spread", "Fabric Shrinkage", "Seam Walk")
+
+    def _on_toolbar_action(act):
+        # With the central ToolLifecycleManager attached, every toolbar activation is
+        # dispatched exactly once by the manager (which calls unified_dispatch for the tools
+        # this suite owns). Without the manager the original behaviour is kept.
+        if getattr(main_win, "tool_lifecycle", None) is not None:
+            return None
+        if act.text() in _batch2_names:
+            return unified_dispatch(act.text(), lambda _: None)
+        return None
+
     from PySide6.QtWidgets import QToolBar
     for tb in main_win.findChildren(QToolBar):
-        tb.actionTriggered.connect(lambda act: unified_dispatch(act.text(), lambda _: None) if act.text() in ("Create Grain Axis", "Text Line", "Define Symmetry Axis", "Unfold Symmetric Piece", "Align Grain H", "Align Grain V", "Create Dart", "Slash & Spread", "Fabric Shrinkage", "Seam Walk") else None)
+        tb.actionTriggered.connect(_on_toolbar_action)
 
 
 
